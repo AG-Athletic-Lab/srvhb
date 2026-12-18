@@ -16,6 +16,8 @@ button.on{background:#a81916;color:#fff}
 input,select{font:inherit;width:100%;box-sizing:border-box;min-width:0;max-width:100%;border:1px solid #c5ccda;border-radius:10px;padding:12px;margin-top:8px}
 input[type=date]{-webkit-appearance:none;appearance:none;display:block;height:48px;background:#fff;text-align:left}
 input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.2em}
+input[type=time]{-webkit-appearance:none;appearance:none;display:block;height:48px;background:#fff;text-align:left;min-width:0;width:100%}
+input[type=time]::-webkit-date-and-time-value{text-align:left;min-height:1.2em}
 .hide{display:none}.err{background:#a81916;padding:12px;border-radius:10px;margin-bottom:12px}
 .tag{display:inline-block;border-radius:6px;padding:2px 8px;font-size:12px;margin:4px 4px 0 0;background:#e8ebf2}
 .ok{background:#d5efd9}.ko{background:#f8d7d6}.pain{color:#a81916;font-size:13px;margin-top:6px}
@@ -31,7 +33,7 @@ select{display:block;background:#fff;color:#182845;height:48px}
 textarea{width:100%;box-sizing:border-box;font:inherit;border:1px solid #c5cbd9;border-radius:10px;padding:10px;min-height:90px;margin-bottom:8px}
 .pick{max-height:260px;overflow:auto;border:1px solid #c5cbd9;border-radius:10px;padding:4px 8px;margin:8px 0}.pick label{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #e8ebf2}.pick label:first-child{border-top:0}.pick input{width:20px;height:20px;padding:0;margin:0;flex:none}
 .fait{display:flex;gap:10px;align-items:flex-start;cursor:pointer}.fait input{width:22px;height:22px;padding:0;margin:2px 0 0;flex:none}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}.grid2 input,.grid2 select{margin-top:4px}.lab{font-size:12px;color:#5c667d;margin-top:8px}.exo{border:1px solid #e1e5ee;border-radius:10px;padding:10px;margin-top:10px}.var{border-left:3px solid #f3d211;padding-left:8px;margin-top:10px}.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}.grid2>*{min-width:0}.grid2 input,.grid2 select{margin-top:4px}.lab{font-size:12px;color:#5c667d;margin-top:8px}.exo{border:1px solid #e1e5ee;border-radius:10px;padding:10px;margin-top:10px}.var{border-left:3px solid #f3d211;padding-left:8px;margin-top:10px}.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .nom{cursor:pointer;text-decoration:underline;text-decoration-color:#c5cbd9;text-underline-offset:3px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
 .stat{color:#182845;background:#f4f6fa;border-radius:10px;padding:10px;text-align:center}.stat b{display:block;font-size:22px}.stat span{font-size:12px;color:#5c667d}
@@ -577,7 +579,7 @@ function concepteur(ok) {
         const g1 = el('div', 'grid2'), a1 = el('div'), a2 = el('div'); g1.append(a1, a2); z.appendChild(g1);
         field(a1, 'Reps / durée', txt(v, 'reps', 'ex. 6 ou 30\'\''));
         const te = field(a2, 'Test 1RM (pour les kg)', txt(v, 'test', 'aucun')); te.setAttribute('list', 'tests');
-        const g3 = el('div'); g3.style.cssText = 'display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px'; const d1 = el('div'), d2 = el('div'), d3 = el('div'); g3.append(d1, d2, d3); z.appendChild(g3);
+        const g3 = el('div'); g3.style.cssText = 'display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px'; const d1 = el('div'), d2 = el('div'), d3 = el('div'); g3.append(d1, d2, d3); z.appendChild(g3);
         const pc = field(d1, '% 1RM', txt(v, 'pct', 'ex. 80')); pc.inputMode = 'decimal';
         const rp = field(d2, 'RPE', txt(v, 'rpe', '1-10')); rp.inputMode = 'decimal';
         const ri = field(d3, 'RIR', txt(v, 'rir', '0-10')); ri.inputMode = 'numeric';
