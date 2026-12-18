@@ -107,7 +107,7 @@ function home() {
   const sj = state.seances || [];
   const pc = el('div', 'card'); pc.appendChild(el('div', 'q', 'Au programme aujourd\'hui'));
   if (!sj.length) pc.appendChild(el('div', 'hint', 'Aucune séance prévue.'));
-  sj.forEach(x => { const l = el('div', 'ex line'); l.appendChild(el('b', '', x.type)); l.appendChild(el('span', '', (x.debut || '?') + (x.fin ? ' – ' + x.fin : ''))); pc.appendChild(l); });
+  sj.forEach(x => { const l = el('div', 'ex line'); l.appendChild(el('b', '', x.type)); const hr = el('span', '', (x.debut || '?') + (x.fin ? ' – ' + x.fin : '')); if (x.lieu) { hr.appendChild(document.createElement('br')); hr.appendChild(document.createTextNode(x.lieu)); } hr.style.textAlign = 'right'; l.appendChild(hr); pc.appendChild(l); });
   app.appendChild(pc);
   const w = btn('Wellness du matin', 'big', wellness);
   w.appendChild(el('small', '', state.wellness ? '✓ Envoyé aujourd\'hui (tu peux corriger)' : 'À remplir avant l\'entraînement'));
@@ -237,7 +237,7 @@ function coach() {
     douleur: ['Douleurs ' + J.filter(p => p.douleurs.length).length, p => p.douleurs.length],
     alerte: ['Alertes ' + J.filter(p => p.alerte).length, p => p.alerte] };
   Object.keys(sets).forEach(k => tabs.appendChild(btn(sets[k][0], k === filter ? 'on' : '', () => { filter = k; coach(); })));
-  if (B.role === 'staff') { const an = btn('Ajouter une note', 'big', () => noteForm()); app.append(an, date); }
+  if (B.role === 'staff') { const pl = btn('Planning des séances', 'big', () => loadPlanning(d.jour)); pl.style.marginBottom = '8px'; const an = btn('Ajouter une note', 'big', () => noteForm()); app.append(pl, an, date); }
   else {
     const eq = btn('Copier le lien staff (lecture seule)', 'mini', ev => call('lienStaff', t => copy(B.url + '?staff=' + t, ev.target), B.token));
     eq.style.cssText = 'display:block;width:100%;padding:10px;margin-bottom:4px';
@@ -252,7 +252,7 @@ function coach() {
   const res = el('div', 'card');
   res.appendChild(el('div', 'q', 'Wellness : ' + J.filter(p => p.wellness).length + ' / ' + J.length));
   res.appendChild(el('div', 'q', d.seances.length ? 'RPE : ' + fait + ' / ' + att + ' attendus' : 'Aucune séance prévue dans l\'onglet Planning'));
-  d.seances.forEach(s => res.appendChild(el('div', 'hint', S[s.type] + ' ' + (s.debut || '?') + (s.fin ? '–' + s.fin : '') + (s.groupe === 'Tous' ? '' : ' · ' + s.groupe))));
+  d.seances.forEach(s => res.appendChild(el('div', 'hint', S[s.type] + ' ' + (s.debut || '?') + (s.fin ? '–' + s.fin : '') + (s.groupe === 'Tous' ? '' : ' · ' + s.groupe) + (s.lieu ? ' · ' + s.lieu : ''))));
   app.append(res);
   const al = J.filter(p => p.alerte).sort((a, b) => b.alerte.niveau - a.alerte.niveau);
   if (al.length) {
@@ -453,26 +453,36 @@ function inp(type, val, ph) { const i = el('input'); i.type = type; if (val !== 
 function loadPlanning(depuis, ok) { clear(); app.appendChild(el('p', 'sub', 'Chargement…')); call('planning', d => planningVue(d, ok), B.token, depuis, 14); }
 let prevenir = true;
 const notifTxt = n => n === 'envoyée' ? ' Joueurs prévenus sur Telegram.' : n === 'échec' ? ' Le message Telegram n\'a pas pu partir.' : '';
-function planningVue(d, ok) {
+function planningVue(d, ok, edit) {
   clear();
   app.appendChild(btn('‹ Retour', 'back', () => loadCoach(coachData ? coachData.jour : '')));
   if (ok) msg.appendChild(el('div', 'card ok', ok + notifTxt(d.notif)));
   const pv = el('label', 'card fait'), pcb = el('input'); pcb.type = 'checkbox'; pcb.checked = prevenir; pcb.onchange = () => prevenir = pcb.checked;
-  const pt = el('div'); pt.appendChild(el('b', '', 'Prévenir les joueurs sur Telegram')); pt.appendChild(el('div', 'hint', 'Message au groupe pour chaque ajout ou suppression d\'une séance à venir, sans nom de joueur. Seulement si les rappels sont activés.'));
+  const pt = el('div'); pt.appendChild(el('b', '', 'Prévenir les joueurs sur Telegram')); pt.appendChild(el('div', 'hint', 'Message au groupe pour chaque ajout, modification ou suppression d\'une séance à venir, sans nom de joueur. Seulement si les rappels sont activés.'));
   pv.append(pcb, pt); app.appendChild(pv);
-  const f = el('div', 'card'); f.appendChild(el('div', 'q', 'Ajouter une séance'));
-  const jo = field(f, 'Date', inp('date', d.debut));
-  let type = 'Hand';
+  const lieux = d.lieux || {};
+  const e = edit || null;
+  const f = el('div', 'card'); f.appendChild(el('div', 'q', e ? 'Modifier la séance' : 'Ajouter une séance'));
+  const jo = field(f, 'Date', inp('date', e ? e.jour : d.debut));
+  let type = e ? e.type : 'Hand';
   const tr = el('div', 'row'); tr.style.cssText = 'grid-template-columns:repeat(3,1fr);margin-top:4px';
-  d.types.forEach(t => { const b = btn(t, t === type ? 'on' : '', () => { type = t; [...tr.children].forEach(x => x.classList.toggle('on', x === b)); }); tr.appendChild(b); });
   f.appendChild(el('div', 'lab', 'Séance')); f.appendChild(tr);
   const g2 = el('div', 'grid2'); const c1 = el('div'), c2 = el('div'); g2.append(c1, c2); f.appendChild(g2);
-  const de = field(c1, 'Début', inp('time', '')), fi = field(c2, 'Fin', inp('time', ''));
+  const hh = v => v ? v.replace('h', ':') : '';
+  const de = field(c1, 'Début', inp('time', e ? hh(e.debut) : '')), fi = field(c2, 'Fin', inp('time', e ? hh(e.fin) : ''));
+  const li = field(f, 'Lieu', inp('text', e ? e.lieu : (lieux[type] || ''), 'ex. CREPS, Palais JFK'));
+  d.types.forEach(t => { const b = btn(t, t === type ? 'on' : '', () => {
+    if (li.value === '' || li.value === (lieux[type] || '')) li.value = lieux[t] || '';
+    type = t; [...tr.children].forEach(x => x.classList.toggle('on', x === b)); }); tr.appendChild(b); });
   const gr = el('select'); (d.groupes.length ? d.groupes : ['Tous']).forEach(g => gr.appendChild(new Option(g, g)));
+  if (e) { if (![...gr.options].some(o => o.value === e.groupe)) gr.appendChild(new Option(e.groupe, e.groupe)); gr.value = e.groupe; }
   field(f, 'Groupe (ou un seul joueur)', gr);
-  const ab = btn('Ajouter au planning', 'big', () => call('ajouterSeance', r => planningVue(r, 'Séance ajoutée : ' + type + ' le ' + jourTxt(jo.value) + '.'), B.token,
-    { jour: jo.value, type: type, debut: de.value, fin: fi.value, groupe: gr.value, depuis: d.debut, nb: 14, prevenir: prevenir }));
+  const val = () => ({ jour: jo.value, type: type, debut: de.value, fin: fi.value, groupe: gr.value, lieu: li.value, depuis: d.debut, nb: 14, prevenir: prevenir });
+  const ab = e
+    ? btn('Enregistrer la modification', 'big', () => call('modifierSeance', r => planningVue(r, 'Séance modifiée : ' + type + ' le ' + jourTxt(jo.value) + '.'), B.token, e, val()))
+    : btn('Ajouter au planning', 'big', () => call('ajouterSeance', r => planningVue(r, 'Séance ajoutée : ' + type + ' le ' + jourTxt(jo.value) + '.'), B.token, val()));
   ab.style.marginTop = '12px'; f.appendChild(ab);
+  if (e) { const an = btn('Annuler la modification', 'mini', () => planningVue(d)); an.style.cssText = 'display:block;width:100%;padding:10px;margin-bottom:6px'; f.appendChild(an); }
   f.appendChild(el('div', 'hint', 'L\'heure de fin sert aux rappels RPE après la séance.'));
   app.appendChild(f);
   const nav = el('div', 'grid2'); nav.style.marginBottom = '12px';
@@ -485,9 +495,10 @@ function planningVue(d, ok) {
   d.seances.forEach(s => {
     if (s.jour !== dernier) { dernier = s.jour; const h = el('div', 'lab', jourTxt(s.jour)); h.style.cssText = 'font-weight:700;color:#182845;margin-top:12px'; l.appendChild(h); }
     const r = el('div', 'line ex');
-    const t = el('div'); t.appendChild(el('b', '', s.type + ' · ' + (s.debut || '?') + (s.fin ? '–' + s.fin : ''))); t.appendChild(el('span', '', s.groupe));
+    const t = el('div'); t.appendChild(el('b', '', s.type + ' · ' + (s.debut || '?') + (s.fin ? '–' + s.fin : ''))); t.appendChild(el('span', '', s.groupe + (s.lieu ? ' · ' + s.lieu : '')));
     const bs = el('div'); bs.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end';
-    if (s.type === 'Muscu') bs.appendChild(btn('Séance', 'mini', () => loadConcepteur(s.jour)));
+    if (s.type === 'Muscu' && B.role === 'coach') bs.appendChild(btn('Séance', 'mini', () => loadConcepteur(s.jour)));
+    bs.appendChild(btn('Modifier', 'mini', () => planningVue(d, '', s)));
     bs.appendChild(btn('Supprimer', 'mini', () => { if (confirm('Supprimer ' + s.type + ' du ' + jourTxt(s.jour) + ' ?')) call('supprimerSeance', r => planningVue(r, 'Séance supprimée.'), B.token, s, d.debut, 14, prevenir); }));
     r.append(t, bs); l.appendChild(r);
   });
