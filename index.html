@@ -319,6 +319,7 @@ function fiche(d) {
   const top = el('div', 'card');
   top.appendChild(el('div', 'q', d.name + ' ' + d.nom));
   top.appendChild(el('span', 'tag', d.team + (d.pos ? ' · ' + d.pos : '')));
+  if (d.poids) top.appendChild(el('span', 'tag', 'Poids ' + String(d.poids.kg).replace('.', ',') + ' kg (' + d.poids.date + ')' + (d.poids.delta ? ', ' + (d.poids.delta > 0 ? '+' : '') + String(d.poids.delta).replace('.', ',') + ' kg' : '')));
   if (d.alerte) {
     top.appendChild(el('span', 'tag ' + (d.alerte.niveau === 2 ? 'ko' : 'warn'), 'Alerte ' + (d.alerte.niveau === 2 ? 'rouge' : 'orange')));
     d.alerte.raisons.forEach(t => top.appendChild(el('div', 'hint', t)));
