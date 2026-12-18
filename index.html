@@ -104,6 +104,11 @@ function pain(parent, question, withLevel) {
 function home() {
   clear(); form = {};
   if (!state) { app.appendChild(el('p', 'sub', 'Chargement…')); return; }
+  const sj = state.seances || [];
+  const pc = el('div', 'card'); pc.appendChild(el('div', 'q', 'Au programme aujourd\'hui'));
+  if (!sj.length) pc.appendChild(el('div', 'hint', 'Aucune séance prévue.'));
+  sj.forEach(x => { const l = el('div', 'ex line'); l.appendChild(el('b', '', x.type)); l.appendChild(el('span', '', (x.debut || '?') + (x.fin ? ' – ' + x.fin : ''))); pc.appendChild(l); });
+  app.appendChild(pc);
   const w = btn('Wellness du matin', 'big', wellness);
   w.appendChild(el('small', '', state.wellness ? '✓ Envoyé aujourd\'hui (tu peux corriger)' : 'À remplir avant l\'entraînement'));
   const done = Object.keys(S).filter(k => state.rpe[k] !== null).map(k => S[k] + ' ' + state.rpe[k]);
