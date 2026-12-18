@@ -27,6 +27,8 @@ select{display:block;background:#fff;color:#182845;height:48px}
 .rec{background:#f4f6fa;border-radius:8px;padding:8px;margin-top:8px;font-size:14px}
 .kg{color:#a81916;font-weight:700}
 .warn{background:#fde4b8}
+.note{font-size:13px;color:#182845;background:#fff7d6;border-radius:8px;padding:6px 8px;margin-top:6px}
+textarea{width:100%;box-sizing:border-box;font:inherit;border:1px solid #c5cbd9;border-radius:10px;padding:10px;min-height:90px;margin-bottom:8px}
 .nom{cursor:pointer;text-decoration:underline;text-decoration-color:#c5cbd9;text-underline-offset:3px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
 .stat{color:#182845;background:#f4f6fa;border-radius:10px;padding:10px;text-align:center}.stat b{display:block;font-size:22px}.stat span{font-size:12px;color:#5c667d}
@@ -215,11 +217,13 @@ function coach() {
     douleur: ['Douleurs ' + J.filter(p => p.douleurs.length).length, p => p.douleurs.length],
     alerte: ['Alertes ' + J.filter(p => p.alerte).length, p => p.alerte] };
   Object.keys(sets).forEach(k => tabs.appendChild(btn(sets[k][0], k === filter ? 'on' : '', () => { filter = k; coach(); })));
-  if (B.role === 'staff') app.append(date);
+  if (B.role === 'staff') { const an = btn('Ajouter une note', 'big', () => noteForm()); app.append(an, date); }
   else {
     const eq = btn('Copier le lien staff (lecture seule)', 'mini', ev => call('lienStaff', t => copy(B.url + '?staff=' + t, ev.target), B.token));
     eq.style.cssText = 'display:block;width:100%;padding:10px;margin-bottom:4px';
-    app.append(btn('Régler les rappels', 'big', loadRappels), eq, date);
+    const sd = btn('Saisir une donnée', 'big', () => saisie()); sd.style.marginBottom = '8px';
+    const an = btn('Ajouter une note', 'mini', () => noteForm()); an.style.cssText = 'display:block;width:100%;padding:10px;margin-bottom:8px';
+    app.append(btn('Régler les rappels', 'big', loadRappels), sd, an, eq, date);
   }
   const att = J.reduce((n, p) => n + p.attendus.length, 0), fait = J.reduce((n, p) => n + p.attendus.filter(a => a.etat === 'fait').length, 0);
   const res = el('div', 'card');
@@ -273,6 +277,7 @@ function coach() {
     p.attendus.filter(a => a.etat !== 'fait').forEach(a => card.appendChild(el('span', 'tag' + (a.etat === 'manque' ? ' ko' : ''), 'RPE ' + S[a.k] + (a.etat === 'manque' ? ' manquant' : ' à venir'))));
     if (p.alerte) card.appendChild(el('span', 'tag ' + (p.alerte.niveau === 2 ? 'ko' : 'warn'), 'Alerte ' + (p.alerte.niveau === 2 ? 'rouge' : 'orange')));
     p.douleurs.forEach(t => card.appendChild(el('div', 'pain', t)));
+    if (p.notes && p.notes.length) card.appendChild(el('div', 'note', 'Note du ' + p.notes[0].date + ' (' + p.notes[0].auteur + ') : ' + p.notes[0].note));
     app.appendChild(card);
   });
 }
@@ -316,6 +321,25 @@ function fiche(d) {
   const mx = Math.max(300, ...d.jours.map(x => x.charge));
   app.appendChild(graphe('Charge quotidienne, 28 jours (UA)', d.jours, x => x.charge > 0 ? x.charge : null, mx, () => '#182845', 'Charge de la veille prise pour les ratios. Maximum du graphique : ' + mx + ' UA.'));
   app.appendChild(graphe('Wellness moyen par jour, 28 jours (/5)', d.jours, x => x.wellness, 5, x => x.douleur ? '#a81916' : x.wellness <= 2.5 ? '#a81916' : x.wellness <= 3 ? '#e0a020' : '#3d9a52', d.wellnessMoy7 === null ? '' : 'Moyenne 7 jours : ' + String(d.wellnessMoy7).replace('.', ',') + '/5. Rouge : douleur signalée ou moyenne basse.'));
+  const nb = btn('Ajouter une note sur ' + d.name, 'mini', () => noteForm(d.name)); nb.style.cssText = 'display:block;width:100%;padding:10px;margin-bottom:12px';
+  app.appendChild(nb);
+  const nc = el('div', 'card'); nc.appendChild(el('div', 'q', 'Notes'));
+  if (!d.notes.length) nc.appendChild(el('div', 'hint', 'Aucune note.'));
+  d.notes.forEach(x => {
+    const l = el('div', 'ex'); l.appendChild(el('b', '', x.note));
+    l.appendChild(el('span', '', x.date + ' · ' + x.auteur));
+    if (B.role === 'coach') { const s = btn('Supprimer', 'mini', () => { if (confirm('Supprimer cette note ?')) call('supprimerNote', n => { d.notes = n; fiche(d); }, B.token, d.name, x.ligne); }); s.style.marginTop = '6px'; l.appendChild(s); }
+    nc.appendChild(l);
+  });
+  app.appendChild(nc);
+  const mc = el('div', 'card'); mc.appendChild(el('div', 'q', 'Mesures et tests'));
+  if (!d.mesures.length) mc.appendChild(el('div', 'hint', 'Aucune donnée.'));
+  d.mesures.forEach(x => {
+    const l = el('div', 'ex'); l.appendChild(el('b', '', x.test + ' : ' + String(x.valeur).replace('.', ',')));
+    l.appendChild(el('span', '', x.date + (x.delta ? ' · ' + (x.delta > 0 ? '+' : '') + String(x.delta).replace('.', ',') + ' vs précédent' : '')));
+    mc.appendChild(l);
+  });
+  app.appendChild(mc);
   const b = el('div', 'card'); b.appendChild(el('div', 'q', 'Blessures'));
   if (!d.blessures.length) b.appendChild(el('div', 'hint', 'Aucune blessure enregistrée.'));
   d.blessures.forEach(x => {
@@ -326,6 +350,55 @@ function fiche(d) {
   });
   app.appendChild(b);
 }
+
+function choixJoueur(pre) {
+  const s = el('select'); s.style.marginBottom = '8px';
+  coachData.joueurs.forEach(p => { const o = el('option', '', p.name + ' (' + p.team + ')'); o.value = p.name; s.appendChild(o); });
+  if (pre) s.value = pre;
+  return s;
+}
+
+function saisie(ok) {
+  clear();
+  app.appendChild(btn('‹ Retour', 'back', coach));
+  if (ok) msg.appendChild(el('div', 'card ok', ok));
+  const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Saisir une donnée'));
+  c.appendChild(el('div', 'hint', 'Joueur'));
+  const jo = choixJoueur();
+  const da = el('input'); da.type = 'date'; da.value = coachData.jour; da.max = coachData.jour; da.style.marginBottom = '8px';
+  const te = el('select'); te.style.marginBottom = '8px';
+  (coachData.tests || []).concat(['Autre test…']).forEach(t => { const o = el('option', '', t); o.value = t; te.appendChild(o); });
+  const poidsIdx = (coachData.tests || []).indexOf('Bodyweight'); if (poidsIdx >= 0) te.value = 'Bodyweight';
+  const au = el('input'); au.placeholder = 'Nom du test'; au.style.marginBottom = '8px'; au.classList.add('hide');
+  te.onchange = () => au.classList.toggle('hide', te.value !== 'Autre test…');
+  const va = el('input'); va.type = 'text'; va.inputMode = 'decimal'; va.placeholder = 'Résultat (nombre)'; va.style.marginBottom = '8px';
+  c.appendChild(jo); c.appendChild(el('div', 'hint', 'Date')); c.appendChild(da);
+  c.appendChild(el('div', 'hint', 'Test ou mesure (Bodyweight = poids en kg, Taille en cm)')); c.appendChild(te); c.appendChild(au);
+  c.appendChild(el('div', 'hint', 'Résultat')); c.appendChild(va);
+  c.appendChild(btn('Enregistrer', 'big', () => {
+    const test = te.value === 'Autre test…' ? au.value : te.value;
+    call('saisirDonnee', r => { coachData.tests = r.tests; saisie('Enregistré : ' + r.joueur + ', ' + r.test + ' ' + String(r.valeur).replace('.', ',') + ' le ' + r.date.split('-').reverse().join('/')); }, B.token, jo.value, da.value, test, va.value);
+  }));
+  app.appendChild(c);
+}
+
+function noteForm(pre, ok) {
+  clear();
+  app.appendChild(btn('‹ Retour', 'back', coach));
+  if (ok) msg.appendChild(el('div', 'card ok', ok));
+  const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Ajouter une note'));
+  c.appendChild(el('div', 'hint', 'Visible par les préparateurs physiques et le staff, jamais par le joueur.'));
+  const jo = choixJoueur(pre); jo.style.marginTop = '8px';
+  const ta = el('textarea'); ta.placeholder = 'Ex. : douleur mollet signalée'; ta.maxLength = 500;
+  c.appendChild(jo); c.appendChild(ta);
+  c.appendChild(btn('Enregistrer la note', 'big', () => call('ajouterNote', () => {
+    const p = coachData.joueurs.find(x => x.name === jo.value);
+    loadCoachApres('Note enregistrée pour ' + jo.value);
+  }, B.token, jo.value, ta.value)));
+  app.appendChild(c);
+}
+
+function loadCoachApres(texte) { clear(); call('tableauCoach', d => { coachData = d; coach(); msg.appendChild(el('div', 'card ok', texte)); }, B.token, coachData ? coachData.jour : ''); }
 
 function loadRappels() { clear(); app.appendChild(el('p', 'sub', 'Chargement…')); call('lireRappels', rappels, B.token); }
 
