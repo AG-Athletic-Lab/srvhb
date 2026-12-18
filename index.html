@@ -451,10 +451,15 @@ const jourTxt = j => { const q = j.split('-').map(Number), d = new Date(q[0], q[
 function field(parent, label, input) { parent.appendChild(el('div', 'lab', label)); parent.appendChild(input); return input; }
 function inp(type, val, ph) { const i = el('input'); i.type = type; if (val !== undefined && val !== null) i.value = val; if (ph) i.placeholder = ph; return i; }
 function loadPlanning(depuis, ok) { clear(); app.appendChild(el('p', 'sub', 'Chargement…')); call('planning', d => planningVue(d, ok), B.token, depuis, 14); }
+let prevenir = true;
+const notifTxt = n => n === 'envoyée' ? ' Joueurs prévenus sur Telegram.' : n === 'échec' ? ' Le message Telegram n\'a pas pu partir.' : '';
 function planningVue(d, ok) {
   clear();
   app.appendChild(btn('‹ Retour', 'back', () => loadCoach(coachData ? coachData.jour : '')));
-  if (ok) msg.appendChild(el('div', 'card ok', ok));
+  if (ok) msg.appendChild(el('div', 'card ok', ok + notifTxt(d.notif)));
+  const pv = el('label', 'card fait'), pcb = el('input'); pcb.type = 'checkbox'; pcb.checked = prevenir; pcb.onchange = () => prevenir = pcb.checked;
+  const pt = el('div'); pt.appendChild(el('b', '', 'Prévenir les joueurs sur Telegram')); pt.appendChild(el('div', 'hint', 'Message au groupe pour chaque ajout ou suppression d\'une séance à venir, sans nom de joueur. Seulement si les rappels sont activés.'));
+  pv.append(pcb, pt); app.appendChild(pv);
   const f = el('div', 'card'); f.appendChild(el('div', 'q', 'Ajouter une séance'));
   const jo = field(f, 'Date', inp('date', d.debut));
   let type = 'Hand';
@@ -465,8 +470,8 @@ function planningVue(d, ok) {
   const de = field(c1, 'Début', inp('time', '')), fi = field(c2, 'Fin', inp('time', ''));
   const gr = el('select'); (d.groupes.length ? d.groupes : ['Tous']).forEach(g => gr.appendChild(new Option(g, g)));
   field(f, 'Groupe (ou un seul joueur)', gr);
-  const ab = btn('Ajouter au planning', 'big', () => call('ajouterSeance', r => planningVue(r, 'Séance ajoutée : ' + type + ' le ' + jourTxt(jo.value)), B.token,
-    { jour: jo.value, type: type, debut: de.value, fin: fi.value, groupe: gr.value, depuis: d.debut, nb: 14 }));
+  const ab = btn('Ajouter au planning', 'big', () => call('ajouterSeance', r => planningVue(r, 'Séance ajoutée : ' + type + ' le ' + jourTxt(jo.value) + '.'), B.token,
+    { jour: jo.value, type: type, debut: de.value, fin: fi.value, groupe: gr.value, depuis: d.debut, nb: 14, prevenir: prevenir }));
   ab.style.marginTop = '12px'; f.appendChild(ab);
   f.appendChild(el('div', 'hint', 'L\'heure de fin sert aux rappels RPE après la séance.'));
   app.appendChild(f);
@@ -483,7 +488,7 @@ function planningVue(d, ok) {
     const t = el('div'); t.appendChild(el('b', '', s.type + ' · ' + (s.debut || '?') + (s.fin ? '–' + s.fin : ''))); t.appendChild(el('span', '', s.groupe));
     const bs = el('div'); bs.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end';
     if (s.type === 'Muscu') bs.appendChild(btn('Séance', 'mini', () => loadConcepteur(s.jour)));
-    bs.appendChild(btn('Supprimer', 'mini', () => { if (confirm('Supprimer ' + s.type + ' du ' + jourTxt(s.jour) + ' ?')) call('supprimerSeance', r => planningVue(r, 'Séance supprimée'), B.token, s, d.debut, 14); }));
+    bs.appendChild(btn('Supprimer', 'mini', () => { if (confirm('Supprimer ' + s.type + ' du ' + jourTxt(s.jour) + ' ?')) call('supprimerSeance', r => planningVue(r, 'Séance supprimée.'), B.token, s, d.debut, 14, prevenir); }));
     r.append(t, bs); l.appendChild(r);
   });
   app.appendChild(l);
