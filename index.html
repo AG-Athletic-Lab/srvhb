@@ -469,7 +469,7 @@ function planningVue(d, ok, edit) {
   let type = e ? e.type : 'Hand';
   const tr = el('div', 'row'); tr.style.cssText = 'grid-template-columns:repeat(3,1fr);margin-top:4px';
   f.appendChild(el('div', 'lab', 'Séance')); f.appendChild(tr);
-  const g2 = el('div', 'grid2'); const c1 = el('div'), c2 = el('div'); g2.append(c1, c2); f.appendChild(g2);
+  const c1 = el('div'), c2 = el('div'); f.append(c1, c2);
   const hh = v => v ? v.replace('h', ':') : '';
   const de = field(c1, 'Début', inp('time', e ? hh(e.debut) : '')), fi = field(c2, 'Fin', inp('time', e ? hh(e.fin) : ''));
   const li = field(f, 'Lieu', inp('text', e ? e.lieu : (lieux[type] || ''), 'ex. CREPS, Palais JFK'));
