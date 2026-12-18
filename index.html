@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><base target="_top">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,Roboto,Arial,sans-serif;background:linear-gradient(157deg,#182845 0 55%,#a81916 55%) fixed;min-height:100vh;color:#fff;padding:16px;padding-top:calc(16px + env(safe-area-inset-top,0px));padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));max-width:560px;margin:auto}
+header{display:flex;align-items:center;gap:12px;margin-bottom:18px}header img{height:64px}
+h1{font-size:22px;color:#f3d211}h2{font-size:17px;margin:20px 0 8px}.sub{color:#e6eaf4;font-size:14px}.club{color:#e6eaf4;font-size:12px;opacity:.85;margin:2px 0 3px}
+.card{background:#fff;color:#182845;border-radius:14px;padding:14px;margin-bottom:12px}
+.q{font-weight:700;margin-bottom:8px}.hint{display:flex;justify-content:space-between;font-size:12px;color:#5c667d;margin-top:4px}
+.row{display:grid;gap:6px;grid-template-columns:repeat(5,1fr)}
+button{font:inherit;border:0;border-radius:10px;padding:12px 4px;background:#e8ebf2;color:#182845;font-weight:700;cursor:pointer}
+button.on{background:#a81916;color:#fff}
+.big{display:block;width:100%;background:#f3d211;font-size:18px;padding:16px;margin-bottom:12px}
+.big small{display:block;font-weight:400;font-size:13px;margin-top:4px}
+.back{background:transparent;color:#f3d211;padding:4px 0;margin-bottom:12px}
+input,select{font:inherit;width:100%;box-sizing:border-box;min-width:0;max-width:100%;border:1px solid #c5ccda;border-radius:10px;padding:12px;margin-top:8px}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;height:48px;background:#fff;text-align:left}
+input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.2em}
+.hide{display:none}.err{background:#a81916;padding:12px;border-radius:10px;margin-bottom:12px}
+.tag{display:inline-block;border-radius:6px;padding:2px 8px;font-size:12px;margin:4px 4px 0 0;background:#e8ebf2}
+.ok{background:#d5efd9}.ko{background:#f8d7d6}.pain{color:#a81916;font-size:13px;margin-top:6px}
+.line{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mini{padding:6px 10px;font-size:13px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
+select{display:block;background:#fff;color:#182845;height:48px}
+.ex{padding:8px 0;border-top:1px solid #e8ebf2}.ex:first-of-type{border-top:0}.ex b{display:block}.ex span{display:block;font-size:14px;color:#5c667d;margin-top:2px}
+.rec{background:#f4f6fa;border-radius:8px;padding:8px;margin-top:8px;font-size:14px}
+.kg{color:#a81916;font-weight:700}
+@media print{body{background:#fff!important;color:#000;padding:0;min-height:0}header{margin-bottom:8px}h1{color:#182845}.sub,.club{color:#333}.back,.big,.noprint,.tabs,button{display:none!important}.card{border:1px solid #999;border-radius:6px;break-inside:avoid;margin-bottom:8px}}
+</style><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#182845"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SRVHB"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png">
+<script>try{const o=location.origin+location.pathname.replace(/[^/]*$/,'');const m={name:'SRVHB',short_name:'SRVHB',display:'standalone',background_color:'#182845',theme_color:'#182845',start_url:location.href,scope:o,icons:[{src:o+'icon-192.png',sizes:'192x192',type:'image/png'},{src:o+'icon-512.png',sizes:'512x512',type:'image/png',purpose:'any maskable'}]};const l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'application/manifest+json'}));document.head.appendChild(l)}catch(e){}</script>
+</head><body>
+<header data-logo="logo.png"><div><h1>SRVHB</h1><div class="club">Centre de formation - Nationale 1</div><div class="sub" id="who"></div></div></header>
+<div id="msg"></div><main id="app"></main>
+<script>
+const API_URL = 'https://script.google.com/macros/s/AKfycbwfSIdWkjAMTMLE_pIFcH4V1jiRjp5h07LyNkfwIeRcT7-U3fJe-IsBAgiWrD-iXArJOQ/exec';
+const qs = new URLSearchParams(location.search);
+let tok = qs.get('coach') || qs.get('staff') || qs.get('equipe') || qs.get('j') || '';
+try { if (tok) localStorage.setItem('srvhb', tok); else tok = localStorage.getItem('srvhb') || ''; } catch (e) {}
+const B = { role: 'aucun', token: tok, name: '', url: location.origin + location.pathname };
+const head = document.querySelector("header"); if (head.dataset.logo) { const i = new Image(); i.alt = "SRVHB"; i.src = head.dataset.logo; head.prepend(i); }
+const app = document.getElementById('app'), who = document.getElementById('who'), msg = document.getElementById('msg');
+const W = [
+ ['Forme','Très fatigué','Très frais'],
+ ['Qualité du sommeil','Insomnie','Très réparateur'],
+ ['État musculaire','Très courbaturé','Très bonnes sensations'],
+ ['État mental (stress)','Très tendu','Très relâché'],
+ ['Humeur','Très agacé / moral bas','Très positive'],
+ ['Plaisir aux dernières séances','Pas du tout','Beaucoup'],
+ ['Motivation pour l\'entraînement du jour','Pas du tout','Beaucoup']];
+const S = { muscu:'Muscu', hand:'Hand', match:'Match' };
+let state = null, form = {}, coachData = null, filter = 'tous';
+
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+function btn(text, cls, fn) { const b = el('button', cls, text); b.type = 'button'; b.onclick = fn; return b; }
+function clear() { app.innerHTML = ''; msg.innerHTML = ''; window.scrollTo(0, 0); }
+function fail(e) { msg.innerHTML = ''; msg.appendChild(el('div', 'err', (e.message || String(e)).replace('Error: ', ''))); window.scrollTo(0, 0);
+  document.querySelectorAll('.big').forEach(b => b.disabled = false); }
+function call(fn, ok, ...args) {
+  fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }) })
+    .then(r => r.json()).then(r => { if (!r.ok) throw new Error(r.error); ok(r.data); }).catch(e => fail(e instanceof TypeError ? new Error('Pas de connexion, réessaie') : e));
+}
+
+function scale(parent, n, key, title, low, high) {
+  const card = el('div', 'card'); card.appendChild(el('div', 'q', title));
+  const row = el('div', 'row');
+  for (let i = 1; i <= n; i++) {
+    const b = btn(String(i), '', () => { form[key] = i; [...row.children].forEach(c => c.classList.toggle('on', c === b)); });
+    row.appendChild(b);
+  }
+  card.appendChild(row);
+  const h = el('div', 'hint'); h.appendChild(el('span', '', '1 = ' + low)); h.appendChild(el('span', '', n + ' = ' + high));
+  card.appendChild(h); parent.appendChild(card);
+}
+
+function pain(parent, question, withLevel) {
+  const card = el('div', 'card'); card.appendChild(el('div', 'q', question));
+  const row = el('div', 'row'); row.style.gridTemplateColumns = '1fr 1fr';
+  const more = el('div', 'hide');
+  [['Non', false], ['Oui', true]].forEach(([label, v]) => {
+    const b = btn(label, '', () => { form.douleur = v; [...row.children].forEach(c => c.classList.toggle('on', c === b)); more.classList.toggle('hide', !v); });
+    row.appendChild(b);
+  });
+  card.appendChild(row);
+  const input = el('input'); input.placeholder = 'Où ?'; input.maxLength = 200; input.oninput = () => form.ou = input.value;
+  more.appendChild(input);
+  if (withLevel) scale(more, 10, 'intensite', 'Intensité', 'Petite gêne', 'Très forte');
+  card.appendChild(more); parent.appendChild(card);
+}
+
+function home() {
+  clear(); form = {};
+  if (!state) { app.appendChild(el('p', 'sub', 'Chargement…')); return; }
+  const w = btn('Wellness du matin', 'big', wellness);
+  w.appendChild(el('small', '', state.wellness ? '✓ Envoyé aujourd\'hui (tu peux corriger)' : 'À remplir avant l\'entraînement'));
+  const done = Object.keys(S).filter(k => state.rpe[k] !== null).map(k => S[k] + ' ' + state.rpe[k]);
+  const r = btn('RPE de la séance', 'big', rpe);
+  r.appendChild(el('small', '', done.length ? '✓ Aujourd\'hui : ' + done.join(' · ') : 'À remplir après l\'entraînement'));
+  app.append(w, r);
+  const m = state.muscu || { actif: false, fichiers: [] };
+  const mb = btn('Séance musculation', 'big', () => {
+    if (m.seance) return seance(m.seance);
+    if (!m.fichiers.length) return;
+    if (m.fichiers.length === 1) { window.open(m.fichiers[0].url, '_blank'); return; }
+    liste.classList.toggle('hide');
+  });
+  mb.appendChild(el('small', '', !m.actif ? 'Pas de séance de muscu prévue aujourd\'hui' : m.seance ? 'Ouvre ta séance du jour' : m.fichiers.length ? 'Ouvre ton programme du jour (PDF)' : 'Programme pas encore déposé'));
+  const liste = el('div', 'card hide');
+  m.fichiers.forEach(f => { const a = el('a', 'mini', f.nom); a.href = f.url; a.target = '_blank'; a.style.display = 'block'; a.style.margin = '6px 0'; liste.appendChild(a); });
+  if (!m.fichiers.length && !m.seance) { mb.style.opacity = '.45'; mb.setAttribute('aria-disabled', 'true'); }
+  app.append(mb, liste);
+  if (state.groupe) {
+    const c = el('div', 'card');
+    c.appendChild(el('div', 'q', 'Recevoir les rappels'));
+    c.appendChild(el('div', '', 'Rejoins le groupe Telegram de l\'équipe pour être prévenu.'));
+    const a = el('a', 'mini', 'Rejoindre le groupe'); a.href = state.groupe; a.target = '_top'; c.appendChild(a);
+    app.appendChild(c);
+  }
+}
+
+
+const kgTxt = n => String(n).replace('.', ',');
+function renderSeance(parent, s) {
+  s.blocs.forEach(b => {
+    const c = el('div', 'card');
+    c.appendChild(el('div', 'q', 'Bloc ' + b.bloc + (b.series ? ' · ' + (/^\d+$/.test(b.series) ? b.series + ' séries' : b.series) : '')));
+    b.lignes.forEach(x => {
+      const d = el('div', 'ex'); d.appendChild(el('b', '', x.exo));
+      const line = el('span');
+      const parts = [];
+      if (x.reps) parts.push(document.createTextNode(x.reps));
+      if (x.pct) {
+        const w = el('span'); w.style.cssText = 'display:inline;margin:0;font-size:inherit';
+        w.appendChild(document.createTextNode(x.pct + ' %'));
+        if (x.kg !== null) { w.appendChild(document.createTextNode(' = ')); const k = el('span', 'kg', kgTxt(x.kg) + ' kg'); k.style.cssText = 'display:inline;margin:0;font-size:inherit;color:#a81916'; w.appendChild(k); }
+        else if (x.manque) w.appendChild(document.createTextNode(' (pas de test, charge à voir avec le coach)'));
+        parts.push(w);
+      }
+      if (x.rpe) parts.push(document.createTextNode('RPE ' + x.rpe));
+      if (x.rir !== null && x.rir !== undefined) parts.push(document.createTextNode('RIR ' + x.rir));
+      if (x.note) parts.push(document.createTextNode(x.note));
+      parts.forEach((p, i) => { if (i) line.appendChild(document.createTextNode(' · ')); line.appendChild(p); });
+      if (parts.length) d.appendChild(line);
+      c.appendChild(d);
+    });
+    if (b.recup) c.appendChild(el('div', 'rec', 'Récup ' + b.recup.temps + (b.recup.exo ? ' avec ' + (b.recup.reps ? b.recup.reps + ' ' : '') + b.recup.exo : '')));
+    parent.appendChild(c);
+  });
+}
+
+function seance(s) {
+  clear();
+  app.appendChild(btn('‹ Retour', 'back', home));
+  const t = el('div', 'card'); t.appendChild(el('div', 'q', 'Séance musculation'));
+  t.appendChild(el('div', 'hint', new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) + (B.name ? ' · ' + B.name : '')));
+  app.appendChild(t);
+  renderSeance(app, s);
+  app.appendChild(btn('Imprimer / enregistrer en PDF', 'big noprint', () => window.print()));
+}
+
+function send(label, fn, check) {
+  const b = btn(label, 'big', () => {
+    const problem = check(); if (problem) return fail(new Error(problem.text));
+    b.disabled = true;
+    call(fn, s => { state = s; home(); msg.appendChild(el('div', 'card ok', 'Réponse enregistrée, merci !')); }, B.token, check.data());
+  });
+  app.appendChild(b);
+}
+
+function wellness() {
+  clear(); form = {};
+  app.appendChild(btn('‹ Retour', 'back', home));
+  W.forEach((q, i) => scale(app, 5, 'n' + i, q[0], q[1], q[2]));
+  pain(app, 'Une douleur au réveil ?', false);
+  const check = () => (W.some((q, i) => !form['n' + i]) || form.douleur === undefined) ? { text: 'Il manque une réponse' } : null;
+  check.data = () => ({ notes: W.map((q, i) => form['n' + i]), douleur: form.douleur, ou: form.ou });
+  send('Envoyer', 'envoyerWellness', check);
+}
+
+function rpe() {
+  clear(); form = {};
+  app.appendChild(btn('‹ Retour', 'back', home));
+  app.appendChild(el('p', 'sub', 'Quelle séance ? (une ou plusieurs)'));
+  const tabs = el('div', 'tabs'), zone = el('div'), boxes = {};
+  Object.keys(S).forEach(k => {
+    boxes[k] = el('div', 'hide'); zone.appendChild(boxes[k]);
+    scale(boxes[k], 10, k, 'Difficulté de la séance ' + S[k], 'Très facile', 'Maximale');
+    const t = btn(S[k], '', () => { const on = t.classList.toggle('on'); boxes[k].classList.toggle('hide', !on); if (!on) { delete form[k]; boxes[k].querySelectorAll('button').forEach(b => b.classList.remove('on')); } });
+    t.style.background = ''; tabs.appendChild(t);
+  });
+  app.append(tabs, zone);
+  pain(app, 'Des douleurs ?', true);
+  const check = () => {
+    const chosen = Object.keys(S).filter(k => !boxes[k].classList.contains('hide'));
+    if (!chosen.length) return { text: 'Choisis au moins une séance' };
+    if (chosen.some(k => !form[k]) || form.douleur === undefined || (form.douleur && !form.intensite)) return { text: 'Il manque une réponse' };
+    return null;
+  };
+  check.data = () => ({ muscu: form.muscu, hand: form.hand, match: form.match, douleur: form.douleur, intensite: form.intensite, ou: form.ou });
+  send('Envoyer', 'envoyerRpe', check);
+}
+
+function loadCoach(date) { clear(); app.appendChild(el('p', 'sub', 'Chargement…')); call('tableauCoach', d => { coachData = d; coach(); }, B.token, date || ''); }
+
+function coach() {
+  clear();
+  const d = coachData, J = d.joueurs;
+  const date = el('input'); date.type = 'date'; date.value = d.jour; date.onchange = () => loadCoach(date.value); date.style.marginBottom = '12px';
+  const tabs = el('div', 'tabs');
+  const sets = {
+    tous: ['Tous ' + J.length, () => true],
+    manque: ['Sans wellness ' + J.filter(p => !p.wellness).length, p => !p.wellness],
+    rpeManque: ['RPE manquants ' + J.filter(p => p.attendus.some(a => a.etat === 'manque')).length, p => p.attendus.some(a => a.etat === 'manque')],
+    douleur: ['Douleurs ' + J.filter(p => p.douleurs.length).length, p => p.douleurs.length] };
+  Object.keys(sets).forEach(k => tabs.appendChild(btn(sets[k][0], k === filter ? 'on' : '', () => { filter = k; coach(); })));
+  if (B.role === 'staff') app.append(date);
+  else {
+    const eq = btn('Copier le lien staff (lecture seule)', 'mini', ev => call('lienStaff', t => copy(B.url + '?staff=' + t, ev.target), B.token));
+    eq.style.cssText = 'display:block;width:100%;padding:10px;margin-bottom:4px';
+    app.append(btn('Régler les rappels', 'big', loadRappels), eq, date);
+  }
+  const att = J.reduce((n, p) => n + p.attendus.length, 0), fait = J.reduce((n, p) => n + p.attendus.filter(a => a.etat === 'fait').length, 0);
+  const res = el('div', 'card');
+  res.appendChild(el('div', 'q', 'Wellness : ' + J.filter(p => p.wellness).length + ' / ' + J.length));
+  res.appendChild(el('div', 'q', d.seances.length ? 'RPE : ' + fait + ' / ' + att + ' attendus' : 'Aucune séance prévue dans l\'onglet Planning'));
+  d.seances.forEach(s => res.appendChild(el('div', 'hint', S[s.type] + ' ' + (s.debut || '?') + (s.fin ? '–' + s.fin : '') + (s.groupe === 'Tous' ? '' : ' · ' + s.groupe))));
+  app.append(res);
+  const mu = d.muscu || { dossier: false, fichiers: [] };
+  const pr = mu.programmes || [];
+  if (pr.length || mu.erreurProgramme) {
+    const pc = el('div', 'card');
+    pc.appendChild(el('div', 'q', 'Séance musculation écrite dans l\'onglet Muscu : ' + pr.length + ' joueur' + (pr.length > 1 ? 's' : '')));
+    if (mu.erreurProgramme) pc.appendChild(el('div', 'hint', 'Impossible de lire l\'onglet Muscu.'));
+    const sel = el('select'); sel.appendChild(new Option('Voir la séance de…', ''));
+    pr.forEach((x, i) => sel.appendChild(new Option(x.nom + ' ' + x.name + (x.pos ? ' (' + x.pos + ')' : ''), String(i))));
+    const zone = el('div'); zone.style.marginTop = '8px';
+    sel.onchange = () => { zone.innerHTML = ''; if (sel.value !== '') renderSeance(zone, pr[Number(sel.value)].seance); };
+    const sans = pr.reduce((n, x) => n + x.seance.manque, 0);
+    if (sans) pc.appendChild(el('div', 'pain', sans + ' charge(s) sans test de référence : voir « pas de test » dans les séances'));
+    if (pr.some(x => x.testsKo)) pc.appendChild(el('div', 'pain', 'Fichier des charges RM illisible : les kg ne sont pas calculés'));
+    if (pr.length) pc.appendChild(sel);
+    app.appendChild(pc); if (pr.length) app.appendChild(zone);
+  }
+  if (d.seances.some(s => s.type === 'muscu') || mu.fichiers.length) {
+    const mc = el('div', 'card');
+    mc.appendChild(el('div', 'q', 'Séance musculation : ' + mu.fichiers.length + ' PDF'));
+    if (!mu.dossier) mc.appendChild(el('div', 'hint', 'Dossier Drive « SRVHB Muscu » introuvable.'));
+    else if (!mu.fichiers.length) mc.appendChild(el('div', 'hint', 'Aucun PDF pour cette date. Nom attendu : ' + d.jour + '_TOUS.pdf, ' + d.jour + '_POSTE.pdf ou ' + d.jour + '_NOM.pdf'));
+    mu.fichiers.forEach(f => {
+      const a = el('a', 'mini', (f.connu ? '' : '⚠ ') + f.cible + (f.connu ? '' : ' (non reconnu)'));
+      a.href = f.url; a.target = '_blank'; a.style.display = 'block'; a.style.margin = '6px 0';
+      mc.appendChild(a);
+    });
+    app.appendChild(mc);
+  }
+  app.append(tabs);
+  J.filter(sets[filter][1]).forEach(p => {
+    const card = el('div', 'card'), line = el('div', 'line');
+    line.appendChild(el('div', 'q', p.name));
+    const link = B.url + '?j=' + p.token;
+    if (B.role !== 'staff') line.appendChild(btn('Copier son lien', 'mini', ev => copy(link, ev.target)));
+    card.appendChild(line);
+    card.appendChild(el('span', 'tag ' + (p.wellness ? 'ok' : 'ko'), p.wellness ? 'Wellness ' + (p.wellness.reduce((a, b) => a + Number(b), 0) / 7).toFixed(1) + '/5' : 'Wellness manquant'));
+    const done = Object.keys(p.rpe);
+    if (!done.length && !p.attendus.length) card.appendChild(el('span', 'tag', 'Pas de RPE'));
+    done.forEach(k => card.appendChild(el('span', 'tag ok', 'RPE ' + S[k] + ' ' + p.rpe[k])));
+    p.attendus.filter(a => a.etat !== 'fait').forEach(a => card.appendChild(el('span', 'tag' + (a.etat === 'manque' ? ' ko' : ''), 'RPE ' + S[a.k] + (a.etat === 'manque' ? ' manquant' : ' à venir'))));
+    p.douleurs.forEach(t => card.appendChild(el('div', 'pain', t)));
+    app.appendChild(card);
+  });
+}
+
+function loadRappels() { clear(); app.appendChild(el('p', 'sub', 'Chargement…')); call('lireRappels', rappels, B.token); }
+
+function rappels(d, note) {
+  clear();
+  const c = d.reglages, jours = new Set(c.jours);
+  app.appendChild(btn('‹ Retour', 'back', coach));
+  if (note) msg.appendChild(el('div', 'card ok', note));
+  function choix(parent, label, on, fn) {
+    const b = btn(label, on ? 'on' : '', () => fn(b.classList.toggle('on')));
+    parent.appendChild(b); return b;
+  }
+  function champ(parent, label, type, value) {
+    parent.appendChild(el('div', 'hint', label));
+    const i = el('input'); i.type = type; i.value = value; parent.appendChild(i); return i;
+  }
+  const a = el('div', 'card'); a.appendChild(el('div', 'q', 'Rappel wellness du matin'));
+  const row = el('div', 'row'); row.style.gridTemplateColumns = 'repeat(7,1fr)';
+  ['L','M','M','J','V','S','D'].forEach((l, i) => choix(row, l, jours.has(i + 1), on => on ? jours.add(i + 1) : jours.delete(i + 1)));
+  a.appendChild(row);
+  const heure = champ(a, 'Heure d\'envoi', 'time', c.heure);
+  const z = el('div', 'card'); z.appendChild(el('div', 'q', 'Rappel RPE après les séances de l\'onglet Planning'));
+  let rpeOn = c.rpe; const r = el('div', 'row'); r.style.gridTemplateColumns = '1fr';
+  choix(r, 'Rappel RPE', rpeOn, on => rpeOn = on); z.appendChild(r);
+  const delai = champ(z, 'Minutes après la fin', 'number', c.delai);
+  let actif = c.actif; const g = el('div', 'card'); const s = el('div', 'row'); s.style.gridTemplateColumns = '1fr';
+  choix(s, 'Activer les rappels', actif, on => actif = on); g.appendChild(s);
+  g.appendChild(el('div', 'hint', 'Rouge = activé. Envoi à quelques minutes près.'));
+  const t = el('div', 'card'); t.appendChild(el('div', 'q', 'Telegram'));
+  t.appendChild(el('div', 'hint', d.telegram.connecte ? '✓ Groupe connecté. Colle un nouveau jeton seulement pour le changer.' : 'Crée un robot avec @BotFather, ajoute-le au groupe, écris un message dans le groupe, puis colle ici son jeton.'));
+  const jeton = champ(t, 'Jeton du robot', 'password', ''); jeton.autocomplete = 'off';
+  const lien = champ(t, 'Lien d\'invitation du groupe (https://t.me/...)', 'text', d.telegram.lien);
+  t.appendChild(btn('Connecter Telegram', 'big', () => call('connecterTelegram', x => rappels(x, 'Telegram connecté'), B.token, jeton.value, lien.value)));
+  app.append(t, a, z, g);
+  app.appendChild(btn('Enregistrer', 'big', () => call('sauverRappels', x => rappels(x, 'Réglages enregistrés'), B.token,
+    { actif: actif, jours: [...jours], heure: heure.value, rpe: rpeOn, delai: delai.value })));
+  app.appendChild(btn('Envoyer une notification test', 'big', () => call('testRappel', () => rappels(d, 'Test envoyé'), B.token)));
+}
+
+function copy(text, b) {
+  const t = el('textarea'); t.value = text; document.body.appendChild(t); t.select();
+  const ok = document.execCommand('copy'); t.remove();
+  if (ok) b.textContent = 'Copié ✓'; else prompt('Lien à copier :', text);
+}
+
+function start() {
+if (B.role === 'joueur') { who.textContent = 'Salut ' + B.name; home(); call('etatDuJour', s => { state = s; home(); }, B.token); }
+else if (B.role === 'coach') { who.textContent = 'Espace coach'; loadCoach(); }
+else if (B.role === 'staff') { who.textContent = 'Espace staff'; loadCoach(); }
+else app.appendChild(el('div', 'card', 'Ce lien n\'est pas reconnu. Demande ton lien personnel au coach.'));
+}
+if (B.token) { app.appendChild(el('p', 'sub', 'Chargement…')); call('boot', b => { B.role = b.role; B.name = b.name; clear(); start(); }, B.token); } else start();
+</script></body></html>
