@@ -105,18 +105,11 @@ function home() {
   const r = btn('RPE de la séance', 'big', rpe);
   r.appendChild(el('small', '', done.length ? '✓ Aujourd\'hui : ' + done.join(' · ') : 'À remplir après l\'entraînement'));
   app.append(w, r);
-  const m = state.muscu || { actif: false, fichiers: [] };
-  const mb = btn('Séance musculation', 'big', () => {
-    if (m.seance) return seance(m.seance);
-    if (!m.fichiers.length) return;
-    if (m.fichiers.length === 1) { window.open(m.fichiers[0].url, '_blank'); return; }
-    liste.classList.toggle('hide');
-  });
-  mb.appendChild(el('small', '', !m.actif ? 'Pas de séance de muscu prévue aujourd\'hui' : m.seance ? 'Ouvre ta séance du jour' : m.fichiers.length ? 'Ouvre ton programme du jour (PDF)' : 'Programme pas encore déposé'));
-  const liste = el('div', 'card hide');
-  m.fichiers.forEach(f => { const a = el('a', 'mini', f.nom); a.href = f.url; a.target = '_blank'; a.style.display = 'block'; a.style.margin = '6px 0'; liste.appendChild(a); });
-  if (!m.fichiers.length && !m.seance) { mb.style.opacity = '.45'; mb.setAttribute('aria-disabled', 'true'); }
-  app.append(mb, liste);
+  const m = state.muscu || { actif: false };
+  const mb = btn('Séance musculation', 'big', () => { if (m.seance) seance(m.seance); });
+  mb.appendChild(el('small', '', !m.actif ? 'Pas de séance de muscu prévue aujourd\'hui' : m.seance ? 'Ouvre ta séance du jour' : 'Séance pas encore déposée'));
+  if (!m.seance) { mb.style.opacity = '.45'; mb.setAttribute('aria-disabled', 'true'); }
+  app.append(mb);
   if (state.groupe) {
     const c = el('div', 'card');
     c.appendChild(el('div', 'q', 'Recevoir les rappels'));
@@ -247,7 +240,7 @@ function coach() {
     ac.appendChild(el('div', 'hint', 'Repère indicatif pour échanger avec le joueur, pas un diagnostic. Seuils réglables dans l\'onglet Alertes.'));
     app.appendChild(ac);
   }
-  const mu = d.muscu || { dossier: false, fichiers: [] };
+  const mu = d.muscu || {};
   const pr = mu.programmes || [];
   if (pr.length || mu.erreurProgramme) {
     const pc = el('div', 'card');
@@ -263,24 +256,15 @@ function coach() {
     if (pr.length) pc.appendChild(sel);
     app.appendChild(pc); if (pr.length) app.appendChild(zone);
   }
-  if (d.seances.some(s => s.type === 'muscu') || mu.fichiers.length) {
-    const mc = el('div', 'card');
-    mc.appendChild(el('div', 'q', 'Séance musculation : ' + mu.fichiers.length + ' PDF'));
-    if (!mu.dossier) mc.appendChild(el('div', 'hint', 'Dossier Drive « SRVHB Muscu » introuvable.'));
-    else if (!mu.fichiers.length) mc.appendChild(el('div', 'hint', 'Aucun PDF pour cette date. Nom attendu : ' + d.jour + '_TOUS.pdf, ' + d.jour + '_POSTE.pdf ou ' + d.jour + '_NOM.pdf'));
-    mu.fichiers.forEach(f => {
-      const a = el('a', 'mini', (f.connu ? '' : '⚠ ') + f.cible + (f.connu ? '' : ' (non reconnu)'));
-      a.href = f.url; a.target = '_blank'; a.style.display = 'block'; a.style.margin = '6px 0';
-      mc.appendChild(a);
-    });
-    app.appendChild(mc);
-  }
   app.append(tabs);
   J.filter(sets[filter][1]).forEach(p => {
     const card = el('div', 'card'), line = el('div', 'line');
     const nm = el('div', 'q nom', p.name); nm.onclick = () => loadFiche(p.name); line.appendChild(nm);
+    const mon = btn('Monitoring', 'mini', () => loadFiche(p.name));
     const link = B.url + '?j=' + p.token;
-    if (B.role !== 'staff') line.appendChild(btn('Copier son lien', 'mini', ev => copy(link, ev.target)));
+    const bt = el('div'); bt.style.cssText = 'display:flex;gap:6px'; bt.appendChild(mon);
+    if (B.role !== 'staff') bt.appendChild(btn('Copier son lien', 'mini', ev => copy(link, ev.target)));
+    line.appendChild(bt);
     card.appendChild(line);
     card.appendChild(el('span', 'tag ' + (p.wellness ? 'ok' : 'ko'), p.wellness ? 'Wellness ' + (p.wellness.reduce((a, b) => a + Number(b), 0) / 7).toFixed(1) + '/5' : 'Wellness manquant'));
     const done = Object.keys(p.rpe);
