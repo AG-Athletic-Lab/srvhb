@@ -335,7 +335,7 @@ function copy(text, b) {
 
 function start() {
 if (B.role === 'joueur') { who.textContent = 'Salut ' + B.name; home(); call('etatDuJour', s => { state = s; home(); }, B.token); }
-else if (B.role === 'coach') { who.textContent = 'Espace coach'; loadCoach(); }
+else if (B.role === 'coach') { who.textContent = 'Espace préparateur physique'; loadCoach(); }
 else if (B.role === 'staff') { who.textContent = 'Espace staff'; loadCoach(); }
 else app.appendChild(el('div', 'card', 'Ce lien n\'est pas reconnu. Demande ton lien personnel au coach.'));
 }
