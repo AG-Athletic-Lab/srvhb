@@ -29,6 +29,7 @@ select{display:block;background:#fff;color:#182845;height:48px}
 .warn{background:#fde4b8}
 .note{font-size:13px;color:#182845;background:#fff7d6;border-radius:8px;padding:6px 8px;margin-top:6px}
 textarea{width:100%;box-sizing:border-box;font:inherit;border:1px solid #c5cbd9;border-radius:10px;padding:10px;min-height:90px;margin-bottom:8px}
+.pick{max-height:260px;overflow:auto;border:1px solid #c5cbd9;border-radius:10px;padding:4px 8px;margin:8px 0}.pick label{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #e8ebf2}.pick label:first-child{border-top:0}.pick input{width:20px;height:20px;padding:0;margin:0;flex:none}
 .nom{cursor:pointer;text-decoration:underline;text-decoration-color:#c5cbd9;text-underline-offset:3px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
 .stat{color:#182845;background:#f4f6fa;border-radius:10px;padding:10px;text-align:center}.stat b{display:block;font-size:22px}.stat span{font-size:12px;color:#5c667d}
@@ -112,6 +113,11 @@ function home() {
   mb.appendChild(el('small', '', !m.actif ? 'Pas de séance de muscu prévue aujourd\'hui' : m.seance ? 'Ouvre ta séance du jour' : 'Séance pas encore déposée'));
   if (!m.seance) { mb.style.opacity = '.45'; mb.setAttribute('aria-disabled', 'true'); }
   app.append(mb);
+  if (state.notes && state.notes.length) {
+    const nc = el('div', 'card'); nc.appendChild(el('div', 'q', 'Message' + (state.notes.length > 1 ? 's' : '') + ' du staff'));
+    state.notes.forEach(x => { const l = el('div', 'ex'); l.appendChild(el('b', '', x.note)); l.appendChild(el('span', '', x.date + ' · ' + x.auteur)); nc.appendChild(l); });
+    app.appendChild(nc);
+  }
   if (state.groupe) {
     const c = el('div', 'card');
     c.appendChild(el('div', 'q', 'Recevoir les rappels'));
@@ -277,7 +283,7 @@ function coach() {
     p.attendus.filter(a => a.etat !== 'fait').forEach(a => card.appendChild(el('span', 'tag' + (a.etat === 'manque' ? ' ko' : ''), 'RPE ' + S[a.k] + (a.etat === 'manque' ? ' manquant' : ' à venir'))));
     if (p.alerte) card.appendChild(el('span', 'tag ' + (p.alerte.niveau === 2 ? 'ko' : 'warn'), 'Alerte ' + (p.alerte.niveau === 2 ? 'rouge' : 'orange')));
     p.douleurs.forEach(t => card.appendChild(el('div', 'pain', t)));
-    if (p.notes && p.notes.length) card.appendChild(el('div', 'note', 'Note du ' + p.notes[0].date + ' (' + p.notes[0].auteur + ') : ' + p.notes[0].note));
+    if (p.notes && p.notes.length) card.appendChild(el('div', 'note', 'Note du ' + p.notes[0].date + ' (' + p.notes[0].auteur + (p.notes[0].vis && p.notes[0].vis !== 'staff' ? ', ' + VIS[p.notes[0].vis].toLowerCase() : '') + ') : ' + p.notes[0].note));
     app.appendChild(card);
   });
 }
@@ -327,7 +333,7 @@ function fiche(d) {
   if (!d.notes.length) nc.appendChild(el('div', 'hint', 'Aucune note.'));
   d.notes.forEach(x => {
     const l = el('div', 'ex'); l.appendChild(el('b', '', x.note));
-    l.appendChild(el('span', '', x.date + ' · ' + x.auteur));
+    l.appendChild(el('span', '', x.date + ' · ' + x.auteur + ' · ' + VIS[x.vis || 'staff']));
     if (B.role === 'coach') { const s = btn('Supprimer', 'mini', () => { if (confirm('Supprimer cette note ?')) call('supprimerNote', n => { d.notes = n; fiche(d); }, B.token, d.name, x.ligne); }); s.style.marginTop = '6px'; l.appendChild(s); }
     nc.appendChild(l);
   });
@@ -382,19 +388,43 @@ function saisie(ok) {
   app.appendChild(c);
 }
 
+const VIS = { staff: 'Staff et PP uniquement', joueur: 'Joueur(s) uniquement', tous: 'Staff, PP et joueur(s)' };
 function noteForm(pre, ok) {
   clear();
   app.appendChild(btn('‹ Retour', 'back', coach));
   if (ok) msg.appendChild(el('div', 'card ok', ok));
   const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Ajouter une note'));
-  c.appendChild(el('div', 'hint', 'Visible par les préparateurs physiques et le staff, jamais par le joueur.'));
-  const jo = choixJoueur(pre); jo.style.marginTop = '8px';
-  const ta = el('textarea'); ta.placeholder = 'Ex. : douleur mollet signalée'; ta.maxLength = 500;
-  c.appendChild(jo); c.appendChild(ta);
-  c.appendChild(btn('Enregistrer la note', 'big', () => call('ajouterNote', () => {
-    const p = coachData.joueurs.find(x => x.name === jo.value);
-    loadCoachApres('Note enregistrée pour ' + jo.value);
-  }, B.token, jo.value, ta.value)));
+  c.appendChild(el('div', 'hint', 'Qui peut voir la note ?'));
+  let vis = 'staff';
+  const vr = el('div', 'row'); vr.style.cssText = 'grid-template-columns:1fr;margin:6px 0 4px';
+  const aide = el('div', 'hint');
+  const textes = { staff: 'Le joueur ne la voit jamais.', joueur: 'Affichée au joueur sous ses boutons (30 jours). Le staff la voit seulement dans sa fiche.', tous: 'Affichée au joueur sous ses boutons (30 jours) et visible par le staff.' };
+  Object.keys(VIS).forEach(k => { const b = btn(VIS[k], k === vis ? 'on' : '', () => { vis = k; [...vr.children].forEach(x => x.classList.toggle('on', x === b)); aide.textContent = textes[k]; }); vr.appendChild(b); });
+  aide.textContent = textes[vis];
+  c.appendChild(vr); c.appendChild(aide);
+  const choisis = new Set(pre ? [pre] : []);
+  const compte = el('div', 'hint'); compte.style.marginTop = '12px';
+  const majCompte = () => compte.textContent = choisis.size ? choisis.size + ' joueur' + (choisis.size > 1 ? 's' : '') + ' choisi' + (choisis.size > 1 ? 's' : '') : 'Choisis le ou les joueurs';
+  const liste = el('div', 'pick'), boxes = [];
+  coachData.joueurs.forEach(p => {
+    const lab = el('label'), cb = el('input'); cb.type = 'checkbox'; cb.checked = choisis.has(p.name);
+    cb.onchange = () => { cb.checked ? choisis.add(p.name) : choisis.delete(p.name); majCompte(); };
+    lab.appendChild(cb); lab.appendChild(el('span', '', p.name + ' (' + p.team + ')')); liste.appendChild(lab); boxes.push([cb, p]);
+  });
+  const raccourcis = el('div'); raccourcis.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-top:6px';
+  const coche = f => { boxes.forEach(([cb, p]) => { cb.checked = f(p); cb.checked ? choisis.add(p.name) : choisis.delete(p.name); }); majCompte(); };
+  [...new Set(coachData.joueurs.map(p => p.team).filter(Boolean))].forEach(t => raccourcis.appendChild(btn('Tous ' + t, 'mini', () => coche(p => p.team === t))));
+  raccourcis.appendChild(btn('Tout le groupe', 'mini', () => coche(() => true)));
+  raccourcis.appendChild(btn('Aucun', 'mini', () => coche(() => false)));
+  majCompte();
+  c.appendChild(compte); c.appendChild(raccourcis); c.appendChild(liste);
+  const ta = el('textarea'); ta.placeholder = 'Ex. : douleur mollet signalée, ou : prends rendez-vous chez le médecin'; ta.maxLength = 500;
+  c.appendChild(ta);
+  c.appendChild(btn('Enregistrer la note', 'big', () => {
+    const noms = coachData.joueurs.map(p => p.name).filter(n => choisis.has(n));
+    if (!noms.length) { fail(new Error('Choisis au moins un joueur')); return; }
+    call('ajouterNote', () => loadCoachApres('Note enregistrée pour ' + (noms.length > 3 ? noms.length + ' joueurs' : noms.join(', ')) + ' (' + VIS[vis].toLowerCase() + ')'), B.token, noms, ta.value, vis);
+  }));
   app.appendChild(c);
 }
 
