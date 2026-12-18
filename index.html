@@ -31,6 +31,7 @@ select{display:block;background:#fff;color:#182845;height:48px}
 textarea{width:100%;box-sizing:border-box;font:inherit;border:1px solid #c5cbd9;border-radius:10px;padding:10px;min-height:90px;margin-bottom:8px}
 .pick{max-height:260px;overflow:auto;border:1px solid #c5cbd9;border-radius:10px;padding:4px 8px;margin:8px 0}.pick label{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #e8ebf2}.pick label:first-child{border-top:0}.pick input{width:20px;height:20px;padding:0;margin:0;flex:none}
 .fait{display:flex;gap:10px;align-items:flex-start;cursor:pointer}.fait input{width:22px;height:22px;padding:0;margin:2px 0 0;flex:none}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}.grid2 input,.grid2 select{margin-top:4px}.lab{font-size:12px;color:#5c667d;margin-top:8px}.exo{border:1px solid #e1e5ee;border-radius:10px;padding:10px;margin-top:10px}.var{border-left:3px solid #f3d211;padding-left:8px;margin-top:10px}.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .nom{cursor:pointer;text-decoration:underline;text-decoration-color:#c5cbd9;text-underline-offset:3px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
 .stat{color:#182845;background:#f4f6fa;border-radius:10px;padding:10px;text-align:center}.stat b{display:block;font-size:22px}.stat span{font-size:12px;color:#5c667d}
@@ -237,7 +238,10 @@ function coach() {
     eq.style.cssText = 'display:block;width:100%;padding:10px;margin-bottom:4px';
     const sd = btn('Saisir une donnée', 'big', () => saisie()); sd.style.marginBottom = '8px';
     const an = btn('Ajouter une note', 'mini', () => noteForm()); an.style.cssText = 'display:block;width:100%;padding:10px;margin-bottom:8px';
-    app.append(btn('Régler les rappels', 'big', loadRappels), sd, an, eq, date);
+    const pl = btn('Planning des séances', 'big', () => loadPlanning(d.jour)); pl.style.marginBottom = '8px';
+    const cs = btn('Concepteur de séance muscu', 'big', () => loadConcepteur(d.jour)); cs.style.marginBottom = '8px';
+    app.append(pl, cs, sd, an, btn('Régler les rappels', 'mini', loadRappels), eq, date);
+    app.lastChild.previousSibling.previousSibling.style.cssText = 'display:block;width:100%;padding:10px;margin-bottom:4px';
   }
   const att = J.reduce((n, p) => n + p.attendus.length, 0), fait = J.reduce((n, p) => n + p.attendus.filter(a => a.etat === 'fait').length, 0);
   const res = el('div', 'card');
@@ -434,6 +438,151 @@ function noteForm(pre, ok) {
     call('ajouterNote', () => loadCoachApres('Note enregistrée pour ' + (noms.length > 3 ? noms.length + ' joueurs' : noms.join(', ')) + ' (' + VIS[vis].toLowerCase() + ')'), B.token, noms, ta.value, vis);
   }));
   app.appendChild(c);
+}
+
+// ---- Planning des séances (onglet Planning) ----
+const JOURS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+const jourTxt = j => { const q = j.split('-').map(Number), d = new Date(q[0], q[1] - 1, q[2]); return JOURS[d.getDay()] + ' ' + j.split('-').reverse().join('/'); };
+function field(parent, label, input) { parent.appendChild(el('div', 'lab', label)); parent.appendChild(input); return input; }
+function inp(type, val, ph) { const i = el('input'); i.type = type; if (val !== undefined && val !== null) i.value = val; if (ph) i.placeholder = ph; return i; }
+function loadPlanning(depuis, ok) { clear(); app.appendChild(el('p', 'sub', 'Chargement…')); call('planning', d => planningVue(d, ok), B.token, depuis, 14); }
+function planningVue(d, ok) {
+  clear();
+  app.appendChild(btn('‹ Retour', 'back', () => loadCoach(coachData ? coachData.jour : '')));
+  if (ok) msg.appendChild(el('div', 'card ok', ok));
+  const f = el('div', 'card'); f.appendChild(el('div', 'q', 'Ajouter une séance'));
+  const jo = field(f, 'Date', inp('date', d.debut));
+  let type = 'Hand';
+  const tr = el('div', 'row'); tr.style.cssText = 'grid-template-columns:repeat(3,1fr);margin-top:4px';
+  d.types.forEach(t => { const b = btn(t, t === type ? 'on' : '', () => { type = t; [...tr.children].forEach(x => x.classList.toggle('on', x === b)); }); tr.appendChild(b); });
+  f.appendChild(el('div', 'lab', 'Séance')); f.appendChild(tr);
+  const g2 = el('div', 'grid2'); const c1 = el('div'), c2 = el('div'); g2.append(c1, c2); f.appendChild(g2);
+  const de = field(c1, 'Début', inp('time', '')), fi = field(c2, 'Fin', inp('time', ''));
+  const gr = el('select'); (d.groupes.length ? d.groupes : ['Tous']).forEach(g => gr.appendChild(new Option(g, g)));
+  field(f, 'Groupe (ou un seul joueur)', gr);
+  const ab = btn('Ajouter au planning', 'big', () => call('ajouterSeance', r => planningVue(r, 'Séance ajoutée : ' + type + ' le ' + jourTxt(jo.value)), B.token,
+    { jour: jo.value, type: type, debut: de.value, fin: fi.value, groupe: gr.value, depuis: d.debut, nb: 14 }));
+  ab.style.marginTop = '12px'; f.appendChild(ab);
+  f.appendChild(el('div', 'hint', 'L\'heure de fin sert aux rappels RPE après la séance.'));
+  app.appendChild(f);
+  const nav = el('div', 'grid2'); nav.style.marginBottom = '12px';
+  const pj = (j, n) => { const q = j.split('-').map(Number), x = new Date(Date.UTC(q[0], q[1] - 1, q[2] + n)); return x.toISOString().slice(0, 10); };
+  nav.append(btn('‹ 2 semaines avant', 'mini', () => loadPlanning(pj(d.debut, -14))), btn('2 semaines après ›', 'mini', () => loadPlanning(pj(d.debut, 14))));
+  app.appendChild(nav);
+  const l = el('div', 'card'); l.appendChild(el('div', 'q', 'Du ' + jourTxt(d.debut) + ' au ' + jourTxt(d.fin)));
+  if (!d.seances.length) l.appendChild(el('div', 'hint', 'Aucune séance sur cette période.'));
+  let dernier = '';
+  d.seances.forEach(s => {
+    if (s.jour !== dernier) { dernier = s.jour; const h = el('div', 'lab', jourTxt(s.jour)); h.style.cssText = 'font-weight:700;color:#182845;margin-top:12px'; l.appendChild(h); }
+    const r = el('div', 'line ex');
+    const t = el('div'); t.appendChild(el('b', '', s.type + ' · ' + (s.debut || '?') + (s.fin ? '–' + s.fin : ''))); t.appendChild(el('span', '', s.groupe));
+    const bs = el('div'); bs.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end';
+    if (s.type === 'Muscu') bs.appendChild(btn('Séance', 'mini', () => loadConcepteur(s.jour)));
+    bs.appendChild(btn('Supprimer', 'mini', () => { if (confirm('Supprimer ' + s.type + ' du ' + jourTxt(s.jour) + ' ?')) call('supprimerSeance', r => planningVue(r, 'Séance supprimée'), B.token, s, d.debut, 14); }));
+    r.append(t, bs); l.appendChild(r);
+  });
+  app.appendChild(l);
+}
+
+// ---- Concepteur de séance muscu (onglet Muscu) ----
+let CS = null;
+function loadConcepteur(jour, ok) { clear(); app.appendChild(el('p', 'sub', 'Chargement…')); call('seanceMuscu', d => { CS = versModele(d); concepteur(ok); }, B.token, jour); }
+const vide = () => ({ pour: 'Tous', exo: '', reps: '', test: '', pct: '', rpe: '', rir: '', note: '' });
+function versModele(d) {
+  const m = { jour: d.jour, pour: d.pour.length ? d.pour : ['Tous'], tests: d.tests, blocs: [] }, par = {};
+  d.lignes.forEach(l => {
+    let b = par[l.bloc];
+    if (!b) { b = par[l.bloc] = { bloc: l.bloc, series: '', recup: null, exos: [], o: {} }; m.blocs.push(b); }
+    if (l.series && (!b.series || l.pour === 'Tous')) b.series = l.series;
+    if (l.recup) { if (!b.recup || l.pour === 'Tous') b.recup = { temps: l.recup, exo: l.exo, reps: l.reps }; return; }
+    let e = b.o[l.ordre]; if (!e) { e = b.o[l.ordre] = { ordre: l.ordre, vars: [] }; b.exos.push(e); }
+    e.vars.push({ pour: l.pour, exo: l.exo, reps: l.reps, test: l.test, pct: l.pct === null ? '' : String(l.pct), rpe: l.rpe, rir: l.rir, note: l.note });
+  });
+  m.blocs.sort((x, y) => (Number(x.bloc) - Number(y.bloc)) || String(x.bloc).localeCompare(String(y.bloc)));
+  m.blocs.forEach(b => { b.exos.sort((x, y) => x.ordre - y.ordre); b.exos.forEach(e => e.vars.sort((x, y) => (x.pour === 'Tous' ? 0 : 1) - (y.pour === 'Tous' ? 0 : 1))); delete b.o; });
+  return m;
+}
+function versLignes(m) {
+  const out = [];
+  m.blocs.forEach((b, bi) => {
+    const nb = String(bi + 1); let premier = true;
+    b.exos.forEach((e, ei) => e.vars.forEach(v => {
+      out.push({ pour: v.pour, bloc: nb, series: premier ? b.series : '', ordre: ei + 1, exo: v.exo, reps: v.reps, test: v.test, pct: v.pct, rpe: v.rpe, rir: v.rir, recup: '', note: v.note });
+      premier = false;
+    }));
+    if (b.recup && (b.recup.temps || b.recup.exo)) out.push({ pour: 'Tous', bloc: nb, series: premier ? b.series : '', ordre: 99, exo: b.recup.exo || '', reps: b.recup.reps || '', test: '', pct: '', rpe: '', rir: '', recup: b.recup.temps || '', note: '' });
+  });
+  return out;
+}
+function concepteur(ok) {
+  clear();
+  const m = CS;
+  app.appendChild(btn('‹ Retour', 'back', () => loadCoach(coachData ? coachData.jour : '')));
+  if (ok) msg.appendChild(el('div', 'card ok', ok));
+  const top = el('div', 'card'); top.appendChild(el('div', 'q', 'Concepteur de séance muscu'));
+  const jo = field(top, 'Date de la séance', inp('date', m.jour));
+  jo.onchange = () => { if (jo.value) loadConcepteur(jo.value); };
+  const cp = el('div', 'grid2'); const cpd = inp('date', ''); cpd.style.marginTop = '4px';
+  cp.append(cpd, btn('Copier cette date', 'mini', () => { if (!cpd.value) return; call('seanceMuscu', d => { const n = versModele(d); CS.blocs = n.blocs; concepteur(n.blocs.length ? 'Séance du ' + jourTxt(d.jour) + ' copiée. Pense à enregistrer.' : 'Rien à copier le ' + jourTxt(d.jour)); }, B.token, cpd.value); }));
+  top.appendChild(el('div', 'lab', 'Reprendre une séance d\'une autre date')); top.appendChild(cp);
+  top.appendChild(el('div', 'hint', 'Charges en kg calculées pour chaque joueur à partir du % de son 1RM. Une variante remplace l\'exercice pour un groupe, un poste ou un joueur.'));
+  app.appendChild(top);
+  const dl = el('datalist'); dl.id = 'tests'; m.tests.forEach(t => dl.appendChild(new Option(t, t))); app.appendChild(dl);
+  const pourSel = (v, on) => { const s = el('select'); s.style.marginTop = '4px'; m.pour.forEach(p => s.appendChild(new Option(p, p))); if (m.pour.indexOf(v) < 0) s.appendChild(new Option(v, v)); s.value = v; s.onchange = () => on(s.value); return s; };
+  const txt = (o, k, ph, type) => { const i = inp(type || 'text', o[k], ph); i.style.marginTop = '4px'; i.oninput = () => o[k] = i.value; return i; };
+  m.blocs.forEach((b, bi) => {
+    const c = el('div', 'card');
+    const h = el('div', 'line'); h.appendChild(el('div', 'q', 'Bloc ' + (bi + 1)));
+    const hb = el('div'); hb.style.cssText = 'display:flex;gap:6px';
+    if (bi > 0) hb.appendChild(btn('↑', 'mini', () => { m.blocs.splice(bi - 1, 0, m.blocs.splice(bi, 1)[0]); concepteur(); }));
+    hb.appendChild(btn('Supprimer le bloc', 'mini', () => { if (confirm('Supprimer le bloc ' + (bi + 1) + ' ?')) { m.blocs.splice(bi, 1); concepteur(); } }));
+    h.appendChild(hb); c.appendChild(h);
+    const g = el('div', 'grid2'), c1 = el('div'), c2 = el('div'); g.append(c1, c2); c.appendChild(g);
+    const se = field(c1, 'Séries', txt(b, 'series', 'ex. 4')); se.inputMode = 'numeric';
+    b.recup = b.recup || { temps: '', exo: '', reps: '' };
+    field(c2, 'Récup', txt(b.recup, 'temps', 'ex. 2\'30'));
+    b.exos.forEach((e, ei) => {
+      const x = el('div', 'exo');
+      const eh = el('div', 'line'); eh.appendChild(el('b', '', 'Exercice ' + (ei + 1)));
+      const eb = el('div'); eb.style.cssText = 'display:flex;gap:6px';
+      if (ei > 0) eb.appendChild(btn('↑', 'mini', () => { b.exos.splice(ei - 1, 0, b.exos.splice(ei, 1)[0]); concepteur(); }));
+      eb.appendChild(btn('✕', 'mini', () => { b.exos.splice(ei, 1); concepteur(); }));
+      eh.appendChild(eb); x.appendChild(eh);
+      e.vars.forEach((v, vi) => {
+        const z = vi === 0 ? x : el('div', 'var');
+        if (vi > 0) { const vh = el('div', 'line'); vh.appendChild(el('b', '', 'Variante')); vh.appendChild(btn('✕', 'mini', () => { e.vars.splice(vi, 1); concepteur(); })); z.appendChild(vh); }
+        field(z, 'Pour', pourSel(v.pour, val => v.pour = val));
+        field(z, 'Exercice', txt(v, 'exo', vi > 0 ? 'Vide = exercice retiré pour cette cible' : 'ex. Hip thrust'));
+        const g1 = el('div', 'grid2'), a1 = el('div'), a2 = el('div'); g1.append(a1, a2); z.appendChild(g1);
+        field(a1, 'Reps / durée', txt(v, 'reps', 'ex. 6 ou 30\'\''));
+        const te = field(a2, 'Test 1RM (pour les kg)', txt(v, 'test', 'aucun')); te.setAttribute('list', 'tests');
+        const g3 = el('div'); g3.style.cssText = 'display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px'; const d1 = el('div'), d2 = el('div'), d3 = el('div'); g3.append(d1, d2, d3); z.appendChild(g3);
+        const pc = field(d1, '% 1RM', txt(v, 'pct', 'ex. 80')); pc.inputMode = 'decimal';
+        const rp = field(d2, 'RPE', txt(v, 'rpe', '1-10')); rp.inputMode = 'decimal';
+        const ri = field(d3, 'RIR', txt(v, 'rir', '0-10')); ri.inputMode = 'numeric';
+        field(z, 'Consigne', txt(v, 'note', 'facultatif'));
+        if (vi > 0) x.appendChild(z);
+      });
+      const va = btn('+ Variante (groupe, poste ou joueur)', 'mini', () => { const n = vide(); n.pour = m.pour.find(p => p !== 'Tous') || 'Tous'; n.exo = e.vars[0].exo; n.reps = e.vars[0].reps; n.test = e.vars[0].test; e.vars.push(n); concepteur(); });
+      va.style.marginTop = '8px'; x.appendChild(va);
+      c.appendChild(x);
+    });
+    const ae = btn('+ Exercice', 'mini', () => { b.exos.push({ ordre: 0, vars: [vide()] }); concepteur(); }); ae.style.cssText = 'display:block;width:100%;padding:10px;margin-top:10px';
+    c.appendChild(ae);
+    const r = el('div', 'exo'); r.appendChild(el('b', '', 'Pendant la récup (facultatif)'));
+    const rg = el('div', 'grid2'), r1 = el('div'), r2 = el('div'); rg.append(r1, r2); r.appendChild(rg);
+    field(r1, 'Exercice', txt(b.recup, 'exo', 'ex. mobilité')); field(r2, 'Reps / durée', txt(b.recup, 'reps', ''));
+    c.appendChild(r);
+    app.appendChild(c);
+  });
+  const nb = btn('+ Nouveau bloc', 'mini', () => { m.blocs.push({ bloc: '', series: '', recup: { temps: '', exo: '', reps: '' }, exos: [{ ordre: 0, vars: [vide()] }] }); concepteur(); });
+  nb.style.cssText = 'display:block;width:100%;padding:12px;margin-bottom:12px'; app.appendChild(nb);
+  app.appendChild(btn(m.blocs.length ? 'Enregistrer la séance' : 'Enregistrer (séance vide = effacée)', 'big', () => {
+    const lignes = versLignes(m);
+    if (!lignes.length && !confirm('Aucun exercice : la séance du ' + jourTxt(m.jour) + ' sera effacée. Continuer ?')) return;
+    call('enregistrerSeanceMuscu', r => loadConcepteur(r.jour, lignes.length ? 'Séance du ' + jourTxt(r.jour) + ' enregistrée : ' + r.joueurs + ' joueur' + (r.joueurs > 1 ? 's' : '') + ' concerné' + (r.joueurs > 1 ? 's' : '') + '.' : 'Séance effacée.'), B.token, m.jour, lignes);
+  }));
+  app.appendChild(el('div', 'sub', 'Les joueurs concernés voient la séance dans l\'appli le jour J, avec leurs charges. Ajoute aussi la séance « Muscu » au planning pour les rappels RPE.'));
 }
 
 function loadCoachApres(texte) { clear(); call('tableauCoach', d => { coachData = d; coach(); msg.appendChild(el('div', 'card ok', texte)); }, B.token, coachData ? coachData.jour : ''); }
