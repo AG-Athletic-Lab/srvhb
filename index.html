@@ -26,6 +26,7 @@ select{display:block;background:#fff;color:#182845;height:48px}
 .ex{padding:8px 0;border-top:1px solid #e8ebf2}.ex:first-of-type{border-top:0}.ex b{display:block}.ex span{display:block;font-size:14px;color:#5c667d;margin-top:2px}
 .rec{background:#f4f6fa;border-radius:8px;padding:8px;margin-top:8px;font-size:14px}
 .kg{color:#a81916;font-weight:700}
+.warn{background:#fde4b8}
 @media print{body{background:#fff!important;color:#000;padding:0;min-height:0}header{margin-bottom:8px}h1{color:#182845}.sub,.club{color:#333}.back,.big,.noprint,.tabs,button{display:none!important}.card{border:1px solid #999;border-radius:6px;break-inside:avoid;margin-bottom:8px}}
 </style><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#182845"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
@@ -214,7 +215,8 @@ function coach() {
     tous: ['Tous ' + J.length, () => true],
     manque: ['Sans wellness ' + J.filter(p => !p.wellness).length, p => !p.wellness],
     rpeManque: ['RPE manquants ' + J.filter(p => p.attendus.some(a => a.etat === 'manque')).length, p => p.attendus.some(a => a.etat === 'manque')],
-    douleur: ['Douleurs ' + J.filter(p => p.douleurs.length).length, p => p.douleurs.length] };
+    douleur: ['Douleurs ' + J.filter(p => p.douleurs.length).length, p => p.douleurs.length],
+    alerte: ['Alertes ' + J.filter(p => p.alerte).length, p => p.alerte] };
   Object.keys(sets).forEach(k => tabs.appendChild(btn(sets[k][0], k === filter ? 'on' : '', () => { filter = k; coach(); })));
   if (B.role === 'staff') app.append(date);
   else {
@@ -228,6 +230,19 @@ function coach() {
   res.appendChild(el('div', 'q', d.seances.length ? 'RPE : ' + fait + ' / ' + att + ' attendus' : 'Aucune séance prévue dans l\'onglet Planning'));
   d.seances.forEach(s => res.appendChild(el('div', 'hint', S[s.type] + ' ' + (s.debut || '?') + (s.fin ? '–' + s.fin : '') + (s.groupe === 'Tous' ? '' : ' · ' + s.groupe))));
   app.append(res);
+  const al = J.filter(p => p.alerte).sort((a, b) => b.alerte.niveau - a.alerte.niveau);
+  if (al.length) {
+    const ac = el('div', 'card');
+    ac.appendChild(el('div', 'q', 'Alertes charge / wellness : ' + al.length + ' joueur' + (al.length > 1 ? 's' : '')));
+    al.forEach(p => {
+      const l = el('div'); l.style.marginTop = '8px';
+      l.appendChild(el('span', 'tag ' + (p.alerte.niveau === 2 ? 'ko' : 'warn'), (p.alerte.niveau === 2 ? 'Rouge' : 'Orange') + ' · ' + p.name));
+      p.alerte.raisons.forEach(t => l.appendChild(el('div', 'hint', t)));
+      ac.appendChild(l);
+    });
+    ac.appendChild(el('div', 'hint', 'Repère indicatif pour échanger avec le joueur, pas un diagnostic. Seuils réglables dans l\'onglet Alertes.'));
+    app.appendChild(ac);
+  }
   const mu = d.muscu || { dossier: false, fichiers: [] };
   const pr = mu.programmes || [];
   if (pr.length || mu.erreurProgramme) {
@@ -268,6 +283,7 @@ function coach() {
     if (!done.length && !p.attendus.length) card.appendChild(el('span', 'tag', 'Pas de RPE'));
     done.forEach(k => card.appendChild(el('span', 'tag ok', 'RPE ' + S[k] + ' ' + p.rpe[k])));
     p.attendus.filter(a => a.etat !== 'fait').forEach(a => card.appendChild(el('span', 'tag' + (a.etat === 'manque' ? ' ko' : ''), 'RPE ' + S[a.k] + (a.etat === 'manque' ? ' manquant' : ' à venir'))));
+    if (p.alerte) card.appendChild(el('span', 'tag ' + (p.alerte.niveau === 2 ? 'ko' : 'warn'), 'Alerte ' + (p.alerte.niveau === 2 ? 'rouge' : 'orange')));
     p.douleurs.forEach(t => card.appendChild(el('div', 'pain', t)));
     app.appendChild(card);
   });
