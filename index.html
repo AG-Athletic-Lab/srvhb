@@ -23,6 +23,8 @@ input[type=time]::-webkit-date-and-time-value{text-align:left;min-height:1.2em}
 .ok{background:#d5efd9}.ko{background:#f8d7d6}.pain{color:#a81916;font-size:13px;margin-top:6px}
 .line{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .mini{padding:6px 10px;font-size:13px}
+.zones{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.zones button{padding:6px 10px;font-size:13px;border-radius:16px;border:1px solid #ccc;background:#fff;color:#333}.zones button.on{background:#1f6f43;border-color:#1f6f43;color:#fff}
+.zt{display:block;font-size:12px;color:#1f6f43;margin-top:2px}
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
 select{display:block;background:#fff;color:#182845;height:48px}
 .ex{padding:8px 0;border-top:1px solid #e8ebf2}.ex:first-of-type{border-top:0}.ex b{display:block}.ex span{display:block;font-size:14px;color:#5c667d;margin-top:2px}
@@ -122,11 +124,13 @@ function home() {
   mb.appendChild(el('small', '', !m.actif ? 'Pas de séance de muscu prévue aujourd\'hui' : m.seance ? 'Ouvre ta séance du jour' : 'Séance pas encore déposée'));
   if (!m.seance) { mb.style.opacity = '.45'; mb.setAttribute('aria-disabled', 'true'); }
   app.append(mb);
-  const ec = state.echauffement || { general: [], specifique: [] }, nEc = ec.general.length + ec.specifique.length;
-  const eb = btn('Mon protocole d\'échauffement', 'big', () => { if (nEc) monEchauffement(ec); });
-  eb.appendChild(el('small', '', nEc ? nEc + ' exercice' + (nEc > 1 ? 's' : '') + (ec.specifique.length ? ', dont ' + ec.specifique.length + ' pour toi' : '') : 'Pas encore de protocole'));
-  if (!nEc) { eb.style.opacity = '.45'; eb.setAttribute('aria-disabled', 'true'); }
-  app.append(eb);
+  [['echauffement', 'Mon protocole d\'échauffement'], ['etirement', 'Mon protocole d\'étirement']].forEach(([k, titre]) => {
+    const ec = state[k] || { general: [], specifique: [] }, nEc = ec.general.length + ec.specifique.length;
+    const eb = btn(titre, 'big', () => { if (nEc) monEchauffement(ec, k); });
+    eb.appendChild(el('small', '', nEc ? nEc + ' exercice' + (nEc > 1 ? 's' : '') + (ec.specifique.length ? ', dont ' + ec.specifique.length + ' pour toi' : '') : 'Pas encore de protocole'));
+    if (!nEc) { eb.style.opacity = '.45'; eb.setAttribute('aria-disabled', 'true'); }
+    app.append(eb);
+  });
   if (state.notes && state.notes.length) {
     const nc = el('div', 'card'); nc.appendChild(el('div', 'q', 'Message' + (state.notes.length > 1 ? 's' : '') + ' du staff'));
     state.notes.forEach(x => {
@@ -519,22 +523,26 @@ function planningVue(d, ok, edit) {
 function listeEchauffement(parent, titre, l, sous) {
   const c = el('div', 'card'); c.appendChild(el('div', 'q', titre));
   if (sous) c.appendChild(el('div', 'hint', sous));
-  l.forEach((x, i) => { const r = el('div', 'ex'); r.appendChild(el('b', '', (i + 1) + '. ' + x.exo + (x.reps ? ' · ' + x.reps : ''))); if (x.note) r.appendChild(el('span', '', x.note)); c.appendChild(r); });
+  l.forEach((x, i) => { const r = el('div', 'ex'); r.appendChild(el('b', '', (i + 1) + '. ' + x.exo + (x.reps ? ' · ' + x.reps : ''))); if (x.note) r.appendChild(el('span', '', x.note)); if (x.zones && x.zones.length) r.appendChild(el('span', 'zt', 'Zones : ' + x.zones.join(', '))); c.appendChild(r); });
   parent.appendChild(c);
 }
-function monEchauffement(ec) {
+const PROTO = { echauffement: { titre: 'protocole d\'échauffement', general: 'Échauffement général', de: 'de l\'échauffement général' }, etirement: { titre: 'protocole d\'étirement', general: 'Étirements généraux', de: 'des étirements généraux' } };
+function monEchauffement(ec, type) {
+  const P = PROTO[type] || PROTO.echauffement;
   clear();
   app.appendChild(btn('‹ Retour', 'back', home));
-  app.appendChild(el('h2', '', 'Mon protocole d\'échauffement'));
-  if (ec.general.length) listeEchauffement(app, 'Échauffement général', ec.general);
-  if (ec.specifique.length) listeEchauffement(app, 'Exercices spécifiques pour toi', ec.specifique, 'À faire en plus de l\'échauffement général.');
+  app.appendChild(el('h2', '', 'Mon ' + P.titre));
+  app.appendChild(el('p', 'sub', 'Les zones indiquent les groupes musculaires sollicités. En cas de blessure ou de gêne, évite l\'exercice et préviens le staff.'));
+  if (ec.general.length) listeEchauffement(app, P.general, ec.general);
+  if (ec.specifique.length) listeEchauffement(app, 'Exercices spécifiques pour toi', ec.specifique, 'À faire en plus ' + P.de + '.');
 }
 
 let EC = null;
-function loadEchauffement(ok) { clear(); app.appendChild(el('p', 'sub', 'Chargement…')); call('echauffement', d => { EC = { pour: d.pour, gen: d.lignes.filter(l => l.pour === 'Tous'), spe: d.lignes.filter(l => l.pour !== 'Tous') }; echauffementVue(ok); }, B.token); }
+const versEC = d => ({ type: d.type || 'echauffement', pour: d.pour, groupes: d.groupes || [], gen: d.lignes.filter(l => l.pour === 'Tous'), spe: d.lignes.filter(l => l.pour !== 'Tous') });
+function loadEchauffement(ok, type) { clear(); app.appendChild(el('p', 'sub', 'Chargement…')); call('echauffement', d => { EC = versEC(d); echauffementVue(ok); }, B.token, type || 'echauffement'); }
 function echauffementVue(ok) {
   clear();
-  const m = EC;
+  const m = EC, P = PROTO[m.type] || PROTO.echauffement;
   app.appendChild(btn('‹ Retour au concepteur', 'back', () => loadConcepteur(CS ? CS.jour : (coachData ? coachData.jour : ''))));
   if (ok) msg.appendChild(el('div', 'card ok', ok));
   const txt = (o, k, ph) => { const i = inp('text', o[k], ph); i.style.marginTop = '4px'; i.oninput = () => o[k] = i.value; return i; };
@@ -554,21 +562,27 @@ function echauffementVue(ok) {
     const g = el('div', 'grid2'), a1 = el('div'), a2 = el('div'); g.append(a1, a2); x.appendChild(g);
     field(a1, 'Reps / durée', txt(o, 'reps', 'ex. 2 x 10'));
     field(a2, 'Consigne', txt(o, 'note', 'facultatif'));
+    if (m.groupes.length) {
+      if (!Array.isArray(o.zones)) o.zones = [];
+      const z = el('div', 'zones');
+      m.groupes.forEach(g => { const b = btn(g, o.zones.indexOf(g) >= 0 ? 'on' : '', () => { const k = o.zones.indexOf(g); if (k >= 0) o.zones.splice(k, 1); else o.zones.push(g); b.className = k >= 0 ? '' : 'on'; }); b.type = 'button'; z.appendChild(b); });
+      x.appendChild(el('div', 'lab', 'Groupes musculaires ciblés')); x.appendChild(z);
+    }
     return x;
   };
-  const cg = el('div', 'card'); cg.appendChild(el('div', 'q', 'Échauffement général'));
+  const cg = el('div', 'card'); cg.appendChild(el('div', 'q', P.general));
   cg.appendChild(el('div', 'hint', 'Vu par tous les joueurs, dans cet ordre.'));
   m.gen.forEach((o, i) => cg.appendChild(bloc(m.gen, i, false)));
-  const ag = btn('+ Exercice', 'mini', () => { m.gen.push({ pour: 'Tous', exo: '', reps: '', note: '' }); echauffementVue(); }); ag.style.cssText = 'display:block;width:100%;padding:10px;margin-top:10px'; cg.appendChild(ag);
+  const ag = btn('+ Exercice', 'mini', () => { m.gen.push({ pour: 'Tous', exo: '', reps: '', note: '', zones: [] }); echauffementVue(); }); ag.style.cssText = 'display:block;width:100%;padding:10px;margin-top:10px'; cg.appendChild(ag);
   app.appendChild(cg);
   const cs = el('div', 'card'); cs.appendChild(el('div', 'q', 'Exercices spécifiques'));
   cs.appendChild(el('div', 'hint', 'En plus du général, seulement pour le joueur, le poste ou le groupe choisi (ex. prévention après une blessure).'));
   m.spe.forEach((o, i) => cs.appendChild(bloc(m.spe, i, true)));
-  const as = btn('+ Exercice spécifique', 'mini', () => { m.spe.push({ pour: m.pour.find(p => p !== 'Tous') || 'Tous', exo: '', reps: '', note: '' }); echauffementVue(); }); as.style.cssText = 'display:block;width:100%;padding:10px;margin-top:10px'; cs.appendChild(as);
+  const as = btn('+ Exercice spécifique', 'mini', () => { m.spe.push({ pour: m.pour.find(p => p !== 'Tous') || 'Tous', exo: '', reps: '', note: '', zones: [] }); echauffementVue(); }); as.style.cssText = 'display:block;width:100%;padding:10px;margin-top:10px'; cs.appendChild(as);
   app.appendChild(cs);
   app.appendChild(btn('Enregistrer le protocole', 'big', () => {
     const lignes = m.gen.concat(m.spe).filter(l => String(l.exo).trim());
-    call('enregistrerEchauffement', d => { EC = { pour: d.pour, gen: d.lignes.filter(l => l.pour === 'Tous'), spe: d.lignes.filter(l => l.pour !== 'Tous') }; echauffementVue('Protocole enregistré : ' + d.lignes.length + ' exercice' + (d.lignes.length > 1 ? 's' : '') + '.'); }, B.token, lignes);
+    call('enregistrerEchauffement', d => { EC = versEC(d); echauffementVue('Protocole enregistré : ' + d.lignes.length + ' exercice' + (d.lignes.length > 1 ? 's' : '') + '.'); }, B.token, lignes, m.type);
   }));
 }
 
@@ -615,6 +629,8 @@ function concepteur(ok) {
   top.appendChild(el('div', 'lab', 'Reprendre une séance d\'une autre date')); top.appendChild(cp);
   const pe = btn('Protocole d\'échauffement (général et par joueur)', 'mini', () => loadEchauffement()); pe.style.cssText = 'display:block;width:100%;padding:10px;margin-top:10px';
   top.appendChild(pe);
+  const pt = btn('Protocole d\'étirement (général et par joueur)', 'mini', () => loadEchauffement('', 'etirement')); pt.style.cssText = 'display:block;width:100%;padding:10px;margin-top:6px';
+  top.appendChild(pt);
   top.appendChild(el('div', 'hint', 'Charges en kg calculées pour chaque joueur à partir du % de son 1RM. Une variante remplace l\'exercice pour un groupe, un poste ou un joueur.'));
   app.appendChild(top);
   const dl = el('datalist'); dl.id = 'tests'; m.tests.forEach(t => dl.appendChild(new Option(t, t))); app.appendChild(dl);
