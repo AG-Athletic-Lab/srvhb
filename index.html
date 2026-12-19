@@ -423,9 +423,12 @@ function noteForm(pre, ok) {
   const vr = el('div', 'row'); vr.style.cssText = 'grid-template-columns:1fr;margin:6px 0 4px';
   const aide = el('div', 'hint');
   const textes = { staff: 'Le joueur ne la voit jamais.', joueur: 'Affichée au joueur sous ses boutons (30 jours). Le staff la voit seulement dans sa fiche.', tous: 'Affichée au joueur sous ses boutons (30 jours) et visible par le staff.' };
-  Object.keys(VIS).forEach(k => { const b = btn(VIS[k], k === vis ? 'on' : '', () => { vis = k; [...vr.children].forEach(x => x.classList.toggle('on', x === b)); aide.textContent = textes[k]; }); vr.appendChild(b); });
+  const tg = el('label', 'fait hide'), tgc = el('input'); tgc.type = 'checkbox'; tgc.checked = true; tg.style.marginTop = '8px';
+  const tgt = el('div'); tgt.appendChild(el('b', '', 'Prévenir sur Telegram')); tgt.appendChild(el('div', 'hint', 'Message au groupe « Nouveau message du staff », sans nom ni contenu. Seulement si les rappels sont activés.'));
+  tg.append(tgc, tgt);
+  Object.keys(VIS).forEach(k => { const b = btn(VIS[k], k === vis ? 'on' : '', () => { vis = k; [...vr.children].forEach(x => x.classList.toggle('on', x === b)); aide.textContent = textes[k]; tg.classList.toggle('hide', k === 'staff'); }); vr.appendChild(b); });
   aide.textContent = textes[vis];
-  c.appendChild(vr); c.appendChild(aide);
+  c.appendChild(vr); c.appendChild(aide); c.appendChild(tg);
   const choisis = new Set(pre ? [pre] : []);
   const compte = el('div', 'hint'); compte.style.marginTop = '12px';
   const majCompte = () => compte.textContent = choisis.size ? choisis.size + ' joueur' + (choisis.size > 1 ? 's' : '') + ' choisi' + (choisis.size > 1 ? 's' : '') : 'Choisis le ou les joueurs';
@@ -447,7 +450,7 @@ function noteForm(pre, ok) {
   c.appendChild(btn('Enregistrer la note', 'big', () => {
     const noms = coachData.joueurs.map(p => p.name).filter(n => choisis.has(n));
     if (!noms.length) { fail(new Error('Choisis au moins un joueur')); return; }
-    call('ajouterNote', () => loadCoachApres('Note enregistrée pour ' + (noms.length > 3 ? noms.length + ' joueurs' : noms.join(', ')) + ' (' + VIS[vis].toLowerCase() + ')'), B.token, noms, ta.value, vis);
+    call('ajouterNote', r => loadCoachApres('Note enregistrée pour ' + (noms.length > 3 ? noms.length + ' joueurs' : noms.join(', ')) + ' (' + VIS[vis].toLowerCase() + ').' + (r && r.notif === 'envoyée' ? ' Joueurs prévenus sur Telegram.' : r && r.notif === 'échec' ? ' Le message Telegram n\'a pas pu partir.' : '')), B.token, noms, ta.value, vis, vis !== 'staff' && tgc.checked);
   }));
   app.appendChild(c);
 }
