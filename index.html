@@ -40,6 +40,7 @@ textarea{width:100%;box-sizing:border-box;font:inherit;border:1px solid #c5cbd9;
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
 .stat{color:#182845;background:#f4f6fa;border-radius:10px;padding:10px;text-align:center}.stat b{display:block;font-size:22px}.stat span{font-size:12px;color:#5c667d}
 svg.gr{width:100%;height:auto;display:block}
+.copy{text-align:center;font-size:11px;color:rgba(255,255,255,.75);margin:28px 0 8px;line-height:1.4}
 @media print{body{background:#fff!important;color:#000;padding:0;min-height:0}header{margin-bottom:8px}h1{color:#182845}.sub,.club{color:#333}.back,.big,.noprint,.tabs,button{display:none!important}.card{border:1px solid #999;border-radius:6px;break-inside:avoid;margin-bottom:8px}}
 </style><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#182845"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
@@ -49,6 +50,7 @@ svg.gr{width:100%;height:auto;display:block}
 </head><body>
 <header data-logo="logo.png"><div><h1>SRVHB</h1><div class="club">Centre de formation - Nationale 1</div><div class="sub" id="who"></div></div></header>
 <div id="msg"></div><main id="app"></main>
+<footer class="copy">© 2026 AG Athletic Lab · Application propriétaire, tous droits réservés.</footer>
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbwfSIdWkjAMTMLE_pIFcH4V1jiRjp5h07LyNkfwIeRcT7-U3fJe-IsBAgiWrD-iXArJOQ/exec';
 const qs = new URLSearchParams(location.search);
@@ -113,6 +115,18 @@ function home() {
   if (!sj.length) pc.appendChild(el('div', 'hint', 'Aucune séance prévue.'));
   sj.forEach(x => { const l = el('div', 'ex line'); l.appendChild(el('b', '', x.type)); const hr = el('span', '', (x.debut || '?') + (x.fin ? ' – ' + x.fin : '')); if (x.lieu) { hr.appendChild(document.createElement('br')); hr.appendChild(document.createTextNode(x.lieu)); } hr.style.textAlign = 'right'; l.appendChild(hr); pc.appendChild(l); });
   app.appendChild(pc);
+  if (state.notes && state.notes.length) {
+    const nc = el('div', 'card'); nc.appendChild(el('div', 'q', 'Message' + (state.notes.length > 1 ? 's' : '') + ' du staff'));
+    state.notes.forEach(x => {
+      const l = el('label', 'ex fait'), cb = el('input'); cb.type = 'checkbox'; cb.checked = !!x.fait;
+      const t = el('div'), b = el('b', '', x.note); if (x.fait) b.style.cssText = 'text-decoration:line-through;opacity:.6';
+      t.appendChild(b); t.appendChild(el('span', '', x.date + ' · ' + x.auteur + (x.fait ? ' · ✓ fait le ' + x.fait : '')));
+      cb.onchange = () => { cb.disabled = true; call('noteFaite', n => { state.notes = n; home(); }, B.token, x.ligne, cb.checked); };
+      l.append(cb, t); nc.appendChild(l);
+    });
+    nc.appendChild(el('div', 'hint', 'Coche la case quand c\'est fait.'));
+    app.appendChild(nc);
+  }
   const w = btn('Wellness du matin', 'big', wellness);
   w.appendChild(el('small', '', state.wellness ? '✓ Envoyé aujourd\'hui (tu peux corriger)' : 'À remplir avant l\'entraînement'));
   const done = Object.keys(S).filter(k => state.rpe[k] !== null).map(k => S[k] + ' ' + state.rpe[k]);
@@ -131,18 +145,6 @@ function home() {
     if (!nEc) { eb.style.opacity = '.45'; eb.setAttribute('aria-disabled', 'true'); }
     app.append(eb);
   });
-  if (state.notes && state.notes.length) {
-    const nc = el('div', 'card'); nc.appendChild(el('div', 'q', 'Message' + (state.notes.length > 1 ? 's' : '') + ' du staff'));
-    state.notes.forEach(x => {
-      const l = el('label', 'ex fait'), cb = el('input'); cb.type = 'checkbox'; cb.checked = !!x.fait;
-      const t = el('div'), b = el('b', '', x.note); if (x.fait) b.style.cssText = 'text-decoration:line-through;opacity:.6';
-      t.appendChild(b); t.appendChild(el('span', '', x.date + ' · ' + x.auteur + (x.fait ? ' · ✓ fait le ' + x.fait : '')));
-      cb.onchange = () => { cb.disabled = true; call('noteFaite', n => { state.notes = n; home(); }, B.token, x.ligne, cb.checked); };
-      l.append(cb, t); nc.appendChild(l);
-    });
-    nc.appendChild(el('div', 'hint', 'Coche la case quand c\'est fait.'));
-    app.appendChild(nc);
-  }
   if (state.groupe) {
     const c = el('div', 'card');
     c.appendChild(el('div', 'q', 'Recevoir les rappels'));
