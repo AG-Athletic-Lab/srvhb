@@ -257,7 +257,7 @@ function coach() {
     const sd = btn('Saisir une donnée', 'big', () => saisie()); sd.style.marginBottom = '8px';
     const an = btn('Ajouter une note', 'mini', () => noteForm()); an.style.cssText = 'display:block;width:100%;padding:10px;margin-bottom:8px';
     const pl = btn('Planning des séances', 'big', () => loadPlanning(d.jour)); pl.style.marginBottom = '8px';
-    const cs = btn('Concepteur de séance muscu', 'big', () => loadConcepteur(d.jour)); cs.style.marginBottom = '8px';
+    const cs = btn('Concepteur de séances', 'big', () => loadConcepteur(d.jour)); cs.style.marginBottom = '8px';
     app.append(pl, cs, sd, an, btn('Régler les rappels', 'mini', loadRappels), eq, date);
     app.lastChild.previousSibling.previousSibling.style.cssText = 'display:block;width:100%;padding:10px;margin-bottom:4px';
   }
@@ -623,7 +623,7 @@ function concepteur(ok) {
   const m = CS;
   app.appendChild(btn('‹ Retour', 'back', () => loadCoach(coachData ? coachData.jour : '')));
   if (ok) msg.appendChild(el('div', 'card ok', ok));
-  const top = el('div', 'card'); top.appendChild(el('div', 'q', 'Concepteur de séance muscu'));
+  const top = el('div', 'card'); top.appendChild(el('div', 'q', 'Concepteur de séances'));
   const jo = field(top, 'Date de la séance', inp('date', m.jour));
   jo.onchange = () => { if (jo.value) loadConcepteur(jo.value); };
   const cp = el('div', 'grid2'); const cpd = inp('date', ''); cpd.style.marginTop = '4px';
