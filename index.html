@@ -189,6 +189,7 @@ function seance(s) {
   app.appendChild(btn('‹ Retour', 'back', home));
   const t = el('div', 'card'); t.appendChild(el('div', 'q', 'Séance musculation'));
   t.appendChild(el('div', 'hint', new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) + (B.name ? ' · ' + B.name : '')));
+  const cg = el('div'); cg.style.marginTop = '8px'; cg.appendChild(el('b', '', 'Consigne : ')); cg.appendChild(document.createTextNode('Démarrer la séance après un bon échauffement spécifique et une montée en charge progressive sur les exercices.')); t.appendChild(cg);
   app.appendChild(t);
   renderSeance(app, s);
   app.appendChild(btn('Imprimer / enregistrer en PDF', 'big noprint', () => window.print()));
@@ -528,12 +529,13 @@ function listeEchauffement(parent, titre, l, sous) {
   l.forEach((x, i) => { const r = el('div', 'ex'); r.appendChild(el('b', '', (i + 1) + '. ' + x.exo + (x.reps ? ' · ' + x.reps : ''))); if (x.note) r.appendChild(el('span', '', x.note)); if (x.zones && x.zones.length) r.appendChild(el('span', 'zt', 'Zones : ' + x.zones.join(', '))); c.appendChild(r); });
   parent.appendChild(c);
 }
-const PROTO = { echauffement: { titre: 'protocole d\'échauffement', general: 'Échauffement général', de: 'de l\'échauffement général' }, etirement: { titre: 'protocole d\'étirement', general: 'Étirements généraux', de: 'des étirements généraux' } };
+const PROTO = { echauffement: { titre: 'protocole d\'échauffement', general: 'Échauffement général', de: 'de l\'échauffement général', consigne: 'Séance à faire avant chaque début d\'entraînement de hand.' }, etirement: { titre: 'protocole d\'étirement', general: 'Étirements généraux', de: 'des étirements généraux', consigne: 'Séance à faire régulièrement, en dehors des entraînements (le soir si possible). Tenir les positions au moins 1 minute et augmenter la durée avec le temps, sans dépasser 3 minutes par étirement. Un peu tous les jours suffit !' } };
 function monEchauffement(ec, type) {
   const P = PROTO[type] || PROTO.echauffement;
   clear();
   app.appendChild(btn('‹ Retour', 'back', home));
   app.appendChild(el('h2', '', 'Mon ' + P.titre));
+  const cc = el('div', 'card'); cc.appendChild(el('div', 'q', 'Consigne')); cc.appendChild(el('div', '', P.consigne)); app.appendChild(cc);
   app.appendChild(el('p', 'sub', 'Les zones indiquent les groupes musculaires sollicités. En cas de blessure ou de gêne, évite l\'exercice et préviens le staff.'));
   if (ec.general.length) listeEchauffement(app, P.general, ec.general);
   if (ec.specifique.length) listeEchauffement(app, 'Exercices spécifiques pour toi', ec.specifique, 'À faire en plus ' + P.de + '.');
