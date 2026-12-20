@@ -3,7 +3,8 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,Roboto,Arial,sans-serif;background:linear-gradient(157deg,#182845 0 55%,#a81916 55%) fixed;min-height:100vh;color:#fff;padding:16px;padding-top:calc(16px + env(safe-area-inset-top,0px));padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));max-width:560px;margin:auto}
-header{display:flex;align-items:center;gap:12px;margin-bottom:18px}header img{height:64px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:18px;position:relative}.info{position:absolute;top:0;right:0;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;color:#fff;font-size:11px;padding:4px;cursor:pointer}.info span{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;border:2px solid #f3d211;color:#f3d211;font:700 17px Georgia,serif}
+.infos li{margin:0 0 8px 18px;line-height:1.4}header img{height:64px}
 h1{font-size:22px;color:#f3d211}h2{font-size:17px;margin:20px 0 8px}.sub{color:#e6eaf4;font-size:14px}.club{color:#e6eaf4;font-size:12px;opacity:.85;margin:2px 0 3px}
 .card{background:#fff;color:#182845;border-radius:14px;padding:14px;margin-bottom:12px}
 .q{font-weight:700;margin-bottom:8px}.hint{display:flex;justify-content:space-between;font-size:12px;color:#5c667d;margin-top:4px}
@@ -522,6 +523,25 @@ function planningVue(d, ok, edit) {
   app.appendChild(l);
 }
 
+// ---- Infos utiles (joueurs) ----
+const INFOS = [
+  ['Pour les séances', [
+    'Hand : sois prêt 10 minutes avant le début de la séance.',
+    'Muscu : sois prêt 5 minutes avant le début de la séance.']],
+  ['Pour la récupération', [
+    'Fais tes étirements régulièrement, en dehors des séances (voir « Mon protocole d\'étirement »).',
+    'Dors au moins 8 heures par nuit. Les siestes aident aussi à récupérer.',
+    'Bains froids : utiles après le hand, le cardio ou en cas d\'inflammation. À éviter après la muscu. L\'alternance bain chaud / bain froid peut aussi être intéressante.',
+    'Bois régulièrement tout au long de la journée et mange sainement.',
+    'Après une séance, bois 1,5 fois le poids perdu (ex. 1 kg perdu = 1,5 L d\'eau).']]
+];
+function infos() {
+  clear();
+  app.appendChild(btn('‹ Retour', 'back', home));
+  app.appendChild(el('h2', '', 'Infos utiles'));
+  INFOS.forEach(([titre, l]) => { const c = el('div', 'card infos'); c.appendChild(el('div', 'q', titre)); const ul = el('ul'); ul.style.padding = '0'; l.forEach(t => ul.appendChild(el('li', '', t))); c.appendChild(ul); app.appendChild(c); });
+}
+
 // ---- Protocole d'échauffement ----
 function listeEchauffement(parent, titre, l, sous) {
   const c = el('div', 'card'); c.appendChild(el('div', 'q', titre));
@@ -742,7 +762,7 @@ function copy(text, b) {
 }
 
 function start() {
-if (B.role === 'joueur') { who.textContent = 'Salut ' + B.name; home(); call('etatDuJour', s => { state = s; home(); }, B.token); }
+if (B.role === 'joueur') { who.textContent = 'Salut ' + B.name; const ib = el('button', 'info noprint'); ib.type = 'button'; ib.setAttribute('aria-label', 'Infos utiles'); ib.appendChild(el('span', '', 'i')); ib.appendChild(document.createTextNode('Infos')); ib.onclick = infos; document.querySelector('header').appendChild(ib); home(); call('etatDuJour', s => { state = s; home(); }, B.token); }
 else if (B.role === 'coach') { who.textContent = 'Espace préparateur physique'; loadCoach(); }
 else if (B.role === 'staff') { who.textContent = 'Espace staff'; loadCoach(); }
 else app.appendChild(el('div', 'card', 'Ce lien n\'est pas reconnu. Demande ton lien personnel au coach.'));
