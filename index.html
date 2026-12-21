@@ -193,7 +193,10 @@ function seance(s) {
   app.appendChild(btn('‹ Retour', 'back', home));
   const t = el('div', 'card'); t.appendChild(el('div', 'q', 'Séance musculation'));
   t.appendChild(el('div', 'hint', new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) + (B.name ? ' · ' + B.name : '')));
-  const cg = el('div'); cg.style.marginTop = '8px'; cg.appendChild(el('b', '', 'Consigne : ')); cg.appendChild(document.createTextNode('Démarrer la séance après un bon échauffement spécifique et une montée en charge progressive sur les exercices.')); t.appendChild(cg);
+  const cg = el('div'); cg.style.marginTop = '8px'; cg.appendChild(el('b', '', 'Consigne : ')); cg.appendChild(document.createTextNode('Démarrer la séance après avoir réalisé un échauffement adapté et spécifique :'));
+  const cl = el('ul'); cl.style.cssText = 'margin:6px 0 0;padding-left:20px;line-height:1.45';
+  ['3 exercices de mobilisation articulaire sur membres supérieurs', '3 exercices de mobilisation articulaire sur membres inférieurs', 'Activation musculaire spécifique légère', 'Montée en charge progressive sur les exercices'].forEach(x => cl.appendChild(el('li', '', x)));
+  cg.appendChild(cl); t.appendChild(cg);
   app.appendChild(t);
   renderSeance(app, s);
   app.appendChild(btn('Imprimer / enregistrer en PDF', 'big noprint', () => window.print()));
