@@ -28,6 +28,7 @@ input[type=time]::-webkit-date-and-time-value{text-align:left;min-height:1.2em}
 .zt{display:block;font-size:12px;color:#1f6f43;margin-top:2px}
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
 select{display:block;background:#fff;color:#182845;height:48px}
+.exm{display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:start}.exm img{width:64px;height:64px;object-fit:cover;border-radius:10px;background:#eef1f6;display:block}.demo{display:inline-block;margin-top:6px;padding:5px 10px;border-radius:14px;background:#182845;color:#fff!important;font-size:13px;text-decoration:none}
 .ex{padding:8px 0;border-top:1px solid #e8ebf2}.ex:first-of-type{border-top:0}.ex b{display:block}.ex span{display:block;font-size:14px;color:#5c667d;margin-top:2px}
 .rec{background:#f4f6fa;border-radius:8px;padding:8px;margin-top:8px;font-size:14px}
 .kg{color:#a81916;font-weight:700}
@@ -178,7 +179,7 @@ function renderSeance(parent, s) {
       if (x.note) parts.push(document.createTextNode(x.note));
       parts.forEach((p, i) => { if (i) line.appendChild(document.createTextNode(' · ')); line.appendChild(p); });
       if (parts.length) d.appendChild(line);
-      c.appendChild(d);
+      c.appendChild(avecMedia(d, x.exo));
     });
     if (b.recup) c.appendChild(el('div', 'rec', 'Récup ' + b.recup.temps + (b.recup.exo ? ' avec ' + (b.recup.reps ? b.recup.reps + ' ' : '') + b.recup.exo : '')));
     parent.appendChild(c);
@@ -523,6 +524,22 @@ function planningVue(d, ok, edit) {
   app.appendChild(l);
 }
 
+// ---- Visuels des exercices (onglet Bibliothèque) ----
+const nk = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+function avecMedia(d, exo) {
+  if (!exo) return d;
+  const m = ((state && state.medias) || {})[nk(exo)] || {};
+  if (m.consigne) d.appendChild(el('span', '', m.consigne));
+  const a = el('a', 'demo noprint', '▶ Démo vidéo'); a.target = '_blank'; a.rel = 'noopener';
+  a.href = m.video || 'https://www.youtube.com/results?search_query=' + encodeURIComponent(exo + ' exercice');
+  d.appendChild(a);
+  if (!m.img) return d;
+  const w = el('div', 'ex exm'), im = el('img'); im.src = m.img; im.alt = exo; im.loading = 'lazy'; im.referrerPolicy = 'no-referrer';
+  im.onerror = () => { im.remove(); w.className = 'ex'; };
+  const lk = el('a'); lk.href = m.img; lk.target = '_blank'; lk.rel = 'noopener'; lk.appendChild(im);
+  d.className = ''; d.style.padding = '0'; w.append(lk, d); return w;
+}
+
 // ---- Infos utiles (joueurs) ----
 const INFOS = [
   ['Pour les séances', [
@@ -561,7 +578,7 @@ function infos() {
 function listeEchauffement(parent, titre, l, sous) {
   const c = el('div', 'card'); c.appendChild(el('div', 'q', titre));
   if (sous) c.appendChild(el('div', 'hint', sous));
-  l.forEach((x, i) => { const r = el('div', 'ex'); r.appendChild(el('b', '', (i + 1) + '. ' + x.exo + (x.reps ? ' · ' + x.reps : ''))); if (x.note) r.appendChild(el('span', '', x.note)); if (x.zones && x.zones.length) r.appendChild(el('span', 'zt', 'Zones : ' + x.zones.join(', '))); c.appendChild(r); });
+  l.forEach((x, i) => { const r = el('div', 'ex'); r.appendChild(el('b', '', (i + 1) + '. ' + x.exo + (x.reps ? ' · ' + x.reps : ''))); if (x.note) r.appendChild(el('span', '', x.note)); if (x.zones && x.zones.length) r.appendChild(el('span', 'zt', 'Zones : ' + x.zones.join(', '))); c.appendChild(avecMedia(r, x.exo)); });
   parent.appendChild(c);
 }
 const PROTO = { echauffement: { titre: 'protocole d\'échauffement', general: 'Échauffement général', de: 'de l\'échauffement général', consigne: 'Séance à faire avant chaque début d\'entraînement de hand.' }, etirement: { titre: 'protocole d\'étirement', general: 'Étirements généraux', de: 'des étirements généraux', consigne: 'Séance à faire régulièrement, en dehors des entraînements (le soir si possible). Tenir les positions au moins 1 minute et augmenter la durée avec le temps, sans dépasser 3 minutes par étirement. Un peu tous les jours suffit !' } };
@@ -577,11 +594,13 @@ function monEchauffement(ec, type) {
 }
 
 let EC = null;
-const versEC = d => ({ type: d.type || 'echauffement', pour: d.pour, groupes: d.groupes || [], gen: d.lignes.filter(l => l.pour === 'Tous'), spe: d.lignes.filter(l => l.pour !== 'Tous') });
+function listeBiblio(l) { const dl = el('datalist'); dl.id = 'biblio'; (l || []).forEach(t => dl.appendChild(new Option(t, t))); app.appendChild(dl); }
+const versEC = d => ({ type: d.type || 'echauffement', exos: d.exos || [], pour: d.pour, groupes: d.groupes || [], gen: d.lignes.filter(l => l.pour === 'Tous'), spe: d.lignes.filter(l => l.pour !== 'Tous') });
 function loadEchauffement(ok, type) { clear(); app.appendChild(el('p', 'sub', 'Chargement…')); call('echauffement', d => { EC = versEC(d); echauffementVue(ok); }, B.token, type || 'echauffement'); }
 function echauffementVue(ok) {
   clear();
   const m = EC, P = PROTO[m.type] || PROTO.echauffement;
+  listeBiblio(m.exos);
   app.appendChild(btn('‹ Retour au concepteur', 'back', () => loadConcepteur(CS ? CS.jour : (coachData ? coachData.jour : ''))));
   if (ok) msg.appendChild(el('div', 'card ok', ok));
   const txt = (o, k, ph) => { const i = inp('text', o[k], ph); i.style.marginTop = '4px'; i.oninput = () => o[k] = i.value; return i; };
@@ -597,7 +616,7 @@ function echauffementVue(ok) {
       if (![...s.options].some(op => op.value === o.pour)) s.appendChild(new Option(o.pour, o.pour));
       s.value = o.pour; s.onchange = () => o.pour = s.value; field(x, 'Pour (joueur, poste ou groupe)', s);
     }
-    field(x, 'Exercice', txt(o, 'exo', 'ex. Montées de genoux'));
+    field(x, 'Exercice', txt(o, 'exo', 'ex. Montées de genoux')).setAttribute('list', 'biblio');
     const g = el('div', 'grid2'), a1 = el('div'), a2 = el('div'); g.append(a1, a2); x.appendChild(g);
     field(a1, 'Reps / durée', txt(o, 'reps', 'ex. 2 x 10'));
     field(a2, 'Consigne', txt(o, 'note', 'facultatif'));
@@ -630,7 +649,7 @@ let CS = null;
 function loadConcepteur(jour, ok) { clear(); app.appendChild(el('p', 'sub', 'Chargement…')); call('seanceMuscu', d => { CS = versModele(d); concepteur(ok); }, B.token, jour); }
 const vide = () => ({ pour: 'Tous', exo: '', reps: '', test: '', pct: '', rpe: '', rir: '', note: '' });
 function versModele(d) {
-  const m = { jour: d.jour, pour: d.pour.length ? d.pour : ['Tous'], tests: d.tests, blocs: [] }, par = {};
+  const m = { jour: d.jour, pour: d.pour.length ? d.pour : ['Tous'], tests: d.tests, exos: d.exos || [], blocs: [] }, par = {};
   d.lignes.forEach(l => {
     let b = par[l.bloc];
     if (!b) { b = par[l.bloc] = { bloc: l.bloc, series: '', recup: null, exos: [], o: {} }; m.blocs.push(b); }
@@ -673,6 +692,7 @@ function concepteur(ok) {
   top.appendChild(el('div', 'hint', 'Charges en kg calculées pour chaque joueur à partir du % de son 1RM. Une variante remplace l\'exercice pour un groupe, un poste ou un joueur.'));
   app.appendChild(top);
   const dl = el('datalist'); dl.id = 'tests'; m.tests.forEach(t => dl.appendChild(new Option(t, t))); app.appendChild(dl);
+  listeBiblio(m.exos);
   const pourSel = (v, on) => { const s = el('select'); s.style.marginTop = '4px'; m.pour.forEach(p => s.appendChild(new Option(p, p))); if (m.pour.indexOf(v) < 0) s.appendChild(new Option(v, v)); s.value = v; s.onchange = () => on(s.value); return s; };
   const txt = (o, k, ph, type) => { const i = inp(type || 'text', o[k], ph); i.style.marginTop = '4px'; i.oninput = () => o[k] = i.value; return i; };
   m.blocs.forEach((b, bi) => {
@@ -697,7 +717,7 @@ function concepteur(ok) {
         const z = vi === 0 ? x : el('div', 'var');
         if (vi > 0) { const vh = el('div', 'line'); vh.appendChild(el('b', '', 'Variante')); vh.appendChild(btn('✕', 'mini', () => { e.vars.splice(vi, 1); concepteur(); })); z.appendChild(vh); }
         field(z, 'Pour', pourSel(v.pour, val => v.pour = val));
-        field(z, 'Exercice', txt(v, 'exo', vi > 0 ? 'Vide = exercice retiré pour cette cible' : 'ex. Hip thrust'));
+        field(z, 'Exercice', txt(v, 'exo', vi > 0 ? 'Vide = exercice retiré pour cette cible' : 'ex. Hip thrust')).setAttribute('list', 'biblio');
         const g1 = el('div', 'grid2'), a1 = el('div'), a2 = el('div'); g1.append(a1, a2); z.appendChild(g1);
         field(a1, 'Reps / durée', txt(v, 'reps', 'ex. 6 ou 30\'\''));
         const te = field(a2, 'Test 1RM (pour les kg)', txt(v, 'test', 'aucun')); te.setAttribute('list', 'tests');
