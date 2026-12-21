@@ -654,7 +654,7 @@ function versModele(d) {
     let b = par[l.bloc];
     if (!b) { b = par[l.bloc] = { bloc: l.bloc, series: '', recup: null, exos: [], o: {} }; m.blocs.push(b); }
     if (l.series && (!b.series || l.pour === 'Tous')) b.series = l.series;
-    if (l.recup && Number(l.ordre) >= 9) { if (!b.recup || l.pour === 'Tous') b.recup = { temps: l.recup, exo: l.exo, reps: l.reps }; return; }
+    if (Number(l.ordre) >= 99) { if (!b.recup || l.pour === 'Tous') b.recup = { temps: l.recup, exo: l.exo, reps: l.reps }; return; }
     if (l.recup && !b.recup) b.recup = { temps: l.recup, exo: '', reps: '' };
     let e = b.o[l.ordre]; if (!e) { e = b.o[l.ordre] = { ordre: l.ordre, vars: [] }; b.exos.push(e); }
     e.vars.push({ pour: l.pour, exo: l.exo, reps: l.reps, test: l.test, pct: l.pct === null ? '' : String(l.pct), rpe: l.rpe, rir: l.rir, note: l.note });
