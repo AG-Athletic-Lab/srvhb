@@ -29,6 +29,7 @@ input[type=time]::-webkit-date-and-time-value{text-align:left;min-height:1.2em}
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
 select{display:block;background:#fff;color:#182845;height:48px}
 .exm{display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:start}.exm img{width:64px;height:64px;object-fit:cover;border-radius:10px;background:#eef1f6;display:block}.demo{display:inline-block;margin-top:6px;padding:5px 10px;border-radius:14px;background:#182845;color:#fff!important;font-size:13px;text-decoration:none}
+.zoom{position:fixed;inset:0;z-index:50;background:rgba(10,16,30,.92);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}.zoom img{max-width:100%;max-height:100%;border-radius:12px;background:#fff}.zoom button{position:absolute;top:14px;right:14px;width:44px;height:44px;border-radius:22px;border:0;background:#fff;color:#182845;font-size:20px}
 .ex{padding:8px 0;border-top:1px solid #e8ebf2}.ex:first-of-type{border-top:0}.ex b{display:block}.ex span{display:block;font-size:14px;color:#5c667d;margin-top:2px}
 .rec{background:#f4f6fa;border-radius:8px;padding:8px;margin-top:8px;font-size:14px}
 .kg{color:#a81916;font-weight:700}
@@ -536,8 +537,31 @@ function avecMedia(d, exo) {
   if (!m.img) return d;
   const w = el('div', 'ex exm'), im = el('img'); im.src = m.img; im.alt = exo; im.loading = 'lazy'; im.referrerPolicy = 'no-referrer';
   im.onerror = () => { im.remove(); w.className = 'ex'; };
-  const lk = el('a'); lk.href = m.img; lk.target = '_blank'; lk.rel = 'noopener'; lk.appendChild(im);
+  const lk = el('button'); lk.type = 'button'; lk.setAttribute('aria-label', 'Agrandir l\'image'); lk.style.cssText = 'padding:0;border:0;background:none;cursor:zoom-in'; lk.onclick = () => zoomImage(m.img, exo); lk.appendChild(im);
   if (d.classList.contains('ex')) { d.className = ''; d.style.padding = '0'; } w.append(lk, d); return w;
+}
+
+function zoomImage(src, alt) {
+  const z = el('div', 'zoom'), im = el('img'), x = el('button', '', '✕'); im.src = src; im.alt = alt; x.type = 'button'; x.setAttribute('aria-label', 'Fermer');
+  const fermer = () => { z.remove(); document.removeEventListener('keydown', esc); };
+  const esc = e => { if (e.key === 'Escape') fermer(); };
+  z.onclick = fermer; z.append(im, x); document.body.appendChild(z); document.addEventListener('keydown', esc); x.focus();
+}
+
+// Choix d'un exercice dans la bibliothèque, avec « Autre » pour un nom libre
+function exoSel(o, k, exos, vide) {
+  const w = el('div'), s = el('select'), t = inp('text', o[k], 'Nom de l\'exercice');
+  s.style.marginTop = '4px'; t.style.marginTop = '6px';
+  s.appendChild(new Option(vide, ''));
+  (exos || []).forEach(n => s.appendChild(new Option(n, n)));
+  const dans = v => (exos || []).some(n => nk(n) === nk(v));
+  s.appendChild(new Option('Autre exercice (hors bibliothèque)…', '__autre'));
+  const libre = o[k] && !dans(o[k]);
+  s.value = libre ? '__autre' : ((exos || []).find(n => nk(n) === nk(o[k])) || '');
+  t.classList.toggle('hide', !libre);
+  s.onchange = () => { const a = s.value === '__autre'; t.classList.toggle('hide', !a); o[k] = a ? t.value : s.value; if (a) t.focus(); };
+  t.oninput = () => { o[k] = t.value; };
+  w.append(s, t); return w;
 }
 
 // ---- Infos utiles (joueurs) ----
@@ -718,7 +742,7 @@ function concepteur(ok) {
         const z = vi === 0 ? x : el('div', 'var');
         if (vi > 0) { const vh = el('div', 'line'); vh.appendChild(el('b', '', 'Variante')); vh.appendChild(btn('✕', 'mini', () => { e.vars.splice(vi, 1); concepteur(); })); z.appendChild(vh); }
         field(z, 'Pour', pourSel(v.pour, val => v.pour = val));
-        field(z, 'Exercice', txt(v, 'exo', vi > 0 ? 'Vide = exercice retiré pour cette cible' : 'ex. Hip thrust')).setAttribute('list', 'biblio');
+        field(z, 'Exercice', m.exos.length ? exoSel(v, 'exo', m.exos, vi > 0 ? '— Exercice retiré pour cette cible —' : '— Choisir un exercice —') : txt(v, 'exo', vi > 0 ? 'Vide = exercice retiré pour cette cible' : 'ex. Hip thrust'));
         const g1 = el('div', 'grid2'), a1 = el('div'), a2 = el('div'); g1.append(a1, a2); z.appendChild(g1);
         field(a1, 'Reps / durée', txt(v, 'reps', 'ex. 6 ou 30\'\''));
         const te = field(a2, 'Test 1RM (pour les kg)', txt(v, 'test', 'aucun')); te.setAttribute('list', 'tests');
@@ -737,7 +761,7 @@ function concepteur(ok) {
     c.appendChild(ae);
     const r = el('div', 'exo'); r.appendChild(el('b', '', 'Pendant la récup (facultatif)'));
     const rg = el('div', 'grid2'), r1 = el('div'), r2 = el('div'); rg.append(r1, r2); r.appendChild(rg);
-    field(r1, 'Exercice', txt(b.recup, 'exo', 'ex. mobilité')); field(r2, 'Reps / durée', txt(b.recup, 'reps', ''));
+    field(r1, 'Exercice', m.exos.length ? exoSel(b.recup, 'exo', m.exos, '— Aucun —') : txt(b.recup, 'exo', 'ex. mobilité')); field(r2, 'Reps / durée', txt(b.recup, 'reps', ''));
     c.appendChild(r);
     app.appendChild(c);
   });
