@@ -181,7 +181,7 @@ function renderSeance(parent, s) {
       if (parts.length) d.appendChild(line);
       c.appendChild(avecMedia(d, x.exo));
     });
-    if (b.recup) c.appendChild(el('div', 'rec', 'Récup ' + b.recup.temps + (b.recup.exo ? ' avec ' + (b.recup.reps ? b.recup.reps + ' ' : '') + b.recup.exo : '')));
+    if (b.recup) c.appendChild(avecMedia(el('div', 'rec', 'Récup ' + b.recup.temps + (b.recup.exo ? ' avec ' + (b.recup.reps ? b.recup.reps + ' ' : '') + b.recup.exo : '')), b.recup.exo));
     parent.appendChild(c);
   });
 }
@@ -537,7 +537,7 @@ function avecMedia(d, exo) {
   const w = el('div', 'ex exm'), im = el('img'); im.src = m.img; im.alt = exo; im.loading = 'lazy'; im.referrerPolicy = 'no-referrer';
   im.onerror = () => { im.remove(); w.className = 'ex'; };
   const lk = el('a'); lk.href = m.img; lk.target = '_blank'; lk.rel = 'noopener'; lk.appendChild(im);
-  d.className = ''; d.style.padding = '0'; w.append(lk, d); return w;
+  if (d.classList.contains('ex')) { d.className = ''; d.style.padding = '0'; } w.append(lk, d); return w;
 }
 
 // ---- Infos utiles (joueurs) ----
@@ -654,7 +654,8 @@ function versModele(d) {
     let b = par[l.bloc];
     if (!b) { b = par[l.bloc] = { bloc: l.bloc, series: '', recup: null, exos: [], o: {} }; m.blocs.push(b); }
     if (l.series && (!b.series || l.pour === 'Tous')) b.series = l.series;
-    if (l.recup) { if (!b.recup || l.pour === 'Tous') b.recup = { temps: l.recup, exo: l.exo, reps: l.reps }; return; }
+    if (l.recup && Number(l.ordre) >= 9) { if (!b.recup || l.pour === 'Tous') b.recup = { temps: l.recup, exo: l.exo, reps: l.reps }; return; }
+    if (l.recup && !b.recup) b.recup = { temps: l.recup, exo: '', reps: '' };
     let e = b.o[l.ordre]; if (!e) { e = b.o[l.ordre] = { ordre: l.ordre, vars: [] }; b.exos.push(e); }
     e.vars.push({ pour: l.pour, exo: l.exo, reps: l.reps, test: l.test, pct: l.pct === null ? '' : String(l.pct), rpe: l.rpe, rir: l.rir, note: l.note });
   });
