@@ -28,7 +28,8 @@ input[type=time]::-webkit-date-and-time-value{text-align:left;min-height:1.2em}
 .zt{display:block;font-size:12px;color:#1f6f43;margin-top:2px}
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
 select{display:block;background:#fff;color:#182845;height:48px}
-.exm{display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:start}.exm img{width:64px;height:64px;object-fit:cover;border-radius:10px;background:#eef1f6;display:block}.demo{display:inline-block;margin-top:6px;padding:5px 10px;border-radius:14px;background:#182845;color:#fff!important;font-size:13px;text-decoration:none}
+.exm{display:grid;grid-template-columns:84px 1fr;gap:12px;align-items:start}.exm img{width:84px;height:84px;object-fit:contain;border-radius:10px;background:#fff;border:1px solid #e3e7ef;box-sizing:border-box;display:block}.demo{display:inline-block;margin-top:6px;padding:5px 10px;border-radius:14px;background:#182845;color:#fff!important;font-size:13px;text-decoration:none}
+.rec .demo{display:table}
 .zoom{position:fixed;inset:0;z-index:50;background:rgba(10,16,30,.92);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}.zoom img{max-width:100%;max-height:100%;border-radius:12px;background:#fff}.zoom button{position:absolute;top:14px;right:14px;width:44px;height:44px;border-radius:22px;border:0;background:#fff;color:#182845;font-size:20px}
 .ex{padding:8px 0;border-top:1px solid #e8ebf2}.ex:first-of-type{border-top:0}.ex b{display:block}.ex span{display:block;font-size:14px;color:#5c667d;margin-top:2px}
 .rec{background:#f4f6fa;border-radius:8px;padding:8px;margin-top:8px;font-size:14px}
@@ -167,7 +168,7 @@ function renderSeance(parent, s) {
       const d = el('div', 'ex'); d.appendChild(el('b', '', x.exo));
       const line = el('span');
       const parts = [];
-      if (x.reps) parts.push(document.createTextNode(x.reps));
+      if (x.reps) parts.push(document.createTextNode(repsTxt(x.reps)));
       if (x.pct) {
         const w = el('span'); w.style.cssText = 'display:inline;margin:0;font-size:inherit';
         w.appendChild(document.createTextNode(x.pct + ' %'));
@@ -182,7 +183,7 @@ function renderSeance(parent, s) {
       if (parts.length) d.appendChild(line);
       c.appendChild(avecMedia(d, x.exo));
     });
-    if (b.recup) c.appendChild(avecMedia(el('div', 'rec', 'Récup ' + b.recup.temps + (b.recup.exo ? ' avec ' + (b.recup.reps ? b.recup.reps + ' ' : '') + b.recup.exo : '')), b.recup.exo));
+    if (b.recup) c.appendChild(avecMedia(el('div', 'rec', 'Récup ' + b.recup.temps + (b.recup.exo ? ' avec ' + b.recup.exo + (b.recup.reps ? ' (' + repsTxt(b.recup.reps) + ')' : '') : '')), b.recup.exo));
     parent.appendChild(c);
   });
 }
@@ -526,6 +527,8 @@ function planningVue(d, ok, edit) {
 }
 
 // ---- Visuels des exercices (onglet Bibliothèque) ----
+// « 7 » → « 7 reps », « 3/3 » → « 3/3 reps », « 2x10 » → « 2 x 10 reps » ; durées et textes inchangés
+const repsTxt = r => { const t = String(r).trim(); return /^\d+(\s*\/\s*\d+)?$/.test(t) ? t + ' reps' : /^\d+\s*[x×]\s*\d+$/i.test(t) ? t.replace(/\s*[x×]\s*/i, ' x ') + ' reps' : t; };
 const nk = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
 function avecMedia(d, exo) {
   if (!exo) return d;
@@ -602,7 +605,7 @@ function infos() {
 function listeEchauffement(parent, titre, l, sous) {
   const c = el('div', 'card'); c.appendChild(el('div', 'q', titre));
   if (sous) c.appendChild(el('div', 'hint', sous));
-  l.forEach((x, i) => { const r = el('div', 'ex'); r.appendChild(el('b', '', (i + 1) + '. ' + x.exo + (x.reps ? ' · ' + x.reps : ''))); if (x.note) r.appendChild(el('span', '', x.note)); if (x.zones && x.zones.length) r.appendChild(el('span', 'zt', 'Zones : ' + x.zones.join(', '))); c.appendChild(avecMedia(r, x.exo)); });
+  l.forEach((x, i) => { const r = el('div', 'ex'); r.appendChild(el('b', '', (i + 1) + '. ' + x.exo + (x.reps ? ' · ' + repsTxt(x.reps) : ''))); if (x.note) r.appendChild(el('span', '', x.note)); if (x.zones && x.zones.length) r.appendChild(el('span', 'zt', 'Zones : ' + x.zones.join(', '))); c.appendChild(avecMedia(r, x.exo)); });
   parent.appendChild(c);
 }
 const PROTO = { echauffement: { titre: 'protocole d\'échauffement', general: 'Échauffement général', de: 'de l\'échauffement général', consigne: 'Séance à faire avant chaque début d\'entraînement de hand.' }, etirement: { titre: 'protocole d\'étirement', general: 'Étirements généraux', de: 'des étirements généraux', consigne: 'Séance à faire régulièrement, en dehors des entraînements (le soir si possible). Tenir les positions au moins 1 minute et augmenter la durée avec le temps, sans dépasser 3 minutes par étirement. Un peu tous les jours suffit !' } };
