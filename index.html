@@ -535,7 +535,7 @@ const repsTxt = r => { const t = String(r).trim(); return /^\d+(\s*\/\s*\d+)?$/.
 const nk = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
 function avecMedia(d, exo) {
   if (!exo) return d;
-  const m = ((state && state.medias) || {})[nk(exo)] || {};
+  const m = Object.assign({}, coachData && coachData.muscu && coachData.muscu.medias, state && state.medias)[nk(exo)] || {};
   if (m.consigne) d.appendChild(el('span', '', m.consigne));
   const a = el('a', 'demo noprint', '▶ Démo vidéo'); a.target = '_blank'; a.rel = 'noopener';
   a.href = m.video || 'https://www.youtube.com/results?search_query=' + encodeURIComponent(exo + ' exercice');
