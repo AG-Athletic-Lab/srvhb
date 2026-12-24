@@ -131,6 +131,7 @@ function home() {
     nc.appendChild(el('div', 'hint', 'Coche la case quand c\'est fait.'));
     app.appendChild(nc);
   }
+  (state.questionnaires || []).filter(q => !q.fait).forEach(q => { const b = btn('📝 ' + q.titre, 'big', () => remplirQuestionnaire(q)); b.appendChild(el('small', '', 'Questionnaire à remplir · ' + q.questions.length + ' question' + (q.questions.length > 1 ? 's' : ''))); b.style.background = '#fff'; b.style.border = '3px solid #f3d211'; app.appendChild(b); });
   const w = btn('Wellness du matin', 'big', wellness);
   w.appendChild(el('small', '', state.wellness ? '✓ Envoyé aujourd\'hui (tu peux corriger)' : 'À remplir avant l\'entraînement'));
   const done = Object.keys(S).filter(k => state.rpe[k] !== null).map(k => S[k] + ' ' + state.rpe[k]);
@@ -149,6 +150,8 @@ function home() {
     if (!nEc) { eb.style.opacity = '.45'; eb.setAttribute('aria-disabled', 'true'); }
     app.append(eb);
   });
+  const qf = (state.questionnaires || []).filter(q => q.fait);
+  if (qf.length) { const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Questionnaires déjà remplis')); qf.forEach(q => { const l = el('div', 'ex line'); l.append(el('b', '', q.titre), btn('Modifier', 'mini', () => remplirQuestionnaire(q))); c.appendChild(l); }); app.appendChild(c); }
   if (state.groupe) {
     const c = el('div', 'card');
     c.appendChild(el('div', 'q', 'Recevoir les rappels'));
@@ -259,7 +262,8 @@ function coach() {
     alerte: ['Alertes ' + J.filter(p => p.alerte).length, p => p.alerte] };
   Object.keys(sets).forEach(k => tabs.appendChild(btn(sets[k][0], k === filter ? 'on' : '', () => { filter = k; coach(); })));
   const evo = btn('Évolution du groupe (4 semaines)', 'big', loadEvolution); evo.style.marginBottom = '8px';
-  if (B.role === 'staff') { const pl = btn('Planning des séances', 'big', () => loadPlanning(d.jour)); pl.style.marginBottom = '8px'; const an = btn('Ajouter une note', 'big', () => noteForm()); app.append(pl, evo, an, date); }
+  const qu = btn('Questionnaires', 'big', () => loadQuestionnaires()); qu.style.marginBottom = '8px';
+  if (B.role === 'staff') { const pl = btn('Planning des séances', 'big', () => loadPlanning(d.jour)); pl.style.marginBottom = '8px'; const an = btn('Ajouter une note', 'big', () => noteForm()); app.append(pl, evo, qu, an, date); }
   else {
     const eq = btn('Copier le lien staff (lecture seule)', 'mini', ev => call('lienStaff', t => copy(B.url + '?staff=' + t, ev.target), B.token));
     eq.style.cssText = 'display:block;width:100%;padding:10px;margin-bottom:4px';
@@ -268,7 +272,7 @@ function coach() {
     const pl = btn('Planning des séances', 'big', () => loadPlanning(d.jour)); pl.style.marginBottom = '8px';
     const cs = btn('Concepteur de séances', 'big', () => loadConcepteur(d.jour)); cs.style.marginBottom = '8px';
     const gd = btn('Gérer les données', 'big', gestion); gd.appendChild(el('small', '', 'Effectif, blessures, 1RM, exercices, seuils, corrections')); gd.style.marginBottom = '8px';
-    app.append(pl, cs, gd, evo, sd, an, btn('Régler les rappels', 'mini', loadRappels), eq, date);
+    app.append(pl, cs, gd, evo, qu, sd, an, btn('Régler les rappels', 'mini', loadRappels), eq, date);
     app.lastChild.previousSibling.previousSibling.style.cssText = 'display:block;width:100%;padding:10px;margin-bottom:4px';
   }
   const att = J.reduce((n, p) => n + p.attendus.length, 0), fait = J.reduce((n, p) => n + p.attendus.filter(a => a.etat === 'fait').length, 0);
@@ -389,6 +393,7 @@ function fiche(d) {
   });
   app.appendChild(mc);
   app.appendChild(carteRadar(d));
+  app.appendChild(carteVideos(d));
   const b = el('div', 'card'); b.appendChild(el('div', 'q', 'Blessures'));
   if (!d.blessures.length) b.appendChild(el('div', 'hint', 'Aucune blessure enregistrée.'));
   d.blessures.forEach(x => {
@@ -970,10 +975,14 @@ function blessureForm(x) {
   se.style.marginBottom = '12px';
   c.appendChild(btn(nouveau ? 'Enregistrer la blessure' : 'Enregistrer', 'big', ev => {
     ev.target.disabled = true;
-    call('enregistrerBlessure', d => { BL = d; blessuresVue(jo.value, 'Blessure enregistrée.'); }, B.token,
+    call('enregistrerBlessure', d => { BL = d; const n = nouveau && d.liste.find(b => b.id === jo.value); if (n) { blessureForm(n); msg.appendChild(el('div', 'card ok', 'Blessure enregistrée. Tu peux ajouter une vidéo ci-dessous.')); } else blessuresVue(jo.value, 'Blessure enregistrée.'); }, B.token,
       { ligne: x.ligne || null, ancienId: x.id, id: jo.value, loc: loc.value, lat: lat.value, type: ty.value, gravite: gr.value, date: da.value, prevue: pv.value, reelle: re.value, contexte: ctx.value, seance: se.value });
   }));
   if (!nouveau) {
+    const p = BL.joueurs.find(j => j.id === x.id);
+    const vb = btn('🎥 Ajouter une vidéo de cette blessure', 'mini', () => videoForm({ id: x.id, label: p ? p.name : x.id, type: 'Blessure', sujet: x.type + ' ' + x.loc.toLowerCase(), date: x.date }, t => { blessureForm(x); okMsg(t); }));
+    vb.style.cssText = 'display:block;width:100%;padding:10px;margin-bottom:8px'; c.appendChild(vb);
+    c.appendChild(el('div', 'hint', 'Les vidéos se retrouvent dans la fiche monitoring du joueur.'));
     const s = btn('Supprimer cette blessure', 'mini', () => { if (confirm('Supprimer définitivement cette blessure du Sheet ?')) call('supprimerBlessure', d => { BL = d; blessuresVue(x.id, 'Blessure supprimée.'); }, B.token, x.ligne, x.id); });
     s.style.cssText = 'display:block;width:100%;padding:10px;background:#f8d7d6'; c.appendChild(s);
   }
@@ -1221,29 +1230,281 @@ function carteRadar(d) {
   return c;
 }
 
-let EVO = null, evoGrp = 'Tous';
+let EVO = null;
 function loadEvolution() { chargement(); call('evolutionGroupe', d => { EVO = d; evolution(); }, B.token, coachData.jour); }
+const COUL_EVO = ['#182845', '#a81916', '#e0a020', '#3d9a52', '#6b5bd2'];
+function courbes(titre, series, labels, max, fmt, note) {
+  const c = el('div', 'card'); c.appendChild(el('div', 'q', titre));
+  const W = 320, H = 150, g = 34, d = 14, n = labels.length, x = i => g + (n > 1 ? i * (W - g - d) / (n - 1) : (W - g - d) / 2), y = v => 10 + (1 - v / max) * (H - 10);
+  const s = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + (H + 22), class: 'gr' });
+  [0, 0.5, 1].forEach(f => { const v = max * f; s.appendChild(svgEl('line', { x1: g, y1: y(v), x2: W - d, y2: y(v), stroke: '#e3e7ef' })); const t = svgEl('text', { x: g - 4, y: y(v) + 3, 'text-anchor': 'end', 'font-size': 9, fill: '#5c667d' }); t.textContent = fmt(v); s.appendChild(t); });
+  labels.forEach((l, i) => { const t = svgEl('text', { x: x(i), y: H + 14, 'text-anchor': 'middle', 'font-size': 9, fill: '#5c667d' }); t.textContent = l; s.appendChild(t); });
+  series.forEach((se, k) => {
+    const pts = se.vals.map((v, i) => v === null ? null : [x(i), y(Math.min(v, max))]);
+    let seg = []; const tracer = () => { if (seg.length > 1) s.appendChild(svgEl('polyline', { points: seg.map(p => p.join(',')).join(' '), fill: 'none', stroke: se.couleur, 'stroke-width': k ? 2 : 3, 'stroke-linejoin': 'round' })); seg = []; };
+    pts.forEach(p => { if (p) seg.push(p); else tracer(); }); tracer();
+    pts.forEach((p, i) => { if (!p) return; s.appendChild(svgEl('circle', { cx: p[0], cy: p[1], r: k ? 3 : 4, fill: se.couleur })); if (!k || series.length < 3) { const t = svgEl('text', { x: p[0], y: p[1] - 7, 'text-anchor': 'middle', 'font-size': 9, fill: se.couleur, 'font-weight': 700 }); t.textContent = fmt(se.vals[i]); s.appendChild(t); } });
+  });
+  c.appendChild(s);
+  const lg = el('div'); lg.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px;margin-top:6px;font-size:12px';
+  series.forEach(se => { const l = el('span'); const p = el('span'); p.style.cssText = 'display:inline-block;width:12px;height:3px;border-radius:2px;vertical-align:middle;margin-right:4px;background:' + se.couleur; l.append(p, document.createTextNode(se.nom)); lg.appendChild(l); });
+  c.appendChild(lg);
+  if (note) c.appendChild(el('div', 'hint', note));
+  return c;
+}
+let evoGrp = 'Tous';
+// Histogramme journalier en fond (axe de gauche) + courbe hebdomadaire superposée (axe de droite)
+function barresEtCourbe(titre, jours, sem, maxJ, maxS, fmtJ, fmtS, coul, note, legJ, legS) {
+  const c = el('div', 'card'); c.appendChild(el('div', 'q', titre));
+  const W = 320, H = 150, g = 30, d = 34, n = jours.length, bw = (W - g - d) / n, y = (v, m) => 12 + (1 - Math.min(v, m) / m) * (H - 12);
+  const s = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + (H + 22), class: 'gr' });
+  [0, 0.5, 1].forEach(f => {
+    s.appendChild(svgEl('line', { x1: g, y1: y(maxJ * f, maxJ), x2: W - d, y2: y(maxJ * f, maxJ), stroke: '#eef0f5' }));
+    const t = svgEl('text', { x: g - 4, y: y(maxJ * f, maxJ) + 3, 'text-anchor': 'end', 'font-size': 8, fill: '#9aa3b5' }); t.textContent = fmtJ(maxJ * f); s.appendChild(t);
+    const t2 = svgEl('text', { x: W - d + 4, y: y(maxS * f, maxS) + 3, 'text-anchor': 'start', 'font-size': 8, fill: coul, 'font-weight': 700 }); t2.textContent = fmtS(maxS * f); s.appendChild(t2);
+  });
+  jours.forEach((v, i) => { if (v === null) return; const yy = y(v, maxJ); s.appendChild(svgEl('rect', { x: g + i * bw + 1, y: yy, width: Math.max(1, bw - 2), height: H - yy, fill: '#c9cfdc', rx: 1 })); });
+  const pts = sem.map((v, w) => v === null ? null : [g + (w * 7 + 3.5) * bw, y(v, maxS)]);
+  let seg = []; const tracer = () => { if (seg.length > 1) s.appendChild(svgEl('polyline', { points: seg.map(p => p.join(',')).join(' '), fill: 'none', stroke: coul, 'stroke-width': 3, 'stroke-linejoin': 'round' })); seg = []; };
+  pts.forEach(p => { if (p) seg.push(p); else tracer(); }); tracer();
+  pts.forEach((p, w) => { if (!p) return; s.appendChild(svgEl('circle', { cx: p[0], cy: p[1], r: 4, fill: coul })); const t = svgEl('text', { x: p[0], y: p[1] - 8, 'text-anchor': 'middle', 'font-size': 9, 'font-weight': 700, fill: coul }); t.textContent = fmtS(sem[w]); s.appendChild(t); });
+  [0, 1, 2, 3].forEach(w => { const t = svgEl('text', { x: g + (w * 7 + 3.5) * bw, y: H + 14, 'text-anchor': 'middle', 'font-size': 9, fill: '#5c667d' }); t.textContent = 'sem. du ' + EVO.semaines.Tous[w].debut.slice(8) + '/' + EVO.semaines.Tous[w].debut.slice(5, 7); s.appendChild(t); });
+  c.appendChild(s);
+  const lg = el('div'); lg.style.cssText = 'display:flex;flex-wrap:wrap;gap:12px;margin-top:6px;font-size:12px';
+  [[coul, legS, '3px'], ['#c9cfdc', legJ, '10px']].forEach(([col, t, hh]) => { const l = el('span'), p = el('span'); p.style.cssText = 'display:inline-block;width:12px;height:' + hh + ';border-radius:2px;vertical-align:middle;margin-right:4px;background:' + col; l.append(p, document.createTextNode(t)); lg.appendChild(l); });
+  c.appendChild(lg);
+  if (note) c.appendChild(el('div', 'hint', note));
+  return c;
+}
 function evolution() {
   clear();
   app.appendChild(btn('‹ Retour', 'back', coach));
   app.appendChild(el('h2', '', 'Évolution du groupe · 4 semaines'));
   const tabs = el('div', 'tabs');
-  Object.keys(EVO.groupes).forEach(g => tabs.appendChild(btn(g + ' (' + EVO.effectifs[g] + ')', g === evoGrp ? 'on' : '', () => { evoGrp = g; evolution(); })));
+  Object.keys(EVO.semaines).forEach(g => tabs.appendChild(btn(g + ' (' + EVO.effectifs[g] + ')', g === evoGrp ? 'on' : '', () => { evoGrp = g; evolution(); })));
   app.appendChild(tabs);
-  const J = EVO.groupes[evoGrp];
-  const mx = Math.max(300, ...J.map(x => x.charge || 0));
-  app.appendChild(graphe('Charge moyenne par joueur et par jour (UA)', J, x => x.charge, mx, () => '#182845', 'Moyenne des joueurs ayant envoyé un RPE ce jour-là. Maximum du graphique : ' + Math.round(mx) + ' UA.'));
-  app.appendChild(graphe('Wellness moyen du groupe (/5)', J, x => x.wellness, 5, x => x.wellness <= 2.5 ? '#a81916' : x.wellness <= 3 ? '#e0a020' : '#3d9a52'));
-  const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Par semaine'));
-  for (let w = 0; w < 4; w++) {
-    const s = J.slice(w * 7, w * 7 + 7), ch = s.filter(x => x.charge !== null), we = s.filter(x => x.wellness !== null);
-    const tot = ch.reduce((a, x) => a + x.charge, 0), wm = we.length ? we.reduce((a, x) => a + x.wellness, 0) / we.length : null;
-    const tx = Math.round(s.reduce((a, x) => a + x.nWell, 0) / (7 * EVO.effectifs[evoGrp] || 1) * 100);
-    const l = el('div', 'ex'); l.appendChild(el('b', '', 'Du ' + fr(s[0].j).slice(0, 5) + ' au ' + fr(s[6].j).slice(0, 5)));
-    l.appendChild(el('span', '', 'Charge cumulée moyenne : ' + Math.round(tot) + ' UA · Wellness moyen : ' + (wm === null ? 'n/d' : virg(wm.toFixed(2))) + ' · Wellness rempli : ' + tx + ' %'));
+  const S = EVO.semaines[evoGrp], J = EVO.groupes[evoGrp], arr = v => Math.ceil(v / 100) * 100;
+  const mxJ = arr(Math.max(300, ...J.map(x => x.charge || 0)) * 1.05), mxS = arr(Math.max(1000, ...S.map(w => w.charge || 0)) * 1.15);
+  app.appendChild(barresEtCourbe('Charge (UA)', J.map(x => x.charge), S.map(w => w.charge), mxJ, mxS, v => String(Math.round(v)), v => String(Math.round(v)), '#a81916',
+    'Barres : charge moyenne du jour (axe de gauche). Courbe : charge cumulée de la semaine, moyenne par joueur (axe de droite).', 'Jour', 'Semaine'));
+  app.appendChild(barresEtCourbe('Wellness (/5)', J.map(x => x.wellness), S.map(w => w.wellness), 5, 5, v => virg(Math.round(v * 10) / 10), v => virg(Math.round(v * 10) / 10), '#1f6f43',
+    'Barres : wellness moyen du jour. Courbe : wellness moyen de la semaine.', 'Jour', 'Semaine'));
+  const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Détail par semaine'));
+  S.forEach(w => {
+    const tx = Math.round(w.nWellJours / (7 * (EVO.effectifs[evoGrp] || 1)) * 100);
+    const l = el('div', 'ex'); l.appendChild(el('b', '', 'Du ' + fr(w.debut).slice(0, 5) + ' au ' + fr(w.fin).slice(0, 5)));
+    l.appendChild(el('span', '', 'Charge : ' + (w.charge === null ? 'n/d' : Math.round(w.charge) + ' UA par joueur') + ' · Wellness : ' + (w.wellness === null ? 'n/d' : virg(w.wellness.toFixed(2))) + ' · Wellness rempli : ' + tx + ' %'));
     c.appendChild(l);
-  }
+  });
   app.appendChild(c);
+}
+
+// ---- Questionnaires ----
+const TYPES_QT = { echelle: 'Échelle de 1 à 10', ouinon: 'Oui / Non', choix: 'Choix parmi une liste', texte: 'Réponse libre' };
+let QL = null;
+function loadQuestionnaires(ok) { chargement(); call('questionnaires', d => { QL = d; questionnairesVue(ok); }, B.token); }
+function barre(parent, part, total, couleur) {
+  const w = el('div'); w.style.cssText = 'background:#e8ebf2;border-radius:6px;height:10px;margin-top:6px;overflow:hidden';
+  const b = el('div'); b.style.cssText = 'height:100%;background:' + (couleur || '#3d9a52') + ';width:' + (total ? Math.round(part / total * 100) : 0) + '%';
+  w.appendChild(b); parent.appendChild(w);
+}
+function questionnairesVue(ok) {
+  clear(); okMsg(ok);
+  app.appendChild(btn('‹ Retour', 'back', coach));
+  app.appendChild(btn('Nouveau questionnaire', 'big', () => questForm()));
+  if (!QL.length) app.appendChild(el('p', 'sub', 'Aucun questionnaire pour l\'instant.'));
+  QL.forEach(q => {
+    const c = el('div', 'card'), l = el('div', 'line');
+    const t = el('div'); t.appendChild(el('div', 'q', q.titre)); t.appendChild(el('div', 'hint', fr(q.date) + ' · ' + q.cible + ' · ' + q.nQuestions + ' question' + (q.nQuestions > 1 ? 's' : '') + (q.clos ? ' · clôturé' : '')));
+    l.append(t, btn('Résultats', 'mini', () => loadResultats(q.id))); c.appendChild(l);
+    c.appendChild(el('div', 'hint', q.nReponses + ' / ' + q.nCibles + ' réponses (' + (q.nCibles ? Math.round(q.nReponses / q.nCibles * 100) : 0) + ' %)'));
+    barre(c, q.nReponses, q.nCibles);
+    app.appendChild(c);
+  });
+}
+function questForm() {
+  clear();
+  app.appendChild(btn('‹ Retour', 'back', () => questionnairesVue()));
+  const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Nouveau questionnaire'));
+  const ti = field(c, 'Titre', inp('text', '', 'Ex. : Ressenti de la semaine'));
+  c.appendChild(el('div', 'lab', 'Destinataires'));
+  let cible = { mode: 'tous' };
+  const vr = el('div'); vr.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-top:6px';
+  const equipes = [...new Set(coachData.joueurs.map(p => p.team).filter(Boolean))];
+  const choisis = new Set(), liste = el('div', 'pick hide');
+  coachData.joueurs.forEach(p => { const lab = el('label'), cb = el('input'); cb.type = 'checkbox'; cb.onchange = () => cb.checked ? choisis.add(p.name) : choisis.delete(p.name); lab.append(cb, el('span', '', p.name + ' (' + p.team + ')')); liste.appendChild(lab); });
+  const tg = el('label', 'fait'), tgc = el('input'); tgc.type = 'checkbox'; tgc.checked = true; tg.style.marginTop = '10px';
+  const tgt = el('div'); tgt.appendChild(el('b', '', 'Prévenir sur Telegram')); tgt.appendChild(el('div', 'hint', 'Message au groupe « Nouveau questionnaire à remplir », sans contenu. Questionnaires collectifs seulement, si les rappels sont activés.')); tg.append(tgc, tgt);
+  const opts = [['tous', 'Tout le groupe']].concat(equipes.map(t => ['e:' + t, t]), [['joueurs', 'Choisir des joueurs']]);
+  opts.forEach(([k, lbl]) => { const b = btn(lbl, 'mini' + (k === 'tous' ? ' on' : ''), () => {
+    cible = k === 'tous' ? { mode: 'tous' } : k === 'joueurs' ? { mode: 'joueurs' } : { mode: 'equipe', equipe: k.slice(2) };
+    [...vr.children].forEach(x => x.classList.toggle('on', x === b)); liste.classList.toggle('hide', k !== 'joueurs'); tg.classList.toggle('hide', k === 'joueurs'); }); vr.appendChild(b); });
+  c.append(vr, liste, tg);
+  const qz = el('div'); c.appendChild(qz);
+  const Q = [{ q: '', type: 'echelle', options: '' }];
+  const rendu = () => {
+    qz.innerHTML = '';
+    Q.forEach((x, i) => {
+      const b = el('div', 'exo');
+      const h = el('div', 'line'); h.appendChild(el('b', '', 'Question ' + (i + 1)));
+      if (Q.length > 1) h.appendChild(btn('Retirer', 'mini', () => { Q.splice(i, 1); rendu(); }));
+      b.appendChild(h);
+      const t = inp('text', x.q, 'Ta question'); t.oninput = () => x.q = t.value; b.appendChild(t);
+      const s = choixListe(Object.keys(TYPES_QT).map(k => [k, TYPES_QT[k]]), x.type); s.onchange = () => { x.type = s.value; rendu(); }; b.appendChild(s);
+      if (x.type === 'choix') { const o = inp('text', x.options, 'Réponses possibles, séparées par des virgules'); o.oninput = () => x.options = o.value; b.appendChild(o); }
+      qz.appendChild(b);
+    });
+    const add = btn('+ Ajouter une question', 'mini', () => { Q.push({ q: '', type: 'echelle', options: '' }); rendu(); }); add.style.cssText = 'display:block;width:100%;padding:10px;margin-top:10px'; qz.appendChild(add);
+  };
+  rendu();
+  const env = btn('Envoyer le questionnaire', 'big', ev => {
+    const cb = Object.assign({}, cible); if (cb.mode === 'joueurs') cb.ids = []; 
+    const ids = coachData.joueurs.filter(p => choisis.has(p.name)).map(p => p.name);
+    ev.target.disabled = true;
+    call('creerQuestionnaire', r => { QL = r.liste; questionnairesVue('Questionnaire envoyé.' + (r.notif === 'envoyée' ? ' Joueurs prévenus sur Telegram.' : r.notif === 'échec' ? ' Le message Telegram n\'a pas pu partir.' : '')); },
+      B.token, { titre: ti.value, questions: Q, cible: cb.mode === 'joueurs' ? { mode: 'joueurs', noms: ids } : cb, prevenir: tgc.checked });
+  });
+  env.style.marginTop = '12px'; c.appendChild(env);
+  app.appendChild(c);
+}
+function loadResultats(id) { chargement(); call('resultatsQuestionnaire', resultatsVue, B.token, id); }
+function resultatsVue(d) {
+  clear();
+  app.appendChild(btn('‹ Retour', 'back', () => questionnairesVue()));
+  app.appendChild(el('h2', '', d.titre));
+  app.appendChild(el('p', 'sub', fr(d.date) + ' · ' + d.cible + ' · par ' + d.auteur + (d.clos ? ' · clôturé le ' + fr(d.clos) : '')));
+  const J = d.joueurs, rep = J.filter(j => j.repondu);
+  const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Taux de réponse : ' + rep.length + ' / ' + J.length + ' (' + (J.length ? Math.round(rep.length / J.length * 100) : 0) + ' %)'));
+  barre(c, rep.length, J.length);
+  const eq = [...new Set(J.map(j => j.team))];
+  if (eq.length > 1) eq.forEach(t => { const l = J.filter(j => j.team === t), r = l.filter(j => j.repondu).length; const x = el('div', 'hint', t + ' : ' + r + ' / ' + l.length); x.style.marginTop = '8px'; c.appendChild(x); barre(c, r, l.length, '#182845'); });
+  const manq = J.filter(j => !j.repondu);
+  if (manq.length) c.appendChild(el('div', 'pain', 'Pas encore répondu : ' + manq.map(j => j.name).join(', ')));
+  app.appendChild(c);
+  d.questions.forEach((q, i) => {
+    const k = el('div', 'card'); k.appendChild(el('div', 'q', (i + 1) + '. ' + q.q));
+    const vals = rep.map(j => ({ j: j, v: j.rep[i] })).filter(x => x.v !== undefined && x.v !== null && x.v !== '');
+    if (!vals.length) k.appendChild(el('div', 'hint', 'Aucune réponse.'));
+    else if (q.type === 'texte') vals.forEach(x => { const l = el('div', 'ex'); l.appendChild(el('b', '', x.v)); l.appendChild(el('span', '', x.j.name)); k.appendChild(l); });
+    else {
+      const cats = q.type === 'echelle' ? ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'] : q.type === 'ouinon' ? ['Oui', 'Non'] : q.options;
+      if (q.type === 'echelle') k.appendChild(el('div', 'hint', 'Moyenne : ' + virg((vals.reduce((a, x) => a + Number(x.v), 0) / vals.length).toFixed(1)) + ' / 10'));
+      const mx = Math.max(...cats.map(cv => vals.filter(x => String(x.v) === cv).length), 1);
+      cats.forEach(cv => {
+        const n = vals.filter(x => String(x.v) === cv), l = el('div'); l.style.cssText = 'display:grid;grid-template-columns:minmax(0,90px) 1fr 28px;gap:8px;align-items:center;margin-top:6px;font-size:13px';
+        l.appendChild(el('span', '', cv)); const w = el('div'); barre(w, n.length, mx, '#182845'); w.firstChild.style.marginTop = '0'; l.appendChild(w); l.appendChild(el('b', '', String(n.length)));
+        if (n.length) l.title = n.map(x => x.j.name).join(', ');
+        k.appendChild(l);
+      });
+      const det = el('details'); det.style.marginTop = '8px'; det.appendChild(el('summary', 'hint', 'Voir qui a répondu quoi'));
+      vals.forEach(x => det.appendChild(el('div', 'hint', x.j.name + ' : ' + x.v))); k.appendChild(det);
+    }
+    app.appendChild(k);
+  });
+  const a = el('div', 'acts');
+  a.appendChild(btn(d.clos ? 'Rouvrir' : 'Clôturer', 'mini', () => call('cloreQuestionnaire', r => { QL = r; questionnairesVue(d.clos ? 'Questionnaire rouvert.' : 'Questionnaire clôturé : les joueurs ne le voient plus.'); }, B.token, d.id, !d.clos)));
+  if (B.role === 'coach') a.appendChild(btn('Supprimer', 'mini', () => { if (confirm('Supprimer ce questionnaire et toutes ses réponses ?')) call('supprimerQuestionnaire', r => { QL = r; questionnairesVue('Questionnaire supprimé.'); }, B.token, d.id); }));
+  app.appendChild(a);
+}
+// Côté joueur
+function remplirQuestionnaire(q) {
+  clear();
+  app.appendChild(btn('‹ Retour', 'back', home));
+  app.appendChild(el('h2', '', q.titre));
+  const R = (q.rep || []).slice();
+  q.questions.forEach((x, i) => {
+    const c = el('div', 'card'); c.appendChild(el('div', 'q', (i + 1) + '. ' + x.q));
+    if (x.type === 'texte') { const t = el('textarea'); t.value = R[i] || ''; t.maxLength = 500; t.oninput = () => R[i] = t.value; c.appendChild(t); }
+    else {
+      const cats = x.type === 'echelle' ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] : x.type === 'ouinon' ? ['Oui', 'Non'] : x.options;
+      const row = el('div', 'row'); row.style.gridTemplateColumns = x.type === 'echelle' ? 'repeat(5,1fr)' : '1fr';
+      if (x.type === 'ouinon') row.style.gridTemplateColumns = '1fr 1fr';
+      cats.forEach(v => { const b = btn(String(v), String(R[i]) === String(v) ? 'on' : '', () => { R[i] = v; [...row.children].forEach(y => y.classList.toggle('on', y === b)); }); row.appendChild(b); });
+      c.appendChild(row);
+      if (x.type === 'echelle') { const h = el('div', 'hint'); h.append(el('span', '', '1 : pas du tout'), el('span', '', '10 : tout à fait')); c.appendChild(h); }
+    }
+    app.appendChild(c);
+  });
+  app.appendChild(btn(q.fait ? 'Modifier mes réponses' : 'Envoyer mes réponses', 'big', ev => { ev.target.disabled = true; call('repondreQuestionnaire', s => { state = s; home(); msg.appendChild(el('div', 'card ok', 'Merci, réponses envoyées !')); }, B.token, q.id, R); }));
+}
+
+// ---- Vidéos (blessures, tests) : envoi et lecture par morceaux, staff et PP seulement ----
+const VIDEO_MAX = 150 * 1024 * 1024;
+function apiP(fn, ...args) { return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }) }).then(r => r.json()).then(r => { if (!r.ok) throw new Error(r.error); return r.data; }); }
+const b64De = blob => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => ko(new Error('Lecture du fichier impossible')); r.readAsDataURL(blob); });
+const mo = n => virg(Math.round(n / 1048576 * 10) / 10) + ' Mo';
+async function envoyerVideo(file, meta, prog) {
+  const s = await apiP('debutVideo', B.token, Object.assign({}, meta, { taille: file.size, mime: file.type, nomFichier: file.name }));
+  let pos = 0, r = null;
+  while (pos < file.size) {
+    const part = file.slice(pos, Math.min(file.size, pos + s.morceau));
+    let essais = 0;
+    for (;;) { try { r = await apiP('morceauVideo', B.token, s.cle, pos, await b64De(part)); break; } catch (e) { if (++essais >= 3) throw e; await new Promise(x => setTimeout(x, 1500)); } }
+    pos += part.size; prog(pos, file.size);
+  }
+  return r;
+}
+function videoForm(meta, retour) {
+  clear();
+  app.appendChild(btn('‹ Retour', 'back', retour));
+  const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Ajouter une vidéo · ' + meta.label));
+  c.appendChild(el('div', 'hint', 'Rangée dans un dossier Google Drive privé (non partagé). Seuls le PP et le staff la voient, dans l\'appli. 150 Mo au maximum : pour un extrait de match, coupe juste l\'action.'));
+  const ty = field(c, 'Type', choixListe(['Test', 'Blessure', 'Autre'], meta.type || 'Test'));
+  if (coachData && coachData.tests) listeLibre('v-tests', coachData.tests);
+  const su = field(c, 'Sujet', libre(meta.sujet || '', 'v-tests', 'Ex. : CMJ, entorse cheville…'));
+  const da = field(c, 'Date', inp('date', meta.date || (coachData ? coachData.jour : '')));
+  let fichier = null;
+  const info = el('div', 'q'); info.style.margin = '10px 0 0';
+  const choisir = capture => { const i = el('input'); i.type = 'file'; i.accept = 'video/*'; if (capture) i.setAttribute('capture', 'environment'); i.onchange = () => { fichier = i.files[0] || null; info.textContent = fichier ? fichier.name + ' · ' + mo(fichier.size) : ''; info.className = fichier && fichier.size > VIDEO_MAX ? 'pain' : 'q'; if (fichier && fichier.size > VIDEO_MAX) info.textContent += ' : trop lourde (150 Mo max)'; }; i.click(); };
+  const g = el('div', 'grid2'); g.style.marginTop = '12px';
+  g.append(btn('📁 Importer un fichier', '', () => choisir(false)), btn('🎥 Filmer', '', () => choisir(true)));
+  c.append(g, info);
+  const pr = el('div', 'hint'); c.appendChild(pr);
+  const go = btn('Envoyer la vidéo', 'big', async ev => {
+    if (!fichier) { fail(new Error('Choisis ou filme une vidéo')); return; }
+    if (fichier.size > VIDEO_MAX) { fail(new Error('Vidéo trop lourde : 150 Mo au maximum')); return; }
+    ev.target.disabled = true; msg.innerHTML = '';
+    try {
+      await envoyerVideo(fichier, { id: meta.id, nom: meta.nom, type: ty.value, sujet: su.value, date: da.value }, (a, t) => { pr.textContent = 'Envoi : ' + Math.round(a / t * 100) + ' % (' + mo(a) + ' / ' + mo(t) + '). Garde l\'appli ouverte.'; });
+      retour('Vidéo enregistrée.');
+    } catch (e) { ev.target.disabled = false; fail(e); }
+  });
+  go.style.marginTop = '12px'; c.appendChild(go);
+  app.appendChild(c);
+}
+async function voirVideo(v) {
+  const z = el('div', 'zoom'), x = el('button', '', '✕'), t = el('div', 'sub', 'Chargement de la vidéo…'); x.type = 'button'; x.setAttribute('aria-label', 'Fermer');
+  let url = null, ferme = false; x.onclick = () => { ferme = true; z.remove(); if (url) URL.revokeObjectURL(url); };
+  z.append(t, x); document.body.appendChild(z);
+  try {
+    const parts = []; let pos = 0, total = 1, mime = 'video/mp4';
+    while (pos < total && !ferme) {
+      const r = await apiP('lireVideo', B.token, v.fichier, pos);
+      const bin = atob(r.b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      if (!u.length) break;
+      parts.push(u); pos += u.length; total = r.total; mime = r.mime;
+      t.textContent = 'Chargement : ' + Math.round(pos / total * 100) + ' % (' + mo(pos) + ' / ' + mo(total) + ')';
+    }
+    if (ferme) return;
+    url = URL.createObjectURL(new Blob(parts, { type: mime }));
+    const vid = el('video'); vid.controls = true; vid.playsInline = true; vid.src = url; vid.style.cssText = 'max-width:100%;max-height:100%;border-radius:12px;background:#000';
+    t.remove(); z.insertBefore(vid, x); vid.play().catch(() => {});
+  } catch (e) { t.textContent = (e.message || String(e)).replace('Error: ', ''); }
+}
+function carteVideos(d) {
+  const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Vidéos (staff et PP)'));
+  const l = d.videos || [];
+  if (!l.length) c.appendChild(el('div', 'hint', 'Aucune vidéo.'));
+  l.forEach(v => {
+    const r = el('div', 'ex line'), z = el('div');
+    z.appendChild(el('b', '', v.type + (v.sujet ? ' · ' + v.sujet : ''))); z.appendChild(el('span', '', (v.date ? fr(v.date) : 'ajoutée le ' + fr(v.ajout)) + ' · ' + virg(v.mo) + ' Mo · ' + v.par));
+    const bt = el('div'); bt.style.cssText = 'display:flex;gap:6px'; bt.appendChild(btn('▶ Voir', 'mini', () => voirVideo(v)));
+    if (B.role === 'coach') bt.appendChild(btn('✕', 'mini', () => { if (confirm('Supprimer cette vidéo ? Elle part dans la corbeille Drive.')) call('supprimerVideo', n => { d.videos = n; fiche(d); }, B.token, v.fichier); }));
+    r.append(z, bt); c.appendChild(r);
+  });
+  const a = btn('Ajouter une vidéo (test, blessure…)', 'mini', () => videoForm({ nom: d.name, label: d.name + ' ' + d.nom, type: 'Test' }, t => { chargement(); call('fichierJoueur', r => { fiche(r); okMsg(t); }, B.token, d.name, coachData ? coachData.jour : ''); }));
+  a.style.cssText = 'display:block;width:100%;padding:10px;margin-top:10px'; c.appendChild(a);
+  return c;
 }
 
 function copy(text, b) {
