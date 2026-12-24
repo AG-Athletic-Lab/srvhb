@@ -46,6 +46,7 @@ textarea{width:100%;box-sizing:border-box;font:inherit;border:1px solid #c5cbd9;
 svg.gr{width:100%;height:auto;display:block}
 .copy{text-align:center;font-size:11px;color:rgba(255,255,255,.75);margin:28px 0 8px;line-height:1.4}
 .feuille .fh{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:17px}.feuille .fh span{font-size:13px;color:#5c667d}.feuille .fc{font-size:12px;margin:6px 0 8px;color:#333}table.imp{width:100%;border-collapse:collapse;font-size:12px;margin:4px 0 8px}table.imp th{text-align:left;background:#eef0f5;padding:4px;border:1px solid #c5cbd9}table.imp td{padding:4px;border:1px solid #c5cbd9;vertical-align:top}table.imp tr.bl td{background:#182845;color:#fff;font-weight:700}table.imp tr.rc td{font-style:italic;background:#f6f7fa}table.imp td.kgc{color:#a81916;font-weight:700}table.imp th:last-child{width:16%}.frise{display:grid;gap:2px;font-size:11px;align-items:center}.frise .fs{text-align:center;color:#5c667d}.frise .fp{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.frise .fcell{height:26px;border-radius:4px;background:#f0f2f6;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:10px;cursor:pointer}.frise .now{outline:2px solid #182845;outline-offset:-1px}
+.etapes{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:8px 0 2px}.etapes .et{height:28px;border-radius:6px;background:#eef0f5;color:#9aa3b5;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;padding:0;border:0}.etapes .fait{background:#9fd3b0;color:#123}.etapes .now{background:#a81916;color:#fff}.pts{margin-top:8px;font-weight:700;color:#a81916}.tot{position:sticky;bottom:8px;border:2px solid #f3d211;z-index:5}details summary{cursor:pointer;color:#2a5bb8;font-size:13px;margin-bottom:4px}
 #nav{position:fixed;top:0;left:0;bottom:0;width:260px;max-width:82vw;background:#0f1b31;color:#fff;z-index:40;overflow-y:auto;padding:calc(14px + env(safe-area-inset-top,0px)) 10px 20px;transform:translateX(-105%);transition:transform .2s;box-shadow:4px 0 18px rgba(0,0,0,.35)}#nav .nt{display:flex;justify-content:space-between;align-items:center;font-weight:700;color:#f3d211;font-size:18px;margin:0 4px 10px}#nav .ng{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#9aa8c4;margin:14px 8px 4px}#nav button.ni{display:block;width:100%;text-align:left;background:transparent;color:#fff;font-weight:600;padding:10px 10px;border-radius:8px;font-size:15px}#nav button.ni:hover{background:rgba(255,255,255,.08)}#nav button.ni.on{background:#f3d211;color:#182845}#nav button.ni small{display:block;font-weight:400;font-size:11px;opacity:.75;margin-top:2px}#nav .x{background:transparent;color:#fff;font-size:22px;padding:2px 8px}#voile{position:fixed;inset:0;background:rgba(5,10,20,.55);z-index:39;display:none}body.navopen #nav{transform:none}body.navopen #voile{display:block}.menub{position:absolute;top:0;right:0;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;color:#fff;font-size:11px;padding:4px;cursor:pointer}.menub span{font-size:26px;line-height:30px;color:#f3d211}@media(min-width:1000px){body.pro{max-width:none;margin:0;padding-left:290px}body.pro>header,body.pro>#msg,body.pro>main,body.pro>footer{max-width:640px}body.pro #nav{transform:none;box-shadow:none}body.pro #voile,body.pro .menub,body.pro .menub2,body.pro #nav .x{display:none!important}}@media print{#nav,#voile,.menub{display:none!important}body.pro{padding-left:0!important}}
 @media print{body.impr header,body.impr #msg,body.impr footer{display:none!important}body.impr{max-width:none!important;margin:0!important}table.imp{font-size:11pt}.feuilles.parpage .feuille{break-after:page}.feuilles.parpage .feuille:last-child{break-after:auto}.feuille{border:0!important;padding:0!important;box-shadow:none!important}table.imp th{background:#eef0f5!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}table.imp tr.bl td{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{background:#fff!important;color:#000;padding:0;min-height:0}header{margin-bottom:8px}h1{color:#182845}.sub,.club{color:#333}.back,.big,.noprint,.tabs,button{display:none!important}.card{border:1px solid #999;border-radius:6px;break-inside:avoid;margin-bottom:8px}}
 </style><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
@@ -390,7 +391,9 @@ function fiche(d) {
     mc.appendChild(l);
   });
   app.appendChild(mc);
+  const cra = carteRA(d); if (cra) app.appendChild(cra);
   app.appendChild(carteRadar(d));
+  app.appendChild(carteVBT(d));
   app.appendChild(carteVideos(d));
   const b = el('div', 'card'); b.appendChild(el('div', 'q', 'Blessures'));
   if (!d.blessures.length) b.appendChild(el('div', 'hint', 'Aucune blessure enregistrée.'));
@@ -1676,6 +1679,337 @@ function copy(text, b) {
   if (ok) b.textContent = 'Copié ✓'; else prompt('Lien à copier :', text);
 }
 
+// ---- Retour de blessure (réathlétisation) ----
+// Barèmes repris des publications de validation :
+// Ankle-GO : Picot et al., Sports Health 2024, doi:10.1177/19417381231183647 (et Sports Med Open 2024, doi:10.1186/s40798-024-00693-w)
+// K-STARTS : Blakeney et al., Sports Health 2018, doi:10.1177/1941738118786454
+// S-STARTS : Juré et al., Sports Health 2022, doi:10.1177/19417381211004107 (barème en annexe 2, non accessible : points saisis à la main)
+const SANS_INSTAB = { k: 'stable', t: 'case', l: 'Aucune sensation d\'instabilité pendant le test (+1)' };
+const pct1 = (a, b) => (a > 0 && b > 0) ? Math.round(a / b * 1000) / 10 : null;
+const TESTS_RTS = {
+  'Ankle-GO': {
+    max: 25, titre: 'Ankle-GO (entorse latérale de cheville)', ref: 'Picot et al., Sports Health 2024', doi: '10.1177/19417381231183647',
+    lecture: 'À 2 mois de l\'entorse, un score < 8 points rend peu probable un retour au même niveau à 4 mois, et est associé à un risque de récidive 9 fois plus élevé sur 2 ans (Picot et al., Sports Med Open 2024, doi:10.1186/s40798-024-00693-w). Changement minimal détectable : 1,2 point.',
+    items: [
+      { k: 'sls', l: 'Single-leg stance (appui unipodal, sol stable)', max: 3,
+        p: 'Pieds nus sur une jambe, genou légèrement fléchi (10°), mains sur les hanches, 20 secondes yeux fermés. Une erreur à chaque fois que : les mains quittent les hanches, la cuisse dépasse 30° de flexion ou d\'abduction, l\'avant-pied ou le talon se décolle, le joueur reste plus de 5 s hors position, ou ouvre les yeux. 2 essais d\'apprentissage, puis 1 essai par pied.',
+        champs: [{ k: 'err', t: 'nb', l: 'Nombre d\'erreurs (jambe blessée)' }, SANS_INSTAB],
+        pts: v => v.err === null ? null : (v.err > 3 ? 0 : v.err >= 1 ? 1 : 2) + (v.stable ? 1 : 0) },
+      { k: 'sebt', l: 'Star Excursion Balance Test modifié (mSEBT)', max: 7,
+        p: 'Pieds nus, pied testé au centre d\'un Y à 3 branches. Avec la jambe opposée, toucher le plus loin possible vers l\'avant (ANT), en arrière-dedans (PM) et en arrière-dehors (PL), puis revenir. Essai refusé si les mains quittent les hanches, si le pied d\'appui bouge ou que le talon se décolle, en cas de perte d\'équilibre ou d\'appui sur le pied libre. Distances rapportées à la longueur de jambe (épine iliaque antéro-supérieure à malléole médiale). 4 essais d\'apprentissage par direction et par jambe, puis moyenne de 3 essais. Score composite = moyenne des 3 directions.',
+        champs: [{ k: 'jambe', t: 'nb', l: 'Longueur de jambe (cm)' }, { k: 'ant', t: 'nb', l: 'ANT (cm)' }, { k: 'pm', t: 'nb', l: 'PM (cm)' }, { k: 'pl', t: 'nb', l: 'PL (cm)' }, SANS_INSTAB],
+        calc: v => { const a = pct1(v.ant, v.jambe), m = pct1(v.pm, v.jambe), l = pct1(v.pl, v.jambe); return a === null || m === null || l === null ? null : { ant: a, pm: m, pl: l, comp: Math.round((a + m + l) / 3 * 10) / 10 }; },
+        txt: c => 'ANT ' + virg(c.ant) + ' % · PM ' + virg(c.pm) + ' % · PL ' + virg(c.pl) + ' % · composite ' + virg(c.comp) + ' %',
+        pts: (v, c) => !c ? null : (c.comp < 90 ? 0 : c.comp <= 95 ? 2 : 4) + (c.ant > 60 ? 1 : 0) + (c.pm > 90 ? 1 : 0) + (v.stable ? 1 : 0) },
+      { k: 'sht', l: 'Side hop test', max: 5,
+        p: '10 allers-retours latéraux à cloche-pied, le plus vite possible, entre 2 lignes espacées de 30 cm. Le premier saut se fait vers l\'extérieur. Si le joueur touche une ligne, l\'aller-retour ne compte pas.',
+        champs: [{ k: 's', t: 'nb', l: 'Temps (s)' }, SANS_INSTAB],
+        pts: v => v.s === null ? null : (v.s > 13 ? 0 : v.s >= 10 ? 2 : 4) + (v.stable ? 1 : 0) },
+      { k: 'f8', l: 'Figure-of-8 test', max: 3,
+        p: 'Parcourir en sautant un 8 autour de 2 plots espacés de 5 m, le plus vite possible, 2 tours consécutifs (20 m au total).',
+        champs: [{ k: 's', t: 'nb', l: 'Temps (s)' }, SANS_INSTAB],
+        pts: v => v.s === null ? null : (v.s > 18 ? 0 : v.s >= 13 ? 1 : 2) + (v.stable ? 1 : 0) },
+      { k: 'faam', l: 'FAAM (questionnaire de fonction)', max: 4,
+        p: 'Foot and Ankle Ability Measure, rempli par le joueur : 21 items « vie quotidienne » et 8 items « sport », chacun de 0 (incapable) à 4 (sans difficulté), ou « non applicable ». Score de chaque sous-échelle en %. Saisis ici les deux pourcentages.',
+        champs: [{ k: 'adl', t: 'nb', l: 'FAAM vie quotidienne (%)' }, { k: 'sport', t: 'nb', l: 'FAAM sport (%)' }],
+        pts: v => v.adl === null || v.sport === null ? null : (v.adl < 90 ? 0 : v.adl <= 95 ? 1 : 2) + (v.sport < 80 ? 0 : v.sport <= 95 ? 1 : 2) },
+      { k: 'rsi', l: 'ALR-RSI (préparation psychologique)', max: 3,
+        p: 'Ankle Ligament Reconstruction - Return to Sport after Injury, rempli par le joueur : 12 questions de 0 (aucune confiance) à 10 (totalement confiant). Score = total ÷ 1,2, en %.',
+        champs: [{ k: 'pct', t: 'nb', l: 'ALR-RSI (%)' }],
+        pts: v => v.pct === null ? null : v.pct < 55 ? 0 : v.pct <= 63 ? 1 : v.pct <= 76 ? 2 : 3 }
+    ]
+  },
+  'K-STARTS': {
+    max: 21, titre: 'K-STARTS (genou, après ligamentoplastie du LCA)', ref: 'Blakeney et al., Sports Health 2018', doi: '10.1177/1941738118786454',
+    lecture: 'L\'étude de validation ne donne pas de seuil de retour au sport. Repères : 11,2 ± 2,7 points à 6 mois et 17,1 ± 3,2 à 8 mois après l\'opération, 17,3 ± 2,1 chez des sujets sains. Changement minimal détectable : 3,3 points. Si la douleur empêche une épreuve : 0 point.',
+    items: [
+      { k: 'rsi', l: 'ACL-RSI (préparation psychologique)', max: 3, p: 'Questionnaire ACL Return to Sport after Injury rempli par le joueur, score en %.',
+        champs: [{ k: 'pct', t: 'nb', l: 'ACL-RSI (%)' }], pts: v => v.pct === null ? null : v.pct >= 76 ? 3 : v.pct >= 63 ? 2 : v.pct >= 55 ? 1 : 0 },
+      { k: 'landing', l: 'Réception unipodale (QASLS)', max: 3, p: 'Analyse qualitative de la réception sur une jambe (QASLS) : 1 point par compensation observée. 0 compensation = 3 points, 1 = 2, 2 = 1, 3 ou plus (ou douleur) = 0.',
+        champs: [{ k: 'n', t: 'nb', l: 'Nombre de compensations' }, { k: 'douleur', t: 'case', l: 'Douleur : épreuve impossible' }],
+        pts: v => v.douleur ? 0 : v.n === null ? null : v.n === 0 ? 3 : v.n === 1 ? 2 : v.n === 2 ? 1 : 0 },
+      { k: 'valgus', l: 'Valgus dynamique à la réception', max: 0, p: 'Pénalité de 3 points si un valgus dynamique du membre est observé à la réception des sauts.',
+        champs: [{ k: 'oui', t: 'case', l: 'Valgus dynamique observé (−3)' }], pts: v => v.oui ? -3 : 0 },
+      ...[['single', 'Single hop test'], ['triple', 'Triple hop test'], ['side', 'Side hop test'], ['cross', 'Crossover hop test']].map(([k, l]) => ({
+        k: k, l: l + ' (symétrie)', max: 3, p: 'Indice de symétrie (LSI) = résultat de la jambe opérée ÷ jambe saine × 100. ≥ 90 % = 3 points, 80 à 90 % = 2, ≤ 80 % = 1, douleur = 0.',
+        champs: [{ k: 'op', t: 'nb', l: 'Jambe opérée' }, { k: 'sain', t: 'nb', l: 'Jambe saine' }, { k: 'douleur', t: 'case', l: 'Douleur : épreuve impossible' }],
+        calc: v => pct1(v.op, v.sain), txt: c => 'LSI ' + virg(c) + ' %',
+        pts: (v, c) => v.douleur ? 0 : c === null ? null : c >= 90 ? 3 : c > 80 ? 2 : 1 })),
+      { k: 'illinois', l: 'Test d\'Illinois modifié (changements de direction)', max: 3, p: 'Temps moyen du Modified Illinois Change of Direction Test. ≤ 12,5 s = 3 points, 12,5 à 13,5 s = 2, > 13,5 s = 1, douleur = 0.',
+        champs: [{ k: 's', t: 'nb', l: 'Temps moyen (s)' }, { k: 'douleur', t: 'case', l: 'Douleur : épreuve impossible' }],
+        pts: v => v.douleur ? 0 : v.s === null ? null : v.s <= 12.5 ? 3 : v.s <= 13.5 ? 2 : 1 }
+    ]
+  },
+  'S-STARTS': {
+    max: 21, titre: 'S-STARTS (épaule, après stabilisation)', ref: 'Juré et al., Sports Health 2022', doi: '10.1177/19417381211004107', manuel: true,
+    lecture: 'Le barème de points de chaque épreuve est dans l\'annexe 2 de l\'article, que je n\'ai pas pu consulter : choisis les points à la main d\'après ce barème. L\'article ne donne pas de seuil de retour au sport. Repères : 12,8 ± 2,3 points à 4,5 mois et 17,2 ± 2,4 à 6,5 mois après Latarjet, 16,1 ± 2,7 chez des sujets sains.',
+    items: [
+      { k: 'sirsi', l: 'SI-RSI (préparation psychologique)', max: 3, p: 'Shoulder Instability - Return to Sport after Injury : 12 items de 0 à 10, score en %.', champs: [{ k: 'pct', t: 'nb', l: 'SI-RSI (%)' }] },
+      { k: 'er', l: 'Force des rotateurs externes (symétrie)', max: 3, p: 'Force isométrique maximale des rotateurs externes au dynamomètre manuel, allongé sur le dos, bras à 90° d\'abduction, coude à 90°. LSI = côté opéré ÷ côté sain × 100.', champs: [{ k: 'op', t: 'nb', l: 'Côté opéré' }, { k: 'sain', t: 'nb', l: 'Côté sain' }], calc: v => pct1(v.op, v.sain), txt: c => 'LSI ' + virg(c) + ' %' },
+      { k: 'ir', l: 'Force des rotateurs internes (symétrie)', max: 3, p: 'Même position et même calcul que pour les rotateurs externes.', champs: [{ k: 'op', t: 'nb', l: 'Côté opéré' }, { k: 'sain', t: 'nb', l: 'Côté sain' }], calc: v => pct1(v.op, v.sain), txt: c => 'LSI ' + virg(c) + ' %' },
+      { k: 'ratio', l: 'Ratio RE / RI du côté opéré', max: 0, min: -3, p: 'Rapport force des rotateurs externes ÷ internes du côté opéré. Coté 0 ou −3 points.', champs: [], calcS: (V) => (V.er && V.ir && V.er.op > 0 && V.ir.op > 0) ? Math.round(V.er.op / V.ir.op * 1000) / 10 : null, txt: c => 'RE/RI ' + virg(c) + ' %' },
+      { k: 'ybt', l: 'Y Balance Test membre supérieur (symétrie)', max: 3, p: 'En appui sur une main (position de pompe), atteindre le plus loin possible dans 3 directions avec l\'autre main. Distances rapportées à la longueur C7 à extrémité du 3e doigt, moyenne des directions. LSI = côté opéré ÷ côté sain × 100.', champs: [{ k: 'op', t: 'nb', l: 'Côté opéré (%)' }, { k: 'sain', t: 'nb', l: 'Côté sain (%)' }], calc: v => pct1(v.op, v.sain), txt: c => 'LSI ' + virg(c) + ' %' },
+      { k: 'usspt', l: 'Unilateral Seated Shot Put (symétrie)', max: 3, p: 'Lancer d\'un médecine-ball de 3 kg en position assise, d\'un bras. Distance normalisée par la masse corporelle (exposant 0,35), puis LSI = côté opéré ÷ côté sain × 100.', champs: [{ k: 'op', t: 'nb', l: 'Côté opéré' }, { k: 'sain', t: 'nb', l: 'Côté sain' }], calc: v => pct1(v.op, v.sain), txt: c => 'LSI ' + virg(c) + ' %' },
+      { k: 'ckc', l: 'CKCUEST modifié', max: 3, p: 'Nombre de touches de mains alternées en 15 secondes, par séries. Score = moyenne des séries 2 et 3.', champs: [{ k: 's2', t: 'nb', l: 'Série 2 (touches)' }, { k: 's3', t: 'nb', l: 'Série 3 (touches)' }], calc: v => v.s2 !== null && v.s3 !== null ? (v.s2 + v.s3) / 2 : null, txt: c => 'Score ' + virg(c) },
+      { k: 'mei', l: 'Indice d\'endurance musculaire (MEI)', max: 3, p: 'Moitié du nombre de touches d\'une 4e série d\'1 minute, divisée par le score du CKCUEST modifié.', champs: [{ k: 'min', t: 'nb', l: 'Touches en 1 minute' }], calcS: V => V.ckc && V.ckc.s2 !== null && V.ckc.s3 !== null && V.mei && V.mei.min > 0 ? Math.round(V.mei.min / 2 / ((V.ckc.s2 + V.ckc.s3) / 2) * 100) / 100 : null, txt: c => 'MEI ' + virg(c) }
+    ]
+  }
+};
+let RA = null, RAD = null;
+function loadRA(ok) { chargement(); call('reathle', d => { RA = d; raVue(ok); }, B.token); }
+function loadDossier(id, ok) { chargement(); call('dossierRA', d => { RAD = d; dossierVue(ok); }, B.token, id); }
+const joursDepuis = (j, auj) => j ? Math.round((Date.parse(auj) - Date.parse(j)) / 864e5) : null;
+function etapes(phase, phases, clic) {
+  const z = el('div', 'etapes');
+  phases.forEach((t, i) => { const b = el(clic ? 'button' : 'div', 'et' + (i + 1 < phase ? ' fait' : i + 1 === phase ? ' now' : ''), String(i + 1)); b.title = t; if (clic) { b.type = 'button'; b.onclick = () => clic(i + 1); } z.appendChild(b); });
+  return z;
+}
+function carteDossier(x, auj) {
+  const c = el('div', 'card'); c.style.cursor = 'pointer'; c.onclick = () => loadDossier(x.id);
+  const l = el('div', 'line'); l.appendChild(el('b', '', x.nom)); l.appendChild(el('span', 'tag ' + (x.statut === 'En cours' ? 'warn' : 'ok'), x.statut)); c.appendChild(l);
+  c.appendChild(el('div', 'hint', x.blessure + (x.date ? ' · blessé le ' + fr(x.date) + ' (J+' + joursDepuis(x.date, auj) + ')' : '')));
+  c.appendChild(etapes(x.phase, RA.phases));
+  c.appendChild(el('div', 'hint', 'Phase ' + x.phase + ' : ' + RA.phases[x.phase - 1] + (x.prevu ? ' · retour prévu le ' + fr(x.prevu) : '')));
+  if (x.dernierTest) c.appendChild(el('div', 'note', 'Dernier test : ' + x.dernierTest.test + ' ' + virg(x.dernierTest.score) + (x.dernierTest.max ? ' / ' + x.dernierTest.max : '') + ' le ' + fr(x.dernierTest.date)));
+  return c;
+}
+function raVue(ok) {
+  clear();
+  app.appendChild(btn('‹ Retour', 'back', () => aller('accueil', () => loadCoach(coachData ? coachData.jour : ''))));
+  app.appendChild(el('h2', '', 'Retour de blessure'));
+  okMsg(ok);
+  if (B.role !== 'staff') { const n = btn('+ Nouveau dossier de réathlétisation', 'big', () => dossierForm({ phase: 1, statut: 'En cours', debut: RA.aujourdhui })); n.style.marginBottom = '8px'; app.appendChild(n); }
+  const ec = RA.dossiers.filter(x => x.statut === 'En cours'), fi = RA.dossiers.filter(x => x.statut !== 'En cours');
+  app.appendChild(el('h2', '', 'En cours (' + ec.length + ')'));
+  if (!ec.length) app.appendChild(el('div', 'card', 'Aucun joueur en réathlétisation.'));
+  ec.forEach(x => app.appendChild(carteDossier(x, RA.aujourdhui)));
+  if (fi.length) { app.appendChild(el('h2', '', 'Terminés')); fi.slice(0, 15).forEach(x => app.appendChild(carteDossier(x, RA.aujourdhui))); }
+  app.appendChild(el('div', 'sub', 'Phases : ' + RA.phases.map((t, i) => (i + 1) + '. ' + t).join(' · ')));
+}
+function dossierForm(x) {
+  clear();
+  app.appendChild(btn('‹ Retour', 'back', () => x.id ? dossierVue() : raVue()));
+  const c = el('div', 'card'); c.appendChild(el('div', 'q', x.id ? 'Modifier le dossier' : 'Nouveau dossier de réathlétisation'));
+  const jo = field(c, 'Joueur', choixListe(RA.joueurs.map(p => [p.id, p.nom]), x.joueur || '', 'Choisis un joueur'));
+  const bz = el('div'); c.appendChild(bz);
+  const bl = field(c, 'Blessure', inp('text', x.blessure, 'ex. Entorse cheville droite, LCA genou gauche…'));
+  const da = field(c, 'Date de la blessure', inp('date', x.date));
+  const majB = () => {
+    bz.innerHTML = '';
+    const l = RA.blessures.filter(b => b.id === jo.value);
+    if (!l.length) return;
+    const s = choixListe(l.map((b, i) => [String(i), b.texte + (b.date ? ' (' + fr(b.date) + ')' : '')]), '', 'Reprendre une blessure déclarée…');
+    s.onchange = () => { const b = l[Number(s.value)]; if (b) { bl.value = b.texte; da.value = b.date || ''; } };
+    field(bz, 'Blessures déclarées de ce joueur', s);
+  };
+  jo.onchange = majB; majB();
+  const g = el('div', 'grid2'), a = el('div'), b = el('div'); g.append(a, b); c.appendChild(g);
+  const de = field(a, 'Début de la réathlé', inp('date', x.debut)), pr = field(b, 'Retour prévu', inp('date', x.prevu));
+  const ph = field(c, 'Phase', choixListe(RA.phases.map((t, i) => [String(i + 1), (i + 1) + '. ' + t]), String(x.phase || 1)));
+  const st = field(c, 'Statut', choixListe(['En cours', 'Retour terrain', 'Clôturé'], x.statut || 'En cours'));
+  const re = field(c, 'Retour terrain le', inp('date', x.retour));
+  c.appendChild(el('div', 'lab', 'Notes'));
+  const no = el('textarea'); no.value = x.notes || ''; no.maxLength = 200; no.style.marginTop = '4px'; c.appendChild(no);
+  app.appendChild(c);
+  app.appendChild(btn('Enregistrer le dossier', 'big', () => call('enregistrerDossierRA', d => { RAD = d; call('reathle', r => { RA = r; dossierVue('Dossier enregistré.'); }, B.token); }, B.token,
+    { id: x.id || '', joueur: jo.value, blessure: bl.value, date: da.value, debut: de.value, prevu: pr.value, phase: ph.value, statut: st.value, retour: re.value, notes: no.value })));
+  if (x.id) { const s = btn('Supprimer ce dossier et son suivi', 'mini', () => { if (confirm('Supprimer ce dossier et tous ses tests ?')) call('supprimerDossierRA', r => { RA = r; raVue('Dossier supprimé.'); }, B.token, x.id); }); s.style.cssText = 'display:block;width:100%;padding:10px;margin-top:8px'; app.appendChild(s); }
+}
+function courbeTest(nom, l) {
+  const c = el('div', 'card'); c.appendChild(el('div', 'q', nom + ' : évolution'));
+  const T = TESTS_RTS[nom], max = (T && T.max) || Math.max(...l.map(e => e.max || e.score || 1));
+  const W = 320, H = 130, g = 26, d = 10, y = v => 10 + (1 - Math.max(0, v) / max) * (H - 10), n = l.length;
+  const x = i => n === 1 ? (W + g - d) / 2 : g + 8 + i * (W - g - d - 16) / (n - 1);
+  const s = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + (H + 22), class: 'gr' });
+  [0, 0.5, 1].forEach(f => { s.appendChild(svgEl('line', { x1: g, y1: y(max * f), x2: W - d, y2: y(max * f), stroke: '#eef0f5' })); const t = svgEl('text', { x: g - 4, y: y(max * f) + 3, 'text-anchor': 'end', 'font-size': 8, fill: '#9aa3b5' }); t.textContent = virg(Math.round(max * f * 10) / 10); s.appendChild(t); });
+  if (nom === 'Ankle-GO') { s.appendChild(svgEl('line', { x1: g, y1: y(8), x2: W - d, y2: y(8), stroke: '#a81916', 'stroke-dasharray': '4 3' })); const t = svgEl('text', { x: W - d, y: y(8) - 3, 'text-anchor': 'end', 'font-size': 8, fill: '#a81916' }); t.textContent = 'repère 8 pts à 2 mois'; s.appendChild(t); }
+  if (n > 1) s.appendChild(svgEl('polyline', { points: l.map((e, i) => x(i) + ',' + y(e.score)).join(' '), fill: 'none', stroke: '#182845', 'stroke-width': 3 }));
+  l.forEach((e, i) => { s.appendChild(svgEl('circle', { cx: x(i), cy: y(e.score), r: 4, fill: '#182845' })); const t = svgEl('text', { x: x(i), y: y(e.score) - 8, 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 700, fill: '#182845' }); t.textContent = virg(e.score); s.appendChild(t); const t2 = svgEl('text', { x: x(i), y: H + 14, 'text-anchor': 'middle', 'font-size': 9, fill: '#5c667d' }); t2.textContent = e.date.slice(8) + '/' + e.date.slice(5, 7); s.appendChild(t2); });
+  c.appendChild(s);
+  return c;
+}
+function dossierVue(ok) {
+  clear();
+  const D = RAD.dossier, auj = RA ? RA.aujourdhui : new Date().toISOString().slice(0, 10), coachOk = B.role !== 'staff';
+  app.appendChild(btn('‹ Retour aux dossiers', 'back', () => loadRA()));
+  okMsg(ok);
+  const c = el('div', 'card');
+  const l = el('div', 'line'); l.appendChild(el('div', 'q', D.nom)); l.appendChild(el('span', 'tag ' + (D.statut === 'En cours' ? 'warn' : 'ok'), D.statut)); c.appendChild(l);
+  c.appendChild(el('div', '', D.blessure));
+  c.appendChild(el('div', 'hint', [D.date ? 'Blessé le ' + fr(D.date) + ' (J+' + joursDepuis(D.date, auj) + ')' : '', D.debut ? 'réathlé depuis le ' + fr(D.debut) : '', D.prevu ? 'retour prévu le ' + fr(D.prevu) : '', D.retour ? 'retour terrain le ' + fr(D.retour) : ''].filter(Boolean).join(' · ')));
+  c.appendChild(etapes(D.phase, RAD.phases, coachOk ? p => { if (p !== D.phase && confirm('Passer en phase ' + p + ' : ' + RAD.phases[p - 1] + ' ?')) call('enregistrerDossierRA', d => { RAD = d; dossierVue('Phase mise à jour.'); }, B.token, Object.assign({}, D, { phase: p })); } : null));
+  c.appendChild(el('div', 'q', 'Phase ' + D.phase + ' : ' + RAD.phases[D.phase - 1])); c.lastChild.style.marginTop = '6px';
+  if (coachOk) c.appendChild(el('div', 'hint', 'Touche un numéro pour changer de phase.'));
+  if (D.notes) c.appendChild(el('div', 'note', D.notes));
+  if (coachOk) { const m = btn('Modifier le dossier', 'mini', () => dossierForm(D)); m.style.marginTop = '8px'; c.appendChild(m); }
+  app.appendChild(c);
+  if (coachOk) {
+    const a = el('div', 'card'); a.appendChild(el('div', 'q', 'Ajouter'));
+    const g = el('div', 'grid2'); a.appendChild(g);
+    Object.keys(TESTS_RTS).forEach(k => g.appendChild(btn('+ ' + k, 'mini', () => testForm(k, null))));
+    g.appendChild(btn('+ Autre test', 'mini', () => autreTestForm(null)));
+    const n = btn('+ Note de séance', 'mini', () => noteRAForm(null)); n.style.cssText = 'display:block;width:100%;padding:10px;margin-top:6px'; a.appendChild(n);
+    [...g.children].forEach(b => b.style.padding = '10px');
+    app.appendChild(a);
+  }
+  const tests = RAD.suivi.filter(e => e.type === 'test');
+  [...new Set(tests.map(e => e.test))].forEach(t => app.appendChild(courbeTest(t, tests.filter(e => e.test === t).slice().reverse())));
+  const j = el('div', 'card'); j.appendChild(el('div', 'q', 'Suivi'));
+  if (!RAD.suivi.length) j.appendChild(el('div', 'hint', 'Rien pour l\'instant.'));
+  RAD.suivi.forEach(e => {
+    const r = el('div', 'ex');
+    const h = el('div', 'line'); h.appendChild(el('b', '', fr(e.date) + ' · ' + (e.type === 'test' ? e.test + ' : ' + virg(e.score) + (e.max ? ' / ' + e.max : '') : e.type === 'phase' ? 'Changement de phase' : 'Note')));
+    if (coachOk && e.type !== 'phase') { const bt = el('div'); bt.style.cssText = 'display:flex;gap:6px'; bt.appendChild(btn('Modifier', 'mini', () => e.type === 'note' ? noteRAForm(e) : TESTS_RTS[e.test] ? testForm(e.test, e) : autreTestForm(e))); bt.appendChild(btn('✕', 'mini', () => { if (confirm('Supprimer cette entrée ?')) call('supprimerSuiviRA', d => { RAD = d; dossierVue(); }, B.token, D.id, e.id); })); h.appendChild(bt); }
+    r.appendChild(h);
+    if (e.type === 'test' && e.donnees && e.donnees.detail) e.donnees.detail.forEach(x => r.appendChild(el('span', '', x)));
+    if (e.commentaire) r.appendChild(el('span', '', e.commentaire));
+    j.appendChild(r);
+  });
+  app.appendChild(j);
+}
+function noteRAForm(e) {
+  clear();
+  app.appendChild(btn('‹ Retour', 'back', () => dossierVue()));
+  const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Note de séance de réathlé'));
+  const da = field(c, 'Date', inp('date', e ? e.date : RA.aujourdhui));
+  c.appendChild(el('div', 'lab', 'Contenu, ressenti, douleur, charge…'));
+  const t = el('textarea'); t.value = e ? e.commentaire : ''; t.maxLength = 200; t.style.marginTop = '4px'; c.appendChild(t);
+  app.appendChild(c);
+  app.appendChild(btn('Enregistrer', 'big', () => call('ajouterSuiviRA', d => { RAD = d; dossierVue('Note enregistrée.'); }, B.token, { id: e ? e.id : '', dossier: RAD.dossier.id, date: da.value, type: 'note', commentaire: t.value })));
+}
+function autreTestForm(e) {
+  clear();
+  app.appendChild(btn('‹ Retour', 'back', () => dossierVue()));
+  const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Autre test'));
+  const da = field(c, 'Date', inp('date', e ? e.date : RA.aujourdhui));
+  const no = field(c, 'Nom du test', inp('text', e ? e.test : '', 'ex. Hop test, isocinétisme quadriceps (LSI %)'));
+  const g = el('div', 'grid2'), a = el('div'), b = el('div'); g.append(a, b); c.appendChild(g);
+  const sc = field(a, 'Résultat', inp('text', e ? e.score : '', 'ex. 87')); sc.inputMode = 'decimal';
+  const mx = field(b, 'Sur (facultatif)', inp('text', e && e.max ? e.max : '', 'ex. 100')); mx.inputMode = 'decimal';
+  c.appendChild(el('div', 'lab', 'Commentaire'));
+  const t = el('textarea'); t.value = e ? e.commentaire : ''; t.maxLength = 200; t.style.marginTop = '4px'; c.appendChild(t);
+  app.appendChild(c);
+  app.appendChild(btn('Enregistrer', 'big', () => call('ajouterSuiviRA', d => { RAD = d; dossierVue('Test enregistré.'); }, B.token, { id: e ? e.id : '', dossier: RAD.dossier.id, date: da.value, type: 'test', test: no.value, score: sc.value, max: mx.value, commentaire: t.value })));
+}
+function testForm(nom, e) {
+  const T = TESTS_RTS[nom], V = JSON.parse(JSON.stringify((e && e.donnees && e.donnees.v) || {})), P = Object.assign({}, (e && e.donnees && e.donnees.pts) || {});
+  clear();
+  app.appendChild(btn('‹ Retour', 'back', () => dossierVue()));
+  const h = el('div', 'card'); h.appendChild(el('div', 'q', T.titre));
+  const da = field(h, 'Date du test', inp('date', e ? e.date : RA.aujourdhui));
+  const so = el('div', 'hint'); so.style.display = 'block'; so.textContent = 'Barème : ' + T.ref + ' · '; const a = el('a', '', 'doi:' + T.doi); a.href = 'https://doi.org/' + T.doi; a.target = '_blank'; a.rel = 'noopener'; so.appendChild(a); h.appendChild(so);
+  h.appendChild(el('div', 'note', T.lecture));
+  app.appendChild(h);
+  const tot = el('div', 'card tot'), outs = {};
+  const num = s => { const n = Number(String(s).replace(',', '.')); return String(s).trim() === '' || !isFinite(n) ? null : n; };
+  const res = () => {
+    let s = 0, ok = true; const detail = [];
+    T.items.forEach(it => {
+      const v = V[it.k] = V[it.k] || {};
+      const cc = it.calc ? it.calc(v) : it.calcS ? it.calcS(V) : null;
+      let p;
+      if (T.manuel) p = P[it.k] === undefined || P[it.k] === '' ? null : Number(P[it.k]);
+      else p = it.pts(v, cc);
+      const o = outs[it.k];
+      if (o) o.textContent = (cc !== null && cc !== undefined && it.txt ? it.txt(cc) + ' · ' : '') + (p === null ? 'à compléter' : (p > 0 ? '' : '') + p + ' pt' + (Math.abs(p) > 1 ? 's' : '') + (it.max ? ' / ' + it.max : ''));
+      if (p === null) ok = false; else s += p;
+      detail.push(it.l + ' : ' + (cc !== null && cc !== undefined && it.txt ? it.txt(cc) + ', ' : '') + (p === null ? '?' : p + ' pt'));
+    });
+    tot.innerHTML = ''; tot.appendChild(el('div', 'q', 'Score ' + nom + ' : ' + s + ' / ' + T.max + (ok ? '' : ' (incomplet)')));
+    return { s: s, ok: ok, detail: detail };
+  };
+  T.items.forEach(it => {
+    const c = el('div', 'card'), v = V[it.k] = V[it.k] || {};
+    c.appendChild(el('div', 'q', it.l));
+    const dt = el('details'), sm = el('summary', '', 'Protocole'); dt.append(sm, el('div', 'hint', it.p)); dt.lastChild.style.display = 'block'; c.appendChild(dt);
+    const g = el('div', 'grid2'); c.appendChild(g);
+    it.champs.forEach(ch => {
+      if (ch.t === 'case') { const lb = el('label', 'fait'), ck = inp('checkbox'); ck.checked = !!v[ch.k]; ck.onchange = () => { v[ch.k] = ck.checked; res(); }; lb.append(ck, el('span', '', ch.l)); lb.style.marginTop = '8px'; c.appendChild(lb); }
+      else { const z = el('div'); const i = field(z, ch.l, inp('text', v[ch.k] === null || v[ch.k] === undefined ? '' : String(v[ch.k]).replace('.', ','))); i.inputMode = 'decimal'; i.oninput = () => { v[ch.k] = num(i.value); res(); }; if (v[ch.k] === undefined) v[ch.k] = null; g.appendChild(z); }
+    });
+    if (T.manuel) {
+      const opts = it.min ? [['', '—'], ['0', '0'], ['-3', '−3']] : [['', '—'], ['0', '0'], ['1', '1'], ['2', '2'], ['3', '3']];
+      const s = el('select'); s.style.marginTop = '4px'; opts.forEach(o => s.appendChild(new Option(o[1], o[0]))); s.value = P[it.k] === undefined ? '' : String(P[it.k]); s.onchange = () => { P[it.k] = s.value; res(); };
+      field(c, 'Points (barème de l\'annexe 2)', s);
+    }
+    const o = el('div', 'pts'); outs[it.k] = o; c.appendChild(o);
+    app.appendChild(c);
+  });
+  app.appendChild(tot);
+  const cm = el('div', 'card'); cm.appendChild(el('div', 'lab', 'Commentaire'));
+  const t = el('textarea'); t.value = e ? e.commentaire : ''; t.maxLength = 200; t.style.marginTop = '4px'; cm.appendChild(t); app.appendChild(cm);
+  res();
+  app.appendChild(btn('Enregistrer le test', 'big', () => {
+    const r = res();
+    if (!r.ok && !confirm('Certaines épreuves ne sont pas complétées (comptées 0). Enregistrer quand même ?')) return;
+    call('ajouterSuiviRA', d => { RAD = d; dossierVue(nom + ' enregistré : ' + r.s + ' / ' + T.max + '.'); }, B.token, { id: e ? e.id : '', dossier: RAD.dossier.id, date: da.value, type: 'test', test: nom, score: r.s, commentaire: t.value, donnees: { v: V, pts: P, detail: r.detail } });
+  }));
+}
+function carteRA(d) {
+  const l = (d.reathle || []).filter(x => x.statut === 'En cours');
+  if (!l.length) return null;
+  const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Retour de blessure en cours'));
+  l.forEach(x => {
+    const r = el('div', 'ex'); r.style.cursor = 'pointer'; r.onclick = () => { call('reathle', a => { RA = a; loadDossier(x.id); }, B.token); };
+    r.appendChild(el('b', '', x.blessure)); r.appendChild(el('span', '', 'Phase ' + x.phase + (x.dernierTest ? ' · dernier test ' + x.dernierTest.test + ' ' + virg(x.dernierTest.score) + '/' + x.dernierTest.max : '') + ' · voir le dossier ›'));
+    c.appendChild(r);
+  });
+  return c;
+}
+
+// ---- Profil force-vitesse (charge-vitesse au VBT) ----
+let vbtExo = '';
+function carteVBT(d) {
+  const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Profil force-vitesse (VBT)'));
+  const T = (d.vbt || []).filter(t => t.pente !== undefined);
+  const exos = [...new Set(T.map(t => t.exo))];
+  if (!exos.length) c.appendChild(el('div', 'hint', 'Aucun test VBT. Il faut au moins 2 charges différentes avec leur vitesse moyenne.'));
+  else {
+    if (exos.indexOf(vbtExo) < 0) vbtExo = exos[exos.length - 1];
+    if (exos.length > 1) { const s = choixListe(exos, vbtExo); s.onchange = () => { vbtExo = s.value; fiche(d); }; c.appendChild(s); }
+    const L = T.filter(t => t.exo === vbtExo), der = L[L.length - 1], av = L.length > 1 ? L[L.length - 2] : null;
+    const W = 320, H = 170, g = 30, dr = 10;
+    const maxKg = Math.max(...L.map(t => Math.max(t.rm || 0, ...t.points.map(p => p.kg)))) * 1.1, maxV = Math.max(...L.map(t => Math.max(t.v0 || 0, ...t.points.map(p => p.v)))) * 1.05;
+    const X = kg => g + kg / maxKg * (W - g - dr), Y = v => 8 + (1 - v / maxV) * (H - 8);
+    const s = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + (H + 24), class: 'gr' });
+    [0, 0.5, 1].forEach(f => { s.appendChild(svgEl('line', { x1: g, y1: Y(maxV * f), x2: W - dr, y2: Y(maxV * f), stroke: '#eef0f5' })); const t = svgEl('text', { x: g - 4, y: Y(maxV * f) + 3, 'text-anchor': 'end', 'font-size': 8, fill: '#9aa3b5' }); t.textContent = virg(Math.round(maxV * f * 100) / 100); s.appendChild(t); const t2 = svgEl('text', { x: X(maxKg * f), y: H + 12, 'text-anchor': 'middle', 'font-size': 8, fill: '#9aa3b5' }); t2.textContent = Math.round(maxKg * f) + ' kg'; s.appendChild(t2); });
+    const ligne = (t, coul, larg) => { const xa = 0, xb = Math.min(maxKg, t.l0); s.appendChild(svgEl('line', { x1: X(xa), y1: Y(Math.min(maxV, t.v0)), x2: X(xb), y2: Y(Math.max(0, t.v0 + t.pente * xb)), stroke: coul, 'stroke-width': larg })); t.points.forEach(p => s.appendChild(svgEl('circle', { cx: X(p.kg), cy: Y(p.v), r: 4, fill: coul }))); };
+    if (av) ligne(av, '#c9cfdc', 2);
+    ligne(der, '#a81916', 3);
+    if (der.mvt) { s.appendChild(svgEl('line', { x1: g, y1: Y(der.mvt), x2: W - dr, y2: Y(der.mvt), stroke: '#182845', 'stroke-dasharray': '4 3' })); }
+    c.appendChild(s);
+    const st = el('div', 'stats');
+    [[virg(Math.round(der.v0 * 100) / 100), 'V0 (m/s)'], [Math.round(der.l0) + ' kg', 'L0 (charge à vitesse nulle)'], [der.rm ? Math.round(der.rm) + ' kg' : '—', '1RM estimé' + (der.mvt ? ' (à ' + virg(der.mvt) + ' m/s)' : '')]].forEach(([v, l]) => { const b = el('div', 'stat'); b.appendChild(el('b', '', v)); b.appendChild(el('span', '', l)); st.appendChild(b); });
+    c.appendChild(st);
+    c.appendChild(el('div', 'hint', 'Test du ' + fr(der.date) + ' · pente ' + virg(Math.round(der.pente * 10000) / 10000) + ' m/s par kg · R² ' + virg(Math.round(der.r2 * 100) / 100) + (av ? ' · en gris : test du ' + fr(av.date) + ' (V0 ' + virg(Math.round(av.v0 * 100) / 100) + ', L0 ' + Math.round(av.l0) + ' kg)' : '')));
+    c.appendChild(el('div', 'hint', 'Axe horizontal : charge (kg). Axe vertical : vitesse moyenne (m/s). Droite charge-vitesse par régression linéaire. Le 1RM estimé n\'est calculé que si tu as saisi la vitesse minimale du 1RM pour cet exercice.'));
+    L.slice().reverse().forEach(t => { const r = el('div', 'ex line'), z = el('div'); z.appendChild(el('b', '', fr(t.date) + ' · ' + t.exo)); z.appendChild(el('span', '', t.points.map(p => p.kg + ' kg à ' + virg(p.v)).join(' · '))); r.appendChild(z); if (B.role === 'coach') { const bt = el('div'); bt.style.cssText = 'display:flex;gap:6px'; bt.appendChild(btn('Modifier', 'mini', () => vbtForm(d, t))); bt.appendChild(btn('✕', 'mini', () => { if (confirm('Supprimer ce test VBT ?')) call('supprimerVBT', n => { d.vbt = n; fiche(d); }, B.token, t.test); })); r.appendChild(bt); } c.appendChild(r); });
+  }
+  if (B.role === 'coach') { const a = btn('+ Saisir un test VBT', 'mini', () => vbtForm(d, null)); a.style.cssText = 'display:block;width:100%;padding:10px;margin-top:10px'; c.appendChild(a); }
+  return c;
+}
+function vbtForm(d, t) {
+  clear();
+  app.appendChild(btn('‹ Retour', 'back', () => fiche(d)));
+  const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Test VBT · ' + d.name + ' ' + d.nom));
+  const da = field(c, 'Date', inp('date', t ? t.date : (coachData ? coachData.jour : '')));
+  listeLibre('vbt-exos', [...new Set((d.vbt || []).map(x => x.exo).concat(['Squat', 'Back squat', 'Développé couché', 'Hip thrust', 'Soulevé de terre', 'Tirage horizontal']))]);
+  const ex = field(c, 'Exercice', libre(t ? t.exo : '', 'vbt-exos', 'ex. Back squat'));
+  const mv = field(c, 'Vitesse minimale du 1RM (m/s, facultatif)', inp('text', t && t.mvt ? String(t.mvt).replace('.', ',') : '', 'ex. 0,30')); mv.inputMode = 'decimal';
+  c.appendChild(el('div', 'hint', 'Vitesse moyenne propulsive ou moyenne, la même pour toutes les charges. Au moins 2 charges, idéalement 4 à 6, de légère à lourde.'));
+  const rows = (t ? t.points.map(p => ({ kg: String(p.kg).replace('.', ','), v: String(p.v).replace('.', ',') })) : [{ kg: '', v: '' }, { kg: '', v: '' }, { kg: '', v: '' }, { kg: '', v: '' }]);
+  const z = el('div'); c.appendChild(z);
+  const dessiner = () => { z.innerHTML = ''; rows.forEach((r, i) => { const g = el('div', 'grid2'), a = el('div'), b = el('div'); g.append(a, b); const k = field(a, 'Charge ' + (i + 1) + ' (kg)', inp('text', r.kg)); k.inputMode = 'decimal'; k.oninput = () => r.kg = k.value; const v = field(b, 'Vitesse (m/s)', inp('text', r.v)); v.inputMode = 'decimal'; v.oninput = () => r.v = v.value; z.appendChild(g); }); };
+  dessiner();
+  const ad = btn('+ Charge', 'mini', () => { rows.push({ kg: '', v: '' }); dessiner(); }); ad.style.cssText = 'display:block;width:100%;padding:10px;margin-top:10px'; c.appendChild(ad);
+  app.appendChild(c);
+  app.appendChild(btn('Enregistrer le test', 'big', () => {
+    const pts = rows.filter(r => String(r.kg).trim() || String(r.v).trim()).map(r => ({ kg: String(r.kg).replace(',', '.'), v: String(r.v).replace(',', '.') }));
+    const go = () => call('enregistrerVBT', n => { d.vbt = n; vbtExo = ex.value.trim(); fiche(d); okMsg('Test VBT enregistré.'); }, B.token, { nom: d.name, date: da.value, exo: ex.value, mvt: mv.value.replace(',', '.'), points: pts });
+    if (t && (t.date !== da.value || nk(t.exo) !== nk(ex.value))) call('supprimerVBT', () => go(), B.token, t.test); else go();
+  }));
+}
+
 // ---- Menu latéral des espaces PP et staff ----
 let rubrique = 'accueil';
 function menuPro() {
@@ -1706,6 +2040,7 @@ function remplirMenu() {
       !staff && ['etirement', 'Protocole d\'étirement', '', () => loadEchauffement('', 'etirement')],
       ['imprimer', 'Imprimer (PDF)', 'Séances, échauffement, étirements', () => imprimerDepuis(jour(), accueil)]]],
     ['Suivi', [
+      ['reathle', 'Retour de blessure', 'Réathlé, Ankle-GO, K-STARTS, S-STARTS', () => loadRA()],
       ['evolution', 'Évolution du groupe', 'Charge et wellness, 4 semaines', loadEvolution],
       ['questionnaires', 'Questionnaires', '', () => loadQuestionnaires()],
       ['note', 'Ajouter une note', '', () => noteForm()],
