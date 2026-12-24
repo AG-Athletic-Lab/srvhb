@@ -266,7 +266,8 @@ function coach() {
     const an = btn('Ajouter une note', 'mini', () => noteForm()); an.style.cssText = 'display:block;width:100%;padding:10px;margin-bottom:8px';
     const pl = btn('Planning des séances', 'big', () => loadPlanning(d.jour)); pl.style.marginBottom = '8px';
     const cs = btn('Concepteur de séances', 'big', () => loadConcepteur(d.jour)); cs.style.marginBottom = '8px';
-    app.append(pl, cs, sd, an, btn('Régler les rappels', 'mini', loadRappels), eq, date);
+    const gd = btn('Gérer les données', 'big', gestion); gd.appendChild(el('small', '', 'Effectif, blessures, 1RM, exercices, seuils, corrections')); gd.style.marginBottom = '8px';
+    app.append(pl, cs, gd, sd, an, btn('Régler les rappels', 'mini', loadRappels), eq, date);
     app.lastChild.previousSibling.previousSibling.style.cssText = 'display:block;width:100%;padding:10px;margin-bottom:4px';
   }
   const att = J.reduce((n, p) => n + p.attendus.length, 0), fait = J.reduce((n, p) => n + p.attendus.filter(a => a.etat === 'fait').length, 0);
@@ -392,6 +393,12 @@ function fiche(d) {
     l.appendChild(el('span', '', x.gravite + ' · le ' + x.date + (x.reprise ? ', reprise le ' + x.reprise : ', pas de reprise enregistrée')));
     b.appendChild(l);
   });
+  if (B.role === 'coach') {
+    const gb = btn('Déclarer ou modifier une blessure', 'mini', () => { chargement(); call('blessures', r => { BL = r; const p = r.joueurs.find(x => x.name === d.name + ' ' + d.nom); blessuresVue(p ? p.id : ''); }, B.token); });
+    const cs = btn('Corriger ses saisies (RPE, wellness, tests)', 'mini', () => loadSaisies(d.name));
+    [gb, cs].forEach(x => { x.style.cssText = 'display:block;width:100%;padding:10px;margin-bottom:8px'; b.appendChild(x); });
+    gb.style.marginTop = '10px';
+  }
   app.appendChild(b);
 }
 
@@ -819,6 +826,339 @@ function rappels(d, note) {
   app.appendChild(btn('Enregistrer', 'big', () => call('sauverRappels', x => rappels(x, 'Réglages enregistrés'), B.token,
     { actif: actif, jours: [...jours], heure: heure.value, rpe: rpeOn, delai: delai.value })));
   app.appendChild(btn('Envoyer une notification test', 'big', () => call('testRappel', () => rappels(d, 'Test envoyé'), B.token)));
+}
+
+// ---- Gestion des données depuis l'appli (PP) : effectif, blessures, 1RM, bibliothèque, seuils, corrections ----
+const fr = j => j ? j.split('-').reverse().join('/') : '';
+const virg = v => String(v).replace('.', ',');
+function choixListe(options, val, vide) {
+  const s = el('select'); s.style.marginTop = '4px';
+  if (vide !== undefined) s.appendChild(new Option(vide, ''));
+  options.forEach(o => { const x = Array.isArray(o) ? o : [o, o]; s.appendChild(new Option(x[1], x[0])); });
+  if (val !== undefined && val !== null && val !== '' && ![...s.options].some(o => o.value === val)) s.appendChild(new Option(val, val));
+  if (val !== undefined && val !== null) s.value = val;
+  return s;
+}
+function listeLibre(id, valeurs) { const dl = el('datalist'); dl.id = id; (valeurs || []).forEach(t => dl.appendChild(new Option(t, t))); app.appendChild(dl); }
+function libre(val, liste, ph) { const i = inp('text', val, ph); if (liste) i.setAttribute('list', liste); i.style.marginTop = '4px'; return i; }
+function chargement() { clear(); app.appendChild(el('p', 'sub', 'Chargement…')); }
+function okMsg(t) { if (t) msg.appendChild(el('div', 'card ok', t)); }
+
+let recharger = false;
+function retourCoach() { if (recharger) { recharger = false; loadCoach(coachData.jour); } else coach(); }
+function gestion() {
+  clear();
+  app.appendChild(btn('‹ Retour', 'back', retourCoach));
+  app.appendChild(el('h2', '', 'Gérer les données'));
+  app.appendChild(el('p', 'sub', 'Tout s\'enregistre dans le fichier Google Sheets de test : plus besoin d\'ouvrir le Sheet.'));
+  app.appendChild(el('div', '', '')).style.height = '10px';
+  [['Effectif', 'Ajouter, modifier ou retirer un joueur', () => loadEffectif()],
+   ['Blessures', 'Déclarer, mettre à jour une reprise, supprimer', () => loadBlessures()],
+   ['1RM des joueurs', 'Saisir un test de charge, utilisé pour les kg des séances', () => loadRM()],
+   ['Bibliothèque d\'exercices', 'Nom, image, vidéo et consignes', () => loadBiblio()],
+   ['Corriger une saisie', 'RPE, wellness ou résultat de test d\'un joueur', () => corrigerChoix()],
+   ['Seuils d\'alerte', 'Ratio aigu / chronique et wellness', () => loadSeuils()]].forEach(x => {
+    const b = btn(x[0], 'big', x[2]); b.appendChild(el('small', '', x[1])); app.appendChild(b);
+  });
+}
+
+// ----- Effectif -----
+function loadEffectif(ok) { chargement(); call('effectif', d => effectifVue(d, ok), B.token); }
+function effectifVue(d, ok) {
+  clear(); okMsg(ok);
+  app.appendChild(btn('‹ Retour', 'back', gestion));
+  app.appendChild(btn('Ajouter un joueur', 'big', () => joueurForm(d)));
+  const actifs = d.joueurs.filter(j => !j.ancien), anciens = d.joueurs.filter(j => j.ancien);
+  d.equipes.forEach(t => {
+    const l = actifs.filter(j => j.team === t);
+    if (!l.length) return;
+    const c = el('div', 'card'); c.appendChild(el('div', 'q', t + ' · ' + l.length));
+    l.sort((a, b) => a.nom.localeCompare(b.nom, 'fr')).forEach(j => {
+      const r = el('div', 'ex line'), x = el('div');
+      x.appendChild(el('b', '', j.prenom + ' ' + j.nom)); x.appendChild(el('span', '', (j.pos || 'poste ?') + (j.naissance ? ' · né le ' + fr(j.naissance) : '')));
+      r.append(x, btn('Modifier', 'mini', () => joueurForm(d, j))); c.appendChild(r);
+    });
+    app.appendChild(c);
+  });
+  if (anciens.length) {
+    const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Anciens joueurs · ' + anciens.length));
+    c.appendChild(el('div', 'hint', 'Historique conservé. Ils n\'apparaissent plus dans l\'appli et leur lien ne marche plus.'));
+    anciens.forEach(j => { const r = el('div', 'ex line'); r.append(el('b', '', j.prenom + ' ' + j.nom), btn('Réintégrer', 'mini', () => joueurForm(d, j))); c.appendChild(r); });
+    app.appendChild(c);
+  }
+}
+function joueurForm(d, j) {
+  clear();
+  const nouveau = !j; j = j || { nom: '', prenom: '', naissance: '', team: d.equipes[0] || '', pos: '' };
+  app.appendChild(btn('‹ Retour', 'back', () => effectifVue(d)));
+  const c = el('div', 'card'); c.appendChild(el('div', 'q', nouveau ? 'Nouveau joueur' : j.prenom + ' ' + j.nom));
+  const g = el('div', 'grid2'), a = el('div'), b = el('div'); g.append(a, b);
+  const nom = field(a, 'Nom', inp('text', j.nom)), pre = field(b, 'Prénom', inp('text', j.prenom));
+  c.appendChild(g);
+  if (!nouveau) c.appendChild(el('div', 'hint', 'Changer le nom ou le prénom change son identifiant : son lien et son historique restent sous l\'ancien nom.'));
+  const nai = field(c, 'Date de naissance', inp('date', j.naissance));
+  const g2 = el('div', 'grid2'), e1 = el('div'), e2 = el('div'); g2.append(e1, e2);
+  const eq = field(e1, 'Équipe', choixListe(d.equipes, j.ancien ? d.equipes[0] : j.team));
+  const po = field(e2, 'Poste', choixListe(d.postes, j.pos, '—'));
+  c.appendChild(g2);
+  c.appendChild(btn(nouveau ? 'Ajouter le joueur' : j.ancien ? 'Réintégrer dans l\'effectif' : 'Enregistrer', 'big', ev => {
+    if (!nouveau && (nom.value.trim().toUpperCase() !== j.nom.toUpperCase() || pre.value.trim() !== j.prenom) && !confirm('Changer le nom ou le prénom change son identifiant. Continuer ?')) return;
+    ev.target.disabled = true;
+    call('enregistrerJoueur', r => { recharger = true; effectifVue(r, (nouveau ? 'Joueur ajouté : ' : 'Enregistré : ') + pre.value.trim() + ' ' + nom.value.trim().toUpperCase() + (nouveau ? '. Son lien est dans la liste des joueurs.' : '')); },
+      B.token, { ligne: nouveau ? null : j.ligne, id: j.id, nom: nom.value, prenom: pre.value, naissance: nai.value, team: eq.value, pos: po.value });
+  }));
+  if (!nouveau && !j.ancien) {
+    const rt = btn('Retirer de l\'effectif', 'mini', () => {
+      if (!confirm('Retirer ' + j.prenom + ' de l\'effectif ? Son historique est conservé, il n\'apparaîtra plus dans l\'appli et son lien ne marchera plus.')) return;
+      call('retirerJoueur', r => { recharger = true; effectifVue(r, j.prenom + ' ' + j.nom + ' est passé dans les anciens joueurs.'); }, B.token, j.ligne, j.id, '');
+    });
+    rt.style.cssText = 'display:block;width:100%;padding:10px;background:#f8d7d6'; c.appendChild(rt);
+  }
+  app.appendChild(c);
+}
+
+// ----- Blessures -----
+let BL = null;
+function loadBlessures(id, ok) { chargement(); call('blessures', d => { BL = d; blessuresVue(id, ok); }, B.token); }
+function blessuresVue(id, ok) {
+  clear(); okMsg(ok);
+  app.appendChild(btn('‹ Retour', 'back', gestion));
+  const f = choixListe(BL.joueurs.map(p => [p.id, p.name]), id || '', 'Tous les joueurs'); f.style.marginBottom = '8px';
+  f.onchange = () => blessuresVue(f.value);
+  app.appendChild(f);
+  app.appendChild(btn('Déclarer une blessure', 'big', () => blessureForm({ id: f.value })));
+  const l = BL.liste.filter(x => !id || x.id === id);
+  const enCours = l.filter(x => !x.reelle && !x.reelleTxt), finies = l.filter(x => x.reelle || x.reelleTxt);
+  [['En cours (pas de reprise réelle)', enCours], ['Terminées', finies]].forEach(([t, liste]) => {
+    const c = el('div', 'card'); c.appendChild(el('div', 'q', t + ' · ' + liste.length));
+    if (!liste.length) c.appendChild(el('div', 'hint', 'Aucune.'));
+    liste.forEach(x => {
+      const r = el('div', 'ex line'), z = el('div');
+      z.appendChild(el('b', '', x.joueur + ' · ' + x.type + ' ' + x.loc.toLowerCase() + (x.lat && x.lat !== '-' ? ' ' + x.lat.toLowerCase() : '')));
+      z.appendChild(el('span', '', [x.gravite, 'le ' + (fr(x.date) || x.dateTxt), x.reelle || x.reelleTxt ? 'reprise le ' + (fr(x.reelle) || x.reelleTxt) : x.prevue || x.prevueTxt ? 'reprise prévue le ' + (fr(x.prevue) || x.prevueTxt) : ''].filter(Boolean).join(' · ')));
+      if ([x.dateTxt, x.prevueTxt, x.reelleTxt].some(Boolean)) z.appendChild(el('div', 'pain', 'Date mal écrite dans le Sheet : corrige-la ici.'));
+      r.append(z, btn('Modifier', 'mini', () => blessureForm(x))); c.appendChild(r);
+    });
+    app.appendChild(c);
+  });
+}
+function blessureForm(x) {
+  clear();
+  const nouveau = !x.ligne;
+  app.appendChild(btn('‹ Retour', 'back', () => blessuresVue(x.id)));
+  const C = BL.choix;
+  listeLibre('bl-loc', C.loc); listeLibre('bl-type', C.type); listeLibre('bl-ctx', C.contexte);
+  const c = el('div', 'card'); c.appendChild(el('div', 'q', nouveau ? 'Déclarer une blessure' : 'Modifier la blessure'));
+  const jo = field(c, 'Joueur', choixListe(BL.joueurs.map(p => [p.id, p.name]), x.id || '', 'Choisis un joueur'));
+  const g = el('div', 'grid2'), a = el('div'), b = el('div'); g.append(a, b);
+  const loc = field(a, 'Localisation', libre(x.loc, 'bl-loc', 'Cheville, genou…')), lat = field(b, 'Côté', choixListe(C.lat, x.lat || '-'));
+  c.appendChild(g);
+  const g2 = el('div', 'grid2'), a2 = el('div'), b2 = el('div'); g2.append(a2, b2);
+  const ty = field(a2, 'Type', libre(x.type, 'bl-type', 'Entorse, lésion…')), gr = field(b2, 'Gravité', choixListe(C.gravite, x.gravite || '', '—'));
+  c.appendChild(g2);
+  const da = field(c, 'Date de la blessure', inp('date', x.date || (coachData ? coachData.jour : '')));
+  const g3 = el('div', 'grid2'), a3 = el('div'), b3 = el('div'); g3.append(a3, b3);
+  const pv = field(a3, 'Reprise prévue', inp('date', x.prevue)), re = field(b3, 'Reprise réelle', inp('date', x.reelle));
+  c.appendChild(g3);
+  c.appendChild(el('div', 'hint', 'Les durées (prévue et réelle) se calculent toutes seules dans le Sheet.'));
+  const ctx = field(c, 'Contexte', libre(x.contexte, 'bl-ctx', 'Retombé sur un pied, coup…'));
+  const se = field(c, 'Séance', choixListe(C.seance, x.seance || '', '—'));
+  se.style.marginBottom = '12px';
+  c.appendChild(btn(nouveau ? 'Enregistrer la blessure' : 'Enregistrer', 'big', ev => {
+    ev.target.disabled = true;
+    call('enregistrerBlessure', d => { BL = d; blessuresVue(jo.value, 'Blessure enregistrée.'); }, B.token,
+      { ligne: x.ligne || null, ancienId: x.id, id: jo.value, loc: loc.value, lat: lat.value, type: ty.value, gravite: gr.value, date: da.value, prevue: pv.value, reelle: re.value, contexte: ctx.value, seance: se.value });
+  }));
+  if (!nouveau) {
+    const s = btn('Supprimer cette blessure', 'mini', () => { if (confirm('Supprimer définitivement cette blessure du Sheet ?')) call('supprimerBlessure', d => { BL = d; blessuresVue(x.id, 'Blessure supprimée.'); }, B.token, x.ligne, x.id); });
+    s.style.cssText = 'display:block;width:100%;padding:10px;background:#f8d7d6'; c.appendChild(s);
+  }
+  app.appendChild(c);
+}
+
+// ----- 1RM -----
+let RMD = null;
+function loadRM(id, ok) { chargement(); call('rm', d => { RMD = d; rmVue(id, ok); }, B.token); }
+function rmVue(id, ok) {
+  clear(); okMsg(ok);
+  app.appendChild(btn('‹ Retour', 'back', gestion));
+  if (RMD.testsKo) msg.appendChild(el('div', 'card warn', 'Fichier Charges RM illisible : seuls les 1RM saisis dans l\'appli sont pris en compte.'));
+  listeLibre('rm-tests', RMD.tests);
+  const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Saisir un test de charge'));
+  c.appendChild(el('div', 'hint', 'Charge et nombre de répétitions réussies : le 1RM est estimé comme dans Charges RM (formule de Brzycki). Il remplace le précédent pour le calcul des kg des séances.'));
+  const jo = field(c, 'Joueur', choixListe(RMD.joueurs.map(p => [p.id, p.name + ' ' + p.nom]), id || '', 'Choisis un joueur'));
+  const g = el('div', 'grid2'), a = el('div'), b = el('div'); g.append(a, b);
+  const da = field(a, 'Date', inp('date', coachData ? coachData.jour : '')); da.max = da.value;
+  const te = field(b, 'Test', libre('', 'rm-tests', 'Squat…'));
+  c.appendChild(g);
+  const g2 = el('div', 'grid2'), a2 = el('div'), b2 = el('div'); g2.append(a2, b2);
+  const kg = field(a2, 'Charge (kg)', inp('text', '', 'ex. 90')); kg.inputMode = 'decimal';
+  const rp = field(b2, 'Répétitions', choixListe([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(String), '6'));
+  c.appendChild(g2);
+  const est = el('div', 'q'); est.style.margin = '10px 0';
+  const maj = () => { const k = Number(kg.value.replace(',', '.')), r = Number(rp.value); est.textContent = k > 0 ? '1RM estimé : ' + virg(r === 1 ? k : Math.round(k * 36 / (37 - r) * 10) / 10) + ' kg' : ''; };
+  kg.oninput = maj; rp.onchange = maj;
+  c.appendChild(est);
+  c.appendChild(btn('Enregistrer', 'big', ev => {
+    ev.target.disabled = true;
+    call('saisirRM', d => { RMD = d; rmVue(jo.value, 'Enregistré : ' + d.dernier.name + ', ' + d.dernier.test + ' 1RM ' + virg(d.dernier.rm) + ' kg.'); }, B.token, { id: jo.value, date: da.value, test: te.value, kg: kg.value, reps: rp.value });
+  }));
+  app.appendChild(c);
+  jo.onchange = () => rmVue(jo.value);
+  const liste = RMD.joueurs.filter(p => !id || p.id === id);
+  liste.forEach(p => {
+    const k = el('div', 'card'); k.appendChild(el('div', 'q', p.name + ' ' + p.nom));
+    if (!p.tests.length) k.appendChild(el('div', 'hint', 'Aucun 1RM.'));
+    p.tests.sort((u, v) => u.test.localeCompare(v.test, 'fr')).forEach(t => k.appendChild(el('span', 'tag', t.test + ' ' + virg(Math.round(t.kg * 10) / 10) + ' kg · ' + fr(t.date) + (t.src === 'appli' ? ' · appli' : ''))));
+    if (id && p.saisies.length) {
+      k.appendChild(el('div', 'lab', 'Saisies faites dans l\'appli'));
+      p.saisies.forEach(s => {
+        const r = el('div', 'ex line'), z = el('div');
+        z.appendChild(el('b', '', s.test + ' : ' + virg(s.rm) + ' kg')); z.appendChild(el('span', '', fr(s.d) + ' · ' + virg(s.kg) + ' kg x ' + s.reps));
+        r.append(z, btn('Supprimer', 'mini', () => { if (confirm('Supprimer cette saisie ?')) call('supprimerRM', d => { RMD = d; rmVue(id, 'Saisie supprimée.'); }, B.token, s.ligne, p.id); }));
+        k.appendChild(r);
+      });
+    }
+    app.appendChild(k);
+  });
+  if (!id) app.appendChild(el('p', 'sub', 'Choisis un joueur pour voir ou supprimer ses saisies.'));
+}
+
+// ----- Bibliothèque d'exercices -----
+let BIB = null;
+function loadBiblio(ok) { chargement(); call('bibliothequeGestion', d => { BIB = d; biblioVue(ok); }, B.token); }
+function biblioVue(ok, q) {
+  clear(); okMsg(ok);
+  app.appendChild(btn('‹ Retour', 'back', gestion));
+  app.appendChild(btn('Ajouter un exercice', 'big', () => exerciceForm({})));
+  const s = inp('search', q || '', 'Rechercher un exercice'); s.style.marginBottom = '8px';
+  const zone = el('div');
+  const rendu = () => {
+    zone.innerHTML = '';
+    const t = nk(s.value);
+    const c = el('div', 'card'), l = BIB.exos.filter(x => !t || nk(x.nom).indexOf(t) >= 0 || nk(x.cat).indexOf(t) >= 0);
+    c.appendChild(el('div', 'q', l.length + ' exercice' + (l.length > 1 ? 's' : '')));
+    l.forEach(x => {
+      const r = el('div', 'ex line'), z = el('div');
+      z.appendChild(el('b', '', x.nom)); z.appendChild(el('span', '', [x.cat, x.img ? 'image' : 'sans image', x.video ? 'vidéo' : 'sans vidéo'].filter(Boolean).join(' · ')));
+      r.append(z, btn('Modifier', 'mini', () => exerciceForm(x))); c.appendChild(r);
+    });
+    zone.appendChild(c);
+  };
+  s.oninput = rendu; rendu();
+  app.append(s, zone);
+}
+function exerciceForm(x) {
+  clear();
+  const nouveau = !x.ligne;
+  app.appendChild(btn('‹ Retour', 'back', () => biblioVue()));
+  listeLibre('bib-cat', BIB.categories);
+  const c = el('div', 'card'); c.appendChild(el('div', 'q', nouveau ? 'Nouvel exercice' : x.nom));
+  const nom = field(c, 'Nom', inp('text', x.nom));
+  if (!nouveau) c.appendChild(el('div', 'hint', 'Si tu renommes, change aussi le nom dans les séances déjà écrites (le lien se fait par le nom).'));
+  const cat = field(c, 'Catégorie', libre(x.cat, 'bib-cat'));
+  const img = field(c, 'Lien de l\'image (https://…)', inp('url', x.img));
+  const apercu = el('div'); c.appendChild(apercu);
+  const voir = () => { apercu.innerHTML = ''; if (/^https:\/\//.test(img.value.trim())) { const i = el('img'); i.src = img.value.trim(); i.referrerPolicy = 'no-referrer'; i.style.cssText = 'width:84px;height:84px;object-fit:contain;border:1px solid #e3e7ef;border-radius:10px;margin-top:8px'; i.onerror = () => { apercu.innerHTML = ''; apercu.appendChild(el('div', 'pain', 'Image introuvable à ce lien')); }; apercu.appendChild(i); } };
+  img.onchange = voir; voir();
+  const vid = field(c, 'Lien de la vidéo (vide = recherche YouTube)', inp('url', x.video));
+  c.appendChild(el('div', 'lab', 'Consignes'));
+  const co = el('textarea'); co.value = x.consigne || ''; co.maxLength = 500; co.style.marginTop = '4px'; c.appendChild(co);
+  c.appendChild(btn('Enregistrer', 'big', ev => {
+    ev.target.disabled = true;
+    call('enregistrerExercice', d => { BIB = d; biblioVue('Exercice enregistré : ' + nom.value.trim() + '.'); }, B.token, { ligne: x.ligne || null, ancien: x.nom, nom: nom.value, cat: cat.value, img: img.value, video: vid.value, consigne: co.value });
+  }));
+  if (!nouveau) {
+    const s = btn('Supprimer l\'exercice', 'mini', () => { if (confirm('Supprimer « ' + x.nom + ' » de la bibliothèque ?')) call('supprimerExercice', d => { BIB = d; biblioVue('Exercice supprimé.'); }, B.token, x.ligne, x.nom); });
+    s.style.cssText = 'display:block;width:100%;padding:10px;background:#f8d7d6'; c.appendChild(s);
+  }
+  app.appendChild(c);
+}
+
+// ----- Seuils d'alerte -----
+const SEUILS_TXT = { ratioOrange: ['Ratio aigu / chronique : orange', 'à partir de'], ratioRouge: ['Ratio aigu / chronique : rouge', 'à partir de'], wellOrange: ['Wellness moyen 7 jours : orange', 'si inférieur ou égal à (sur 5)'], wellRouge: ['Wellness moyen 7 jours : rouge', 'si inférieur ou égal à (sur 5)'], chroniqueMin: ['Charge chronique minimale (UA)', 'en dessous, le ratio est ignoré'] };
+function loadSeuils(ok) { chargement(); call('lireSeuils', d => seuilsVue(d, ok), B.token); }
+function seuilsVue(d, ok) {
+  clear(); okMsg(ok);
+  app.appendChild(btn('‹ Retour', 'back', gestion));
+  const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Seuils d\'alerte'));
+  const ch = {};
+  d.forEach(s => { const t = SEUILS_TXT[s.cle]; ch[s.cle] = field(c, t[0] + ' (' + t[1] + ')', inp('text', virg(s.valeur))); ch[s.cle].inputMode = 'decimal'; });
+  c.appendChild(el('div', 'hint', 'Rouge aussi si le ratio et le wellness sont tous deux en orange. Repère indicatif, pas un diagnostic.'));
+  const b = btn('Enregistrer', 'big', ev => { ev.target.disabled = true; const v = {}; Object.keys(ch).forEach(k => v[k] = ch[k].value); call('sauverSeuils', r => { recharger = true; seuilsVue(r, 'Seuils enregistrés.'); }, B.token, v); });
+  b.style.marginTop = '12px'; c.appendChild(b);
+  app.appendChild(c);
+}
+
+// ----- Corrections des saisies -----
+function corrigerChoix() {
+  clear();
+  app.appendChild(btn('‹ Retour', 'back', gestion));
+  const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Corriger une saisie'));
+  c.appendChild(el('div', 'hint', 'RPE et wellness des 28 derniers jours, résultats de tests.'));
+  const jo = choixJoueur(); jo.style.marginTop = '8px'; c.appendChild(jo);
+  c.appendChild(btn('Voir ses saisies', 'big', () => loadSaisies(jo.value)));
+  app.appendChild(c);
+}
+function loadSaisies(nom, ok) { chargement(); call('saisiesJoueur', d => saisiesVue(d, ok), B.token, nom); }
+function saisiesVue(d, ok) {
+  clear(); okMsg(ok);
+  app.appendChild(btn('‹ Retour', 'back', corrigerChoix));
+  app.appendChild(el('h2', '', d.name + ' ' + d.nom));
+  const sup = (onglet, x) => { if (confirm('Supprimer définitivement cette saisie du Sheet ?')) call('supprimerSaisie', r => saisiesVue(r, 'Saisie supprimée.'), B.token, onglet, x.ligne, d.name, x.ts); };
+  const bloc = (titre, liste, ligne, edit, onglet) => {
+    const c = el('div', 'card'); c.appendChild(el('div', 'q', titre));
+    if (!liste.length) c.appendChild(el('div', 'hint', 'Aucune saisie.'));
+    liste.forEach(x => { const r = el('div', 'ex line'), z = el('div'); ligne(z, x); const bt = el('div'); bt.style.cssText = 'display:flex;gap:6px'; bt.append(btn('Modifier', 'mini', () => edit(x)), btn('✕', 'mini', () => sup(onglet, x))); r.append(z, bt); c.appendChild(r); });
+    app.appendChild(c);
+  };
+  bloc('RPE · 28 jours', d.rpe, (z, x) => {
+    z.appendChild(el('b', '', ['muscu', 'hand', 'match'].filter(k => x[k] !== '').map(k => S[k] + ' ' + x[k]).join(' · ')));
+    z.appendChild(el('span', '', jourTxt(x.jour) + ' ' + x.heure + (x.douleur ? ' · douleur ' + (x.ou || '') + (x.intensite !== '' ? ' (' + x.intensite + ')' : '') : '')));
+  }, x => rpeEdit(d, x), 'RPE');
+  bloc('Wellness · 28 jours', d.wellness, (z, x) => {
+    z.appendChild(el('b', '', x.notes.join(' · ') + ' (moy. ' + virg((x.notes.reduce((a, b) => a + Number(b), 0) / 7).toFixed(1)) + ')'));
+    z.appendChild(el('span', '', jourTxt(x.jour) + ' ' + x.heure + (x.douleur ? ' · douleur ' + (x.ou || '') : '')));
+  }, x => wellEdit(d, x), 'Wellness');
+  bloc('Tests et mesures', d.data, (z, x) => { z.appendChild(el('b', '', x.test + ' : ' + virg(x.valeur))); z.appendChild(el('span', '', fr(x.jour))); }, x => dataEdit(d, x), 'Data');
+}
+function rpeEdit(d, x) {
+  clear();
+  app.appendChild(btn('‹ Retour', 'back', () => saisiesVue(d)));
+  const c = el('div', 'card'); c.appendChild(el('div', 'q', 'RPE de ' + d.name + ' · ' + jourTxt(x.jour) + ' ' + x.heure));
+  const n = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(String), ch = {};
+  const g = el('div'); g.style.cssText = 'display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px'; c.appendChild(g);
+  ['muscu', 'hand', 'match'].forEach(k => { const w = el('div'); g.appendChild(w); ch[k] = field(w, S[k], choixListe(n, String(x[k]), '—')); });
+  const dl = el('label', 'fait'), dc = el('input'); dc.type = 'checkbox'; dc.checked = x.douleur; dl.style.marginTop = '12px'; dl.append(dc, el('b', '', 'Douleur signalée'));
+  c.appendChild(dl);
+  const g2 = el('div', 'grid2'), a = el('div'), b = el('div'); g2.append(a, b);
+  const ou = field(a, 'Où', inp('text', x.ou)), it = field(b, 'Intensité', choixListe(n, String(x.intensite), '—'));
+  c.appendChild(g2);
+  const s = btn('Enregistrer', 'big', ev => { ev.target.disabled = true; call('corrigerSaisie', r => saisiesVue(r, 'RPE corrigé.'), B.token, 'RPE', x.ligne, d.name, x.ts, { muscu: ch.muscu.value, hand: ch.hand.value, match: ch.match.value, douleur: dc.checked, ou: ou.value, intensite: it.value }); });
+  s.style.marginTop = '12px'; c.appendChild(s);
+  app.appendChild(c);
+}
+function wellEdit(d, x) {
+  clear();
+  app.appendChild(btn('‹ Retour', 'back', () => saisiesVue(d)));
+  const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Wellness de ' + d.name + ' · ' + jourTxt(x.jour) + ' ' + x.heure));
+  const ch = W.map((w, i) => field(c, w[0] + ' (1 ' + w[1].toLowerCase() + ', 5 ' + w[2].toLowerCase() + ')', choixListe(['1', '2', '3', '4', '5'], String(x.notes[i]))));
+  const dl = el('label', 'fait'), dc = el('input'); dc.type = 'checkbox'; dc.checked = x.douleur; dl.style.marginTop = '12px'; dl.append(dc, el('b', '', 'Douleur au réveil'));
+  c.appendChild(dl);
+  const ou = field(c, 'Où', inp('text', x.ou));
+  const s = btn('Enregistrer', 'big', ev => { ev.target.disabled = true; call('corrigerSaisie', r => saisiesVue(r, 'Wellness corrigé.'), B.token, 'Wellness', x.ligne, d.name, x.ts, { notes: ch.map(s => s.value), douleur: dc.checked, ou: ou.value }); });
+  s.style.marginTop = '12px'; c.appendChild(s);
+  app.appendChild(c);
+}
+function dataEdit(d, x) {
+  clear();
+  app.appendChild(btn('‹ Retour', 'back', () => saisiesVue(d)));
+  const c = el('div', 'card'); c.appendChild(el('div', 'q', x.test + ' · ' + d.name));
+  const da = field(c, 'Date', inp('date', x.jour)); da.max = coachData ? coachData.jour : '';
+  const va = field(c, 'Résultat', inp('text', virg(x.valeur))); va.inputMode = 'decimal';
+  const s = btn('Enregistrer', 'big', ev => { ev.target.disabled = true; call('corrigerSaisie', r => saisiesVue(r, 'Résultat corrigé.'), B.token, 'Data', x.ligne, d.name, x.ts, { jour: da.value, valeur: va.value }); });
+  s.style.marginTop = '12px'; c.appendChild(s);
+  app.appendChild(c);
 }
 
 function copy(text, b) {
