@@ -46,6 +46,7 @@ textarea{width:100%;box-sizing:border-box;font:inherit;border:1px solid #c5cbd9;
 svg.gr{width:100%;height:auto;display:block}
 .copy{text-align:center;font-size:11px;color:rgba(255,255,255,.75);margin:28px 0 8px;line-height:1.4}
 .feuille .fh{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:17px}.feuille .fh span{font-size:13px;color:#5c667d}.feuille .fc{font-size:12px;margin:6px 0 8px;color:#333}table.imp{width:100%;border-collapse:collapse;font-size:12px;margin:4px 0 8px}table.imp th{text-align:left;background:#eef0f5;padding:4px;border:1px solid #c5cbd9}table.imp td{padding:4px;border:1px solid #c5cbd9;vertical-align:top}table.imp tr.bl td{background:#182845;color:#fff;font-weight:700}table.imp tr.rc td{font-style:italic;background:#f6f7fa}table.imp td.kgc{color:#a81916;font-weight:700}table.imp th:last-child{width:16%}.frise{display:grid;gap:2px;font-size:11px;align-items:center}.frise .fs{text-align:center;color:#5c667d}.frise .fp{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.frise .fcell{height:26px;border-radius:4px;background:#f0f2f6;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:10px;cursor:pointer}.frise .now{outline:2px solid #182845;outline-offset:-1px}
+#nav{position:fixed;top:0;left:0;bottom:0;width:260px;max-width:82vw;background:#0f1b31;color:#fff;z-index:40;overflow-y:auto;padding:calc(14px + env(safe-area-inset-top,0px)) 10px 20px;transform:translateX(-105%);transition:transform .2s;box-shadow:4px 0 18px rgba(0,0,0,.35)}#nav .nt{display:flex;justify-content:space-between;align-items:center;font-weight:700;color:#f3d211;font-size:18px;margin:0 4px 10px}#nav .ng{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#9aa8c4;margin:14px 8px 4px}#nav button.ni{display:block;width:100%;text-align:left;background:transparent;color:#fff;font-weight:600;padding:10px 10px;border-radius:8px;font-size:15px}#nav button.ni:hover{background:rgba(255,255,255,.08)}#nav button.ni.on{background:#f3d211;color:#182845}#nav button.ni small{display:block;font-weight:400;font-size:11px;opacity:.75;margin-top:2px}#nav .x{background:transparent;color:#fff;font-size:22px;padding:2px 8px}#voile{position:fixed;inset:0;background:rgba(5,10,20,.55);z-index:39;display:none}body.navopen #nav{transform:none}body.navopen #voile{display:block}.menub{position:absolute;top:0;right:0;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;color:#fff;font-size:11px;padding:4px;cursor:pointer}.menub span{font-size:26px;line-height:30px;color:#f3d211}@media(min-width:1000px){body.pro{max-width:none;margin:0;padding-left:290px}body.pro>header,body.pro>#msg,body.pro>main,body.pro>footer{max-width:640px}body.pro #nav{transform:none;box-shadow:none}body.pro #voile,body.pro .menub,body.pro .menub2,body.pro #nav .x{display:none!important}}@media print{#nav,#voile,.menub{display:none!important}body.pro{padding-left:0!important}}
 @media print{body.impr header,body.impr #msg,body.impr footer{display:none!important}body.impr{max-width:none!important;margin:0!important}table.imp{font-size:11pt}.feuilles.parpage .feuille{break-after:page}.feuilles.parpage .feuille:last-child{break-after:auto}.feuille{border:0!important;padding:0!important;box-shadow:none!important}table.imp th{background:#eef0f5!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}table.imp tr.bl td{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{background:#fff!important;color:#000;padding:0;min-height:0}header{margin-bottom:8px}h1{color:#182845}.sub,.club{color:#333}.back,.big,.noprint,.tabs,button{display:none!important}.card{border:1px solid #999;border-radius:6px;break-inside:avoid;margin-bottom:8px}}
 </style><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#182845"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
@@ -262,20 +263,9 @@ function coach() {
     douleur: ['Douleurs ' + J.filter(p => p.douleurs.length).length, p => p.douleurs.length],
     alerte: ['Alertes ' + J.filter(p => p.alerte).length, p => p.alerte] };
   Object.keys(sets).forEach(k => tabs.appendChild(btn(sets[k][0], k === filter ? 'on' : '', () => { filter = k; coach(); })));
-  const evo = btn('Évolution du groupe (4 semaines)', 'big', loadEvolution); evo.style.marginBottom = '8px';
-  const qu = btn('Questionnaires', 'big', () => loadQuestionnaires()); qu.style.marginBottom = '8px';
-  if (B.role === 'staff') { const pl = btn('Planning des séances', 'big', () => loadPlanning(d.jour)); pl.style.marginBottom = '8px'; const an = btn('Ajouter une note', 'big', () => noteForm()); const im = btn('Imprimer les séances (PDF)', 'big', () => imprimerDepuis(d.jour, coach)); im.appendChild(el('small', '', 'Muscu du jour, échauffement, étirements')); im.style.marginBottom = '8px'; const cy = btn('Cycles de muscu', 'big', () => loadCycles(coach)); cy.style.marginBottom = '8px'; app.append(pl, im, cy, evo, qu, an, date); }
-  else {
-    const eq = btn('Copier le lien staff (lecture seule)', 'mini', ev => call('lienStaff', t => copy(B.url + '?staff=' + t, ev.target), B.token));
-    eq.style.cssText = 'display:block;width:100%;padding:10px;margin-bottom:4px';
-    const sd = btn('Saisir une donnée', 'big', () => saisie()); sd.style.marginBottom = '8px';
-    const an = btn('Ajouter une note', 'mini', () => noteForm()); an.style.cssText = 'display:block;width:100%;padding:10px;margin-bottom:8px';
-    const pl = btn('Planning des séances', 'big', () => loadPlanning(d.jour)); pl.style.marginBottom = '8px';
-    const cs = btn('Concepteur de séances', 'big', () => loadConcepteur(d.jour)); cs.style.marginBottom = '8px';
-    const gd = btn('Gérer les données', 'big', gestion); gd.appendChild(el('small', '', 'Effectif, blessures, 1RM, exercices, seuils, corrections')); gd.style.marginBottom = '8px';
-    app.append(pl, cs, gd, evo, qu, sd, an, btn('Régler les rappels', 'mini', loadRappels), eq, date);
-    app.lastChild.previousSibling.previousSibling.style.cssText = 'display:block;width:100%;padding:10px;margin-bottom:4px';
-  }
+  rubrique = 'accueil'; remplirMenu();
+  const ti = el('div', 'line'); ti.style.marginBottom = '8px'; const h2 = el('h2', '', 'Monitoring du jour'); h2.style.margin = '0'; ti.appendChild(h2);
+  app.append(ti, date);
   const att = J.reduce((n, p) => n + p.attendus.length, 0), fait = J.reduce((n, p) => n + p.attendus.filter(a => a.etat === 'fait').length, 0);
   const res = el('div', 'card');
   res.appendChild(el('div', 'q', 'Wellness : ' + J.filter(p => p.wellness).length + ' / ' + J.length));
@@ -294,6 +284,13 @@ function coach() {
     });
     ac.appendChild(el('div', 'hint', 'Repère indicatif pour échanger avec le joueur, pas un diagnostic. Seuils réglables dans l\'onglet Alertes.'));
     app.appendChild(ac);
+  }
+  const nts = J.filter(p => p.notes && p.notes.length).map(p => Object.assign({ joueur: p.name }, p.notes[0])).slice(0, 8);
+  if (nts.length) {
+    const nc = el('div', 'card'); nc.appendChild(el('div', 'q', 'Dernières notes'));
+    nts.forEach(n => { const l = el('div', 'note'); l.appendChild(el('b', '', n.joueur + ' · ' + n.date + ' (' + n.auteur + ') : ')); l.appendChild(document.createTextNode(n.note + (n.fait ? ' ✓ fait' : ''))); l.style.cursor = 'pointer'; l.onclick = () => loadFiche(n.joueur); nc.appendChild(l); });
+    const an = btn('+ Ajouter une note', 'mini', () => aller('note', () => noteForm())); an.style.marginTop = '8px'; nc.appendChild(an);
+    app.appendChild(nc);
   }
   const mu = d.muscu || {};
   const pr = mu.programmes || [];
@@ -1679,10 +1676,57 @@ function copy(text, b) {
   if (ok) b.textContent = 'Copié ✓'; else prompt('Lien à copier :', text);
 }
 
+// ---- Menu latéral des espaces PP et staff ----
+let rubrique = 'accueil';
+function menuPro() {
+  document.body.classList.add('pro');
+  const nav = el('nav'); nav.id = 'nav'; const voile = el('div'); voile.id = 'voile'; voile.onclick = fermerMenu;
+  document.body.append(voile, nav);
+  const mb = el('button', 'menub noprint'); mb.type = 'button'; mb.setAttribute('aria-label', 'Menu'); mb.appendChild(el('span', '', '☰')); mb.appendChild(document.createTextNode('Menu'));
+  mb.onclick = () => { remplirMenu(); document.body.classList.add('navopen'); };
+  document.querySelector('header').appendChild(mb);
+  remplirMenu();
+}
+function fermerMenu() { document.body.classList.remove('navopen'); }
+function aller(k, f) { rubrique = k; fermerMenu(); document.body.classList.remove('impr'); remplirMenu(); f(); }
+function remplirMenu() {
+  const nav = document.getElementById('nav'); if (!nav) return;
+  nav.innerHTML = '';
+  const t = el('div', 'nt'); t.appendChild(el('span', '', 'SRVHB')); t.appendChild(btn('✕', 'x', fermerMenu)); nav.appendChild(t);
+  const jour = () => coachData ? coachData.jour : '';
+  const accueil = () => aller('accueil', () => loadCoach(jour()));
+  const staff = B.role === 'staff';
+  const G = [
+    ['', [['accueil', 'Accueil', 'Monitoring du jour', () => loadCoach(jour())]]],
+    ['Séances', [
+      ['planning', 'Planning des séances', '', () => loadPlanning(jour())],
+      !staff && ['concepteur', 'Concepteur de séances', 'Séances muscu', () => loadConcepteur(jour())],
+      ['cycles', 'Cycles de muscu', 'Thèmes, deload', () => loadCycles(accueil)],
+      !staff && ['echauffement', 'Protocole d\'échauffement', '', () => loadEchauffement()],
+      !staff && ['etirement', 'Protocole d\'étirement', '', () => loadEchauffement('', 'etirement')],
+      ['imprimer', 'Imprimer (PDF)', 'Séances, échauffement, étirements', () => imprimerDepuis(jour(), accueil)]]],
+    ['Suivi', [
+      ['evolution', 'Évolution du groupe', 'Charge et wellness, 4 semaines', loadEvolution],
+      ['questionnaires', 'Questionnaires', '', () => loadQuestionnaires()],
+      ['note', 'Ajouter une note', '', () => noteForm()],
+      !staff && ['saisie', 'Saisir une donnée', 'Tests, mesures', () => saisie()]]],
+    staff ? null : ['Réglages', [
+      ['gestion', 'Gérer les données', 'Effectif, blessures, 1RM, exercices, seuils', gestion],
+      ['rappels', 'Rappels Telegram', '', loadRappels]]]
+  ].filter(Boolean);
+  G.forEach(([titre, items]) => {
+    if (titre) nav.appendChild(el('div', 'ng', titre));
+    items.filter(Boolean).forEach(([k, txt, sous, f]) => { const b = btn(txt, 'ni' + (k === rubrique ? ' on' : ''), () => aller(k, f)); if (sous) b.appendChild(el('small', '', sous)); nav.appendChild(b); });
+  });
+  if (!staff) {
+    nav.appendChild(el('div', 'ng', 'Partager'));
+    const ls = btn('Copier le lien staff', 'ni', ev => { const b0 = ev.currentTarget; call('lienStaff', tk => copy(B.url + '?staff=' + tk, b0), B.token); }); ls.appendChild(el('small', '', 'Lecture seule pour le staff')); nav.appendChild(ls);
+  }
+}
 function start() {
 if (B.role === 'joueur') { who.textContent = 'Salut ' + B.name; const ib = el('button', 'info noprint'); ib.type = 'button'; ib.setAttribute('aria-label', 'Infos utiles'); ib.appendChild(el('span', '', 'i')); ib.appendChild(document.createTextNode('Infos')); ib.onclick = infos; document.querySelector('header').appendChild(ib); home(); call('etatDuJour', s => { state = s; home(); }, B.token); }
-else if (B.role === 'coach') { who.textContent = 'Espace préparateur physique'; loadCoach(); }
-else if (B.role === 'staff') { who.textContent = 'Espace staff'; loadCoach(); }
+else if (B.role === 'coach') { who.textContent = 'Espace préparateur physique'; menuPro(); loadCoach(); }
+else if (B.role === 'staff') { who.textContent = 'Espace staff'; menuPro(); loadCoach(); }
 else app.appendChild(el('div', 'card', 'Ce lien n\'est pas reconnu. Demande ton lien personnel au coach.'));
 }
 if (B.token) { app.appendChild(el('p', 'sub', 'Chargement…')); call('boot', b => { B.role = b.role; B.name = b.name; clear(); start(); }, B.token); } else start();
