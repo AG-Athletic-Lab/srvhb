@@ -258,7 +258,8 @@ function coach() {
     douleur: ['Douleurs ' + J.filter(p => p.douleurs.length).length, p => p.douleurs.length],
     alerte: ['Alertes ' + J.filter(p => p.alerte).length, p => p.alerte] };
   Object.keys(sets).forEach(k => tabs.appendChild(btn(sets[k][0], k === filter ? 'on' : '', () => { filter = k; coach(); })));
-  if (B.role === 'staff') { const pl = btn('Planning des séances', 'big', () => loadPlanning(d.jour)); pl.style.marginBottom = '8px'; const an = btn('Ajouter une note', 'big', () => noteForm()); app.append(pl, an, date); }
+  const evo = btn('Évolution du groupe (4 semaines)', 'big', loadEvolution); evo.style.marginBottom = '8px';
+  if (B.role === 'staff') { const pl = btn('Planning des séances', 'big', () => loadPlanning(d.jour)); pl.style.marginBottom = '8px'; const an = btn('Ajouter une note', 'big', () => noteForm()); app.append(pl, evo, an, date); }
   else {
     const eq = btn('Copier le lien staff (lecture seule)', 'mini', ev => call('lienStaff', t => copy(B.url + '?staff=' + t, ev.target), B.token));
     eq.style.cssText = 'display:block;width:100%;padding:10px;margin-bottom:4px';
@@ -267,7 +268,7 @@ function coach() {
     const pl = btn('Planning des séances', 'big', () => loadPlanning(d.jour)); pl.style.marginBottom = '8px';
     const cs = btn('Concepteur de séances', 'big', () => loadConcepteur(d.jour)); cs.style.marginBottom = '8px';
     const gd = btn('Gérer les données', 'big', gestion); gd.appendChild(el('small', '', 'Effectif, blessures, 1RM, exercices, seuils, corrections')); gd.style.marginBottom = '8px';
-    app.append(pl, cs, gd, sd, an, btn('Régler les rappels', 'mini', loadRappels), eq, date);
+    app.append(pl, cs, gd, evo, sd, an, btn('Régler les rappels', 'mini', loadRappels), eq, date);
     app.lastChild.previousSibling.previousSibling.style.cssText = 'display:block;width:100%;padding:10px;margin-bottom:4px';
   }
   const att = J.reduce((n, p) => n + p.attendus.length, 0), fait = J.reduce((n, p) => n + p.attendus.filter(a => a.etat === 'fait').length, 0);
@@ -321,6 +322,7 @@ function coach() {
     done.forEach(k => card.appendChild(el('span', 'tag ok', 'RPE ' + S[k] + ' ' + p.rpe[k])));
     p.attendus.filter(a => a.etat !== 'fait').forEach(a => card.appendChild(el('span', 'tag' + (a.etat === 'manque' ? ' ko' : ''), 'RPE ' + S[a.k] + (a.etat === 'manque' ? ' manquant' : ' à venir'))));
     if (p.alerte) card.appendChild(el('span', 'tag ' + (p.alerte.niveau === 2 ? 'ko' : 'warn'), 'Alerte ' + (p.alerte.niveau === 2 ? 'rouge' : 'orange')));
+    if (p.zWell !== null && p.zWell !== undefined && p.zWell <= -1) card.appendChild(el('span', 'tag ' + zCls(p.zWell), 'z wellness ' + zTxt(p.zWell)));
     p.douleurs.forEach(t => card.appendChild(el('div', 'pain', t)));
     if (p.notes && p.notes.length) card.appendChild(el('div', 'note', 'Note du ' + p.notes[0].date + ' (' + p.notes[0].auteur + (p.notes[0].vis && p.notes[0].vis !== 'staff' ? ', ' + VIS[p.notes[0].vis].toLowerCase() : '') + ') : ' + p.notes[0].note + (p.notes[0].fait ? ' ✓ fait' : '')));
     app.appendChild(card);
@@ -363,6 +365,7 @@ function fiche(d) {
   [['Charge aiguë 7 j', d.aigue], ['Charge chronique 28 j', d.chronique], ['Ratio aigu / chronique', d.ratio === null ? 'n/d' : String(d.ratio).replace('.', ',')]]
     .forEach(x => { const b = el('div', 'stat'); b.appendChild(el('b', '', typeof x[1] === 'number' ? String(x[1]).replace('.', ',') : x[1])); b.appendChild(el('span', '', x[0])); st.appendChild(b); });
   app.appendChild(st);
+  app.appendChild(carteZ(d));
   const mx = Math.max(300, ...d.jours.map(x => x.charge));
   app.appendChild(graphe('Charge quotidienne, 28 jours (UA)', d.jours, x => x.charge > 0 ? x.charge : null, mx, () => '#182845', 'Charge de la veille prise pour les ratios. Maximum du graphique : ' + mx + ' UA.'));
   app.appendChild(graphe('Wellness moyen par jour, 28 jours (/5)', d.jours, x => x.wellness, 5, x => x.douleur ? '#a81916' : x.wellness <= 2.5 ? '#a81916' : x.wellness <= 3 ? '#e0a020' : '#3d9a52', d.wellnessMoy7 === null ? '' : 'Moyenne 7 jours : ' + String(d.wellnessMoy7).replace('.', ',') + '/5. Rouge : douleur signalée ou moyenne basse.'));
@@ -385,6 +388,7 @@ function fiche(d) {
     mc.appendChild(l);
   });
   app.appendChild(mc);
+  app.appendChild(carteRadar(d));
   const b = el('div', 'card'); b.appendChild(el('div', 'q', 'Blessures'));
   if (!d.blessures.length) b.appendChild(el('div', 'hint', 'Aucune blessure enregistrée.'));
   d.blessures.forEach(x => {
@@ -1158,6 +1162,87 @@ function dataEdit(d, x) {
   const va = field(c, 'Résultat', inp('text', virg(x.valeur))); va.inputMode = 'decimal';
   const s = btn('Enregistrer', 'big', ev => { ev.target.disabled = true; call('corrigerSaisie', r => saisiesVue(r, 'Résultat corrigé.'), B.token, 'Data', x.ligne, d.name, x.ts, { jour: da.value, valeur: va.value }); });
   s.style.marginTop = '12px'; c.appendChild(s);
+  app.appendChild(c);
+}
+
+// ---- Monitoring : z-score wellness, radar des tests, évolution du groupe ----
+const zTxt = z => (z > 0 ? '+' : '') + String(z).replace('.', ',');
+const zCls = z => z === null ? '' : z <= -2 ? 'ko' : z <= -1 ? 'warn' : z >= 1 ? 'ok' : '';
+function carteZ(d) {
+  const z = d.zWell, c = el('div', 'card'); c.appendChild(el('div', 'q', 'Wellness du ' + fr(d.jour) + ' : z-score'));
+  if (!z) { c.appendChild(el('div', 'hint', 'Pas de wellness ce jour-là.')); return c; }
+  const t = el('div', 'line'); t.appendChild(el('b', '', 'Moyenne ' + virg(z.moy) + '/5'));
+  t.appendChild(el('span', 'tag ' + zCls(z.total), z.total === null ? 'z-score : pas assez d\'historique' : 'z-score ' + zTxt(z.total)));
+  c.appendChild(t);
+  W.forEach((w, i) => {
+    const l = el('div', 'line'); l.style.cssText = 'border-top:1px solid #e8ebf2;padding:6px 0;font-size:14px';
+    l.appendChild(el('span', '', w[0])); const r = el('span'); r.appendChild(el('b', '', z.valeurs[i] + '/5 '));
+    if (z.items[i] !== null) r.appendChild(el('span', 'tag ' + zCls(z.items[i]), zTxt(z.items[i])));
+    l.appendChild(r); c.appendChild(l);
+  });
+  c.appendChild(el('div', 'hint', z.total === null ? 'Il faut au moins 5 jours de wellness sur les 28 jours précédents (' + z.n + ' pour l\'instant).' : 'Comparé à ses propres réponses des 28 jours précédents (' + z.n + ' jours). Sous −1 : plus bas que d\'habitude, sous −2 : nettement plus bas.'));
+  return c;
+}
+
+function carteRadar(d) {
+  const R = d.radar, c = el('div', 'card'); c.appendChild(el('div', 'q', 'Profil de tests par rapport au groupe'));
+  const moi = R && R.joueurs.find(j => j.name === d.name);
+  if (!moi || !R.tests.length) { c.appendChild(el('div', 'hint', 'Pas encore de tests.')); return c; }
+  const opts = [['tous', 'Toute l\'équipe'], ['poste', 'Même poste' + (d.pos ? ' (' + d.pos + ')' : '')]];
+  [...new Set(R.joueurs.map(j => j.team).filter(Boolean))].forEach(t => opts.push(['e:' + t, t]));
+  [...new Set(R.joueurs.map(j => j.pos).filter(Boolean))].sort().forEach(p => { if (p !== d.pos) opts.push(['p:' + p, 'Poste ' + p]); });
+  const s = choixListe(opts, 'tous'); const lab = el('div', 'lab', 'Comparer à'); c.append(lab, s);
+  const zone = el('div'); c.appendChild(zone);
+  const dessiner = () => {
+    zone.innerHTML = '';
+    const f = s.value, grp = R.joueurs.filter(j => f === 'tous' ? true : f === 'poste' ? j.pos === d.pos : f.startsWith('e:') ? j.team === f.slice(2) : j.pos === f.slice(2));
+    const ax = R.tests.map(t => {
+      const v = moi.v[t.k]; if (v === undefined) return null;
+      const l = grp.map(j => j.v[t.k]).filter(x => x !== undefined); if (l.length < 3) return null;
+      const m = l.reduce((a, b) => a + b, 0) / l.length, sd = Math.sqrt(l.reduce((a, b) => a + (b - m) * (b - m), 0) / (l.length - 1));
+      let z = sd > 0 ? (v - m) / sd : 0; if (t.min) z = -z;
+      return { t: t.t, v: v, m: m, n: l.length, z: Math.round(z * 100) / 100, s: Math.max(4, Math.min(100, 50 + 15 * z)) };
+    }).filter(Boolean);
+    if (ax.length < 3) { zone.appendChild(el('div', 'hint', 'Pas assez de tests en commun avec ce groupe (il faut 3 tests passés par au moins 3 joueurs).')); return; }
+    const S = 340, C = S / 2, Rr = 105, n = ax.length, pt = (i, r) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [C + Math.cos(a) * Rr * r / 100, C + Math.sin(a) * Rr * r / 100]; };
+    const svg = svgEl('svg', { viewBox: '0 0 ' + S + ' ' + S, class: 'gr' });
+    [25, 50, 75, 100].forEach(r => svg.appendChild(svgEl('polygon', { points: ax.map((x, i) => pt(i, r).join(',')).join(' '), fill: 'none', stroke: r === 50 ? '#182845' : '#d5dae5', 'stroke-width': r === 50 ? 1.5 : 1, 'stroke-dasharray': r === 50 ? '4 3' : '' })));
+    ax.forEach((x, i) => { const [px, py] = pt(i, 100); svg.appendChild(svgEl('line', { x1: C, y1: C, x2: px, y2: py, stroke: '#e3e7ef' })); });
+    svg.appendChild(svgEl('polygon', { points: ax.map((x, i) => pt(i, x.s).join(',')).join(' '), fill: 'rgba(168,25,22,.25)', stroke: '#a81916', 'stroke-width': 2 }));
+    ax.forEach((x, i) => {
+      const [px, py] = pt(i, 118), t = svgEl('text', { x: px, y: py, 'font-size': 10, fill: '#182845', 'text-anchor': Math.abs(px - C) < 8 ? 'middle' : px > C ? 'start' : 'end', 'dominant-baseline': 'middle' });
+      t.textContent = x.t.length > 18 ? x.t.slice(0, 17) + '…' : x.t; svg.appendChild(t);
+    });
+    zone.appendChild(svg);
+    zone.appendChild(el('div', 'hint', 'Rouge : ' + d.name + '. Pointillé : moyenne du groupe choisi. Plus loin du centre = meilleur (pour les tests où moins c\'est mieux, l\'axe est inversé).'));
+    ax.forEach(x => { const l = el('div', 'line'); l.style.cssText = 'border-top:1px solid #e8ebf2;padding:6px 0;font-size:14px'; l.appendChild(el('span', '', x.t)); const r = el('span'); r.style.whiteSpace = 'nowrap'; r.appendChild(el('b', '', virg(Math.round(x.v * 10) / 10) + ' ')); r.appendChild(el('span', 'hint', 'moy. ' + virg(Math.round(x.m * 10) / 10) + ' (' + x.n + ') ')); r.appendChild(el('span', 'tag ' + zCls(x.z), zTxt(x.z))); l.appendChild(r); zone.appendChild(l); });
+  };
+  s.onchange = dessiner; dessiner();
+  return c;
+}
+
+let EVO = null, evoGrp = 'Tous';
+function loadEvolution() { chargement(); call('evolutionGroupe', d => { EVO = d; evolution(); }, B.token, coachData.jour); }
+function evolution() {
+  clear();
+  app.appendChild(btn('‹ Retour', 'back', coach));
+  app.appendChild(el('h2', '', 'Évolution du groupe · 4 semaines'));
+  const tabs = el('div', 'tabs');
+  Object.keys(EVO.groupes).forEach(g => tabs.appendChild(btn(g + ' (' + EVO.effectifs[g] + ')', g === evoGrp ? 'on' : '', () => { evoGrp = g; evolution(); })));
+  app.appendChild(tabs);
+  const J = EVO.groupes[evoGrp];
+  const mx = Math.max(300, ...J.map(x => x.charge || 0));
+  app.appendChild(graphe('Charge moyenne par joueur et par jour (UA)', J, x => x.charge, mx, () => '#182845', 'Moyenne des joueurs ayant envoyé un RPE ce jour-là. Maximum du graphique : ' + Math.round(mx) + ' UA.'));
+  app.appendChild(graphe('Wellness moyen du groupe (/5)', J, x => x.wellness, 5, x => x.wellness <= 2.5 ? '#a81916' : x.wellness <= 3 ? '#e0a020' : '#3d9a52'));
+  const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Par semaine'));
+  for (let w = 0; w < 4; w++) {
+    const s = J.slice(w * 7, w * 7 + 7), ch = s.filter(x => x.charge !== null), we = s.filter(x => x.wellness !== null);
+    const tot = ch.reduce((a, x) => a + x.charge, 0), wm = we.length ? we.reduce((a, x) => a + x.wellness, 0) / we.length : null;
+    const tx = Math.round(s.reduce((a, x) => a + x.nWell, 0) / (7 * EVO.effectifs[evoGrp] || 1) * 100);
+    const l = el('div', 'ex'); l.appendChild(el('b', '', 'Du ' + fr(s[0].j).slice(0, 5) + ' au ' + fr(s[6].j).slice(0, 5)));
+    l.appendChild(el('span', '', 'Charge cumulée moyenne : ' + Math.round(tot) + ' UA · Wellness moyen : ' + (wm === null ? 'n/d' : virg(wm.toFixed(2))) + ' · Wellness rempli : ' + tx + ' %'));
+    c.appendChild(l);
+  }
   app.appendChild(c);
 }
 
