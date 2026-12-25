@@ -44,6 +44,9 @@ textarea{width:100%;box-sizing:border-box;font:inherit;border:1px solid #c5cbd9;
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
 .stat{color:#182845;background:#f4f6fa;border-radius:10px;padding:10px;text-align:center}.stat b{display:block;font-size:22px}.stat span{font-size:12px;color:#5c667d}
 svg.gr{width:100%;height:auto;display:block}
+.navf .navl{display:flex;gap:6px;align-items:center;margin-bottom:10px}.navf .navl select{flex:1;min-width:0}.navf .fl{font-size:20px;line-height:1;padding:8px 14px}.navf .pl{display:block;font-size:12px;font-weight:600;color:#5c667d;margin:0 0 4px}.navf select{width:100%}
+.legende{display:flex;gap:14px;font-size:12px;color:#5c667d;margin-top:6px;flex-wrap:wrap}.legende span{display:inline-flex;align-items:center;gap:5px}.legende i{display:inline-block;width:12px;height:10px;border-radius:2px}.legende i.pt{height:0;border-top:2px dashed #1f7ae0;width:16px;border-radius:0}
+.stat small.cmpv{display:block;color:#1f7ae0;font-size:12px;margin-top:3px}.hint.cmpv{color:#1f7ae0}
 .copy{text-align:center;font-size:11px;color:rgba(255,255,255,.75);margin:28px 0 8px;line-height:1.4}
 .feuille .fh{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:17px}.feuille .fh span{font-size:13px;color:#5c667d}.feuille .fc{font-size:12px;margin:6px 0 8px;color:#333}table.imp{width:100%;border-collapse:collapse;font-size:12px;margin:4px 0 8px}table.imp th{text-align:left;background:#eef0f5;padding:4px;border:1px solid #c5cbd9}table.imp td{padding:4px;border:1px solid #c5cbd9;vertical-align:top}table.imp tr.bl td{background:#182845;color:#fff;font-weight:700}table.imp tr.rc td{font-style:italic;background:#f6f7fa}table.imp td.kgc{color:#a81916;font-weight:700}table.imp th:last-child{width:16%}.frise{display:grid;gap:2px;font-size:11px;align-items:center}.frise .fs{text-align:center;color:#5c667d}.frise .fp{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.frise .fcell{height:26px;border-radius:4px;background:#f0f2f6;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:10px;cursor:pointer}.frise .now{outline:2px solid #182845;outline-offset:-1px}
 .etapes{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:8px 0 2px}.etapes .et{height:28px;border-radius:6px;background:#eef0f5;color:#9aa3b5;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;padding:0;border:0}.etapes .fait{background:#9fd3b0;color:#123}.etapes .now{background:#a81916;color:#fff}.pts{margin-top:8px;font-weight:700;color:#a81916}.tot{position:sticky;bottom:8px;border:2px solid #f3d211;z-index:5}details summary{cursor:pointer;color:#2a5bb8;font-size:13px;margin-bottom:4px}
@@ -333,10 +336,26 @@ function coach() {
   });
 }
 
-function loadFiche(nom) { clear(); app.appendChild(el('p', 'sub', 'Chargement…')); call('fichierJoueur', fiche, B.token, nom, coachData ? coachData.jour : ''); }
+let CMP = '';
+function cibleCmp(k, d) {
+  if (k === 'groupe') return { type: 'groupe' };
+  if (k === 'equipe') return { type: 'equipe', team: d.team };
+  if (k === 'poste') return d.pos ? { type: 'poste', pos: d.pos } : null;
+  if (k.indexOf('j:') === 0 && k.slice(2) !== d.name) return { type: 'joueur', nom: k.slice(2) };
+  return null;
+}
+function avecCmp(d) {
+  const c = cibleCmp(CMP, d);
+  if (!c) { d.cmp = null; fiche(d); return; }
+  call('comparaisonMonitoring', r => { d.cmp = r; fiche(d); }, B.token, d.jour, c, d.name);
+}
+function loadFiche(nom) {
+  if (!coachData) { call('tableauCoach', x => { coachData = x; loadFiche(nom); }, B.token, ''); return; }
+  clear(); app.appendChild(el('p', 'sub', 'Chargement…')); call('fichierJoueur', avecCmp, B.token, nom, coachData.jour);
+}
 
 function svgEl(tag, at) { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); Object.keys(at).forEach(k => e.setAttribute(k, at[k])); return e; }
-function graphe(titre, jours, val, max, couleur, note) {
+function graphe(titre, jours, val, max, couleur, note, cmp, cmpVal, cmpLabel) {
   const c = el('div', 'card'); c.appendChild(el('div', 'q', titre));
   const W = 320, H = 110, n = jours.length, bw = W / n;
   const s = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + (H + 16), class: 'gr' });
@@ -347,15 +366,64 @@ function graphe(titre, jours, val, max, couleur, note) {
     s.appendChild(svgEl('rect', { x: i * bw + 1, y: H - h, width: Math.max(1, bw - 2), height: h, fill: couleur(x), rx: 1.5 }));
   });
   s.appendChild(svgEl('line', { x1: 0, y1: H, x2: W, y2: H, stroke: '#c5cbd9' }));
+  if (cmp) {
+    let dd = '', pts = [];
+    cmp.forEach((x, i) => { const v = cmpVal(x); if (v === null || v === undefined) return; const X = i * bw + bw / 2, Y = H - Math.min(1, v / max) * H; dd += (dd ? 'L' : 'M') + X.toFixed(1) + ' ' + Y.toFixed(1); pts.push([X, Y]); });
+    if (dd) s.appendChild(svgEl('path', { d: dd, fill: 'none', stroke: '#1f7ae0', 'stroke-width': 2, 'stroke-dasharray': '5 3', 'stroke-linejoin': 'round' }));
+    pts.forEach(q => s.appendChild(svgEl('circle', { cx: q[0], cy: q[1], r: 2.2, fill: '#1f7ae0' })));
+  }
   [0, Math.floor(n / 2), n - 1].forEach(i => { const t = svgEl('text', { x: i === n - 1 ? W : i === 0 ? 0 : i * bw, y: H + 12, 'text-anchor': i === n - 1 ? 'end' : i === 0 ? 'start' : 'middle', 'font-size': 9, fill: '#5c667d' }); t.textContent = jours[i].j.slice(8) + '/' + jours[i].j.slice(5, 7); s.appendChild(t); });
   c.appendChild(s);
+  if (cmp) { const lg = el('div', 'legende'); lg.innerHTML = '<span><i style="background:' + (titre.indexOf('Wellness') === 0 ? '#3d9a52' : '#182845') + '"></i>Joueur</span><span><i class="pt"></i>' + cmpLabel + '</span>'; c.appendChild(lg); }
   if (note) c.appendChild(el('div', 'hint', note));
   return c;
 }
 
+// Barre du haut de la fiche : changer de joueur et choisir une comparaison
+function navFiche(d) {
+  const L = (coachData ? coachData.joueurs : []).slice();
+  const box = el('div', 'card navf');
+  const i = L.findIndex(p => p.name === d.name);
+  const l1 = el('div', 'navl');
+  const prev = btn('‹', 'mini fl', () => loadFiche(L[(i - 1 + L.length) % L.length].name));
+  const next = btn('›', 'mini fl', () => loadFiche(L[(i + 1) % L.length].name));
+  const sel = el('select'); sel.setAttribute('aria-label', 'Changer de joueur');
+  const eqs = [...new Set(L.map(p => p.team).filter(Boolean))];
+  eqs.forEach(t => {
+    const g = el('optgroup'); g.label = t;
+    L.filter(p => p.team === t).forEach(p => { const o = el('option', '', p.name + (p.nom ? ' ' + p.nom : '') + (p.pos ? ' · ' + p.pos : '')); o.value = p.name; if (p.name === d.name) o.selected = true; g.appendChild(o); });
+    sel.appendChild(g);
+  });
+  if (i < 0) { const o = el('option', '', d.name + ' ' + d.nom); o.value = d.name; o.selected = true; sel.prepend(o); }
+  sel.onchange = () => loadFiche(sel.value);
+  if (L.length > 1) l1.append(prev, sel, next); else l1.append(sel);
+  box.appendChild(el('label', 'pl', 'Joueur'));
+  box.appendChild(l1);
+  const cs = el('select'); cs.setAttribute('aria-label', 'Comparer avec');
+  const opt = (v, t, g) => { const o = el('option', '', t); o.value = v; if (v === CMP) o.selected = true; (g || cs).appendChild(o); };
+  opt('', 'Aucune comparaison');
+  const gm = el('optgroup'); gm.label = 'Moyennes';
+  if (d.pos) opt('poste', 'Moyenne de son poste (' + d.pos + ')', gm);
+  opt('equipe', 'Moyenne de son équipe (' + d.team + ')', gm);
+  opt('groupe', 'Moyenne de tout le groupe', gm);
+  cs.appendChild(gm);
+  eqs.forEach(t => {
+    const g = el('optgroup'); g.label = 'Joueurs ' + t;
+    L.filter(p => p.team === t && p.name !== d.name).forEach(p => opt('j:' + p.name, p.name + (p.nom ? ' ' + p.nom : '') + (p.pos ? ' · ' + p.pos : ''), g));
+    cs.appendChild(g);
+  });
+  cs.onchange = () => { CMP = cs.value; chargement(); avecCmp(d); };
+  box.appendChild(el('label', 'pl', 'Comparer avec'));
+  box.appendChild(cs);
+  if (d.cmp) box.appendChild(el('div', 'hint', d.cmp.type === 'joueur' ? 'Comparaison avec ' + d.cmp.label + ' (courbe bleue en pointillés sur les graphiques).' : !d.cmp.n ? d.cmp.label + ' : aucun autre joueur avec des données sur 28 jours.' : d.cmp.label + ' : ' + d.cmp.n + ' joueur' + (d.cmp.n > 1 ? 's' : '') + ' avec des données sur 28 jours, sans compter ' + d.name + '. Moyenne des joueurs qui ont saisi chaque jour.'));
+  else if (CMP && !cibleCmp(CMP, d)) box.appendChild(el('div', 'hint', 'Comparaison impossible pour ce joueur.'));
+  return box;
+}
+
 function fiche(d) {
   clear();
-  app.appendChild(btn('‹ Retour', 'back', coach));
+  app.appendChild(btn('‹ Retour', 'back', () => coachData ? coach() : loadCoach('')));
+  app.appendChild(navFiche(d));
   const top = el('div', 'card');
   top.appendChild(el('div', 'q', d.name + ' ' + d.nom));
   top.appendChild(el('span', 'tag', d.team + (d.pos ? ' · ' + d.pos : '')));
@@ -366,13 +434,17 @@ function fiche(d) {
   }
   app.appendChild(top);
   const st = el('div', 'stats');
-  [['Charge aiguë 7 j', d.aigue], ['Charge chronique 28 j', d.chronique], ['Ratio aigu / chronique', d.ratio === null ? 'n/d' : String(d.ratio).replace('.', ',')]]
-    .forEach(x => { const b = el('div', 'stat'); b.appendChild(el('b', '', typeof x[1] === 'number' ? String(x[1]).replace('.', ',') : x[1])); b.appendChild(el('span', '', x[0])); st.appendChild(b); });
+  const cm = d.cmp, nb2 = v => v === null || v === undefined ? 'n/d' : String(v).replace('.', ',');
+  [['Charge aiguë 7 j', d.aigue, cm && cm.aigue], ['Charge chronique 28 j', d.chronique, cm && cm.chronique], ['Ratio aigu / chronique', d.ratio, cm && cm.ratio]]
+    .forEach(x => { const b = el('div', 'stat'); b.appendChild(el('b', '', nb2(x[1]))); b.appendChild(el('span', '', x[0])); if (cm) b.appendChild(el('small', 'cmpv', (cm.type === 'joueur' ? cm.label.split(' ')[0] : 'Moy.') + ' : ' + nb2(x[2]))); st.appendChild(b); });
   app.appendChild(st);
-  app.appendChild(carteZ(d));
-  const mx = Math.max(300, ...d.jours.map(x => x.charge));
-  app.appendChild(graphe('Charge quotidienne, 28 jours (UA)', d.jours, x => x.charge > 0 ? x.charge : null, mx, () => '#182845', 'Charge de la veille prise pour les ratios. Maximum du graphique : ' + mx + ' UA.'));
-  app.appendChild(graphe('Wellness moyen par jour, 28 jours (/5)', d.jours, x => x.wellness, 5, x => x.douleur ? '#a81916' : x.wellness <= 2.5 ? '#a81916' : x.wellness <= 3 ? '#e0a020' : '#3d9a52', d.wellnessMoy7 === null ? '' : 'Moyenne 7 jours : ' + String(d.wellnessMoy7).replace('.', ',') + '/5. Rouge : douleur signalée ou moyenne basse.'));
+  const cz = carteZ(d);
+  if (cm) cz.appendChild(el('div', 'hint cmpv', (cm.type === 'joueur' ? 'z-score de ' + cm.label : 'z-score moyen, ' + cm.label.replace(/^Moyenne /, '')) + ' : ' + (cm.zWell === null ? 'n/d' : zTxt(cm.zWell))));
+  app.appendChild(cz);
+  const mx = Math.max(300, ...d.jours.map(x => x.charge), ...(cm ? cm.jours.map(x => x.charge || 0) : []));
+  const lab = cm ? (cm.type === 'joueur' ? cm.label : cm.label) : '';
+  app.appendChild(graphe('Charge quotidienne, 28 jours (UA)', d.jours, x => x.charge > 0 ? x.charge : null, mx, () => '#182845', 'Charge de la veille prise pour les ratios. Maximum du graphique : ' + mx + ' UA.' + (cm && cm.type !== 'joueur' ? ' La moyenne ne compte que les joueurs qui ont une charge ce jour-là.' : ''), cm && cm.jours, x => x.charge, lab));
+  app.appendChild(graphe('Wellness moyen par jour, 28 jours (/5)', d.jours, x => x.wellness, 5, x => x.douleur ? '#a81916' : x.wellness <= 2.5 ? '#a81916' : x.wellness <= 3 ? '#e0a020' : '#3d9a52', (d.wellnessMoy7 === null ? '' : 'Moyenne 7 jours : ' + String(d.wellnessMoy7).replace('.', ',') + '/5' + (cm && cm.wellnessMoy7 !== null ? ' (' + lab + ' : ' + String(cm.wellnessMoy7).replace('.', ',') + '/5)' : '') + '. Rouge : douleur signalée ou moyenne basse.'), cm && cm.jours, x => x.wellness, lab));
   const nb = btn('Ajouter une note sur ' + d.name, 'mini', () => noteForm(d.name)); nb.style.cssText = 'display:block;width:100%;padding:10px;margin-bottom:12px';
   app.appendChild(nb);
   const nc = el('div', 'card'); nc.appendChild(el('div', 'q', 'Notes'));
@@ -2024,7 +2096,7 @@ function menuPro() {
 }
 function fermerMenu() { document.body.classList.remove('navopen'); }
 function aller(k, f) { rubrique = k; fermerMenu(); document.body.classList.remove('impr'); remplirMenu(); f(); }
-const ICONES = { accueil: '🏠', planning: '📅', concepteur: '🏋️', cycles: '🔄', echauffement: '🔥', etirement: '🧘', imprimer: '🖨️', reathle: '🩹', evolution: '📈', questionnaires: '📝', note: '🗒️', saisie: '✏️', gestion: '🗂️', rappels: '🔔' };
+const ICONES = { accueil: '🏠', planning: '📅', concepteur: '🏋️', cycles: '🔄', echauffement: '🔥', etirement: '🧘', imprimer: '🖨️', joueurs: '👤', reathle: '🩹', evolution: '📈', questionnaires: '📝', note: '🗒️', saisie: '✏️', gestion: '🗂️', rappels: '🔔' };
 function itemMenu(ic, txt, sous, cls, f) {
   const b = el('button', cls); b.type = 'button'; b.onclick = f;
   b.appendChild(el('span', 'ic', ic));
@@ -2051,6 +2123,7 @@ function remplirMenu() {
       !staff && ['etirement', 'Protocole d\'étirement', '', () => loadEchauffement('', 'etirement')],
       ['imprimer', 'Imprimer (PDF)', 'Séances et protocoles', () => imprimerDepuis(jour(), accueil)]]],
     ['Suivi', [
+      ['joueurs', 'Monitoring par joueur', 'Changer de joueur, comparer', () => coachData && coachData.joueurs.length ? loadFiche(coachData.joueurs[0].name) : loadCoach('')],
       ['reathle', 'Retour de blessure', 'Réathlé et tests de reprise', () => loadRA()],
       ['evolution', 'Évolution du groupe', 'Charge et wellness, 4 semaines', loadEvolution],
       ['questionnaires', 'Questionnaires', '', () => loadQuestionnaires()],
