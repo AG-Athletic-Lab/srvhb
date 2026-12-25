@@ -60,7 +60,15 @@ svg.corps.une{max-width:300px}svg.corps.tap{cursor:crosshair}.vues{margin:4px 0 
 .rm{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #eef0f5}.rmj{font-size:12px;color:#6b7487;width:30px}.rmm{flex:1;display:flex;flex-direction:column}.rmm small{color:#6b7487;font-size:12px}.rms{text-align:right;display:flex;flex-direction:column;font-size:15px;min-width:64px}.rms small{font-size:11px;color:#6b7487}.rms.v b{color:#1f8a4c}.rms.d b{color:#c8102e}.rms.n b{color:#56607a}.rms.a{font-size:11px;color:#6b7487;max-width:120px}
 .scl{padding:6px 0;border-bottom:1px solid #eef0f5}.scl.nous .sct{font-weight:800;color:#c8102e}.sct{font-size:13px;margin-bottom:4px}.scb{display:flex;gap:4px;align-items:center}.scb button{min-width:38px;padding:6px 8px;border-radius:8px;border:1px solid #d5dae4;background:#fff;font-weight:700}.scb button.on{background:#182845;color:#fff;border-color:#182845}.scb small{margin-left:auto;color:#6b7487;font-size:11px}
 .srcl{font-size:12px;color:#c9d1e0;margin:4px 0 10px;line-height:1.4}.srcl a{color:#ffd23f}.rac{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.chkl{display:flex;gap:6px;align-items:center;font-size:13px;margin:6px 0}
-.distp{display:flex;align-items:flex-end;gap:3px;height:110px;margin:6px 0 2px}.dpc{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}.dpc small{font-size:9px;color:#56607a}.dpb{width:100%;background:#c8102e;border-radius:3px 3px 0 0;min-height:1px}.dpl{font-size:11px;color:#6b7487;margin-top:2px}
+.distp{display:flex;align-items:flex-end;gap:3px;height:110px;margin:6px 0 2px}.dpc{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}.dpc small{font-size:9px;color:#56607a}.dpb{width:100%;background:#2f3e63;border-radius:3px 3px 0 0;min-height:1px}.dpl{font-size:11px;color:#6b7487;margin-top:2px}
+.calnav{display:flex;align-items:center;justify-content:space-between;margin:6px 0}.calnav h2{margin:0;text-transform:capitalize}.calnav button{min-width:44px;font-size:18px}
+.calg{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:8px}.calh{text-align:center;font-size:11px;color:#c9d1e0;font-weight:700}.cald{background:#fff;border:0;border-radius:8px;min-height:50px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;gap:3px;color:#182845}.cald.hors{opacity:.45}.cald.auj{box-shadow:inset 0 0 0 2px #ffd23f}.cald.sel{background:#182845;color:#fff}.caln{font-size:13px;font-weight:700}.calp{display:flex;gap:2px;flex-wrap:wrap;justify-content:center}
+.calp i,.call i{display:inline-block;width:7px;height:7px;border-radius:50%}i.hand{background:#2f6fde}i.muscu{background:#e08a00}i.match{background:#c8102e}i.rdv{background:#1f8a4c}i.autre{background:#8a94a6}
+.call{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:#c9d1e0;margin-bottom:10px}.call span{display:flex;gap:5px;align-items:center}
+.cale{border-left:4px solid #8a94a6;padding:6px 10px;margin:6px 0;background:#f6f7fb;border-radius:6px;display:flex;flex-direction:column}.cale span{font-size:12px;color:#56607a}.cale.hand{border-color:#2f6fde}.cale.muscu{border-color:#e08a00}.cale.match{border-color:#c8102e}.cale.rdv{border-color:#1f8a4c}.calc{font-size:12px;color:#56607a;margin:-2px 0 6px}
+table.ech{border-collapse:collapse;width:100%;font-size:13px;margin:6px 0}table.ech td,table.ech th{border-bottom:1px solid #eef0f5;padding:5px 6px;text-align:left}table.ech td.n{font-weight:800;width:44px;white-space:nowrap}
+table.fmt td{padding:3px}.fmi{width:46px;padding:5px 4px;font-size:13px;margin:0}
+.clt tr.zmonte td:first-child{box-shadow:inset 4px 0 0 #1f8a4c}.clt tr.zdesc td:first-child{box-shadow:inset 4px 0 0 #c8102e}.zleg{font-size:12px;color:#56607a;margin:8px 0 4px;line-height:1.6}.zleg span{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 8px;vertical-align:middle}.zleg .zm{background:#1f8a4c;margin-left:0}.zleg .zd{background:#c8102e}.dpb.m{background:#1f8a4c}.dpb.d{background:#7a0a1c}
 .corpsbox{background:#f7f8fb;border-radius:12px;padding:4px}
 .qrov{position:fixed;inset:0;background:rgba(15,24,42,.82);z-index:1000;display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto}
 .qrsel{width:100%;font-size:16px;padding:10px;border:1px solid #cfd6e4;border-radius:10px;margin-bottom:10px;background:#fff}.qrbox{background:#fff;border-radius:16px;padding:18px;width:100%;max-width:420px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.35)}
@@ -154,6 +162,10 @@ function home() {
   const pc = el('div', 'card'); pc.appendChild(el('div', 'q', 'Au programme aujourd\'hui'));
   if (!sj.length) pc.appendChild(el('div', 'hint', 'Aucune séance prévue.'));
   sj.forEach(x => { const l = el('div', 'ex line'); l.appendChild(el('b', '', x.type)); const hr = el('span', '', (x.debut || '?') + (x.fin ? ' – ' + x.fin : '')); if (x.lieu) { hr.appendChild(document.createElement('br')); hr.appendChild(document.createTextNode(x.lieu)); } hr.style.textAlign = 'right'; l.appendChild(hr); pc.appendChild(l); });
+  (state.rdv || []).forEach(x => { const l = el('div', 'ex line'); l.appendChild(el('b', '', '📌 ' + x.titre)); const hr = el('span', '', x.debut + (x.fin ? ' – ' + x.fin : '')); if (x.lieu) { hr.appendChild(document.createElement('br')); hr.appendChild(document.createTextNode(x.lieu)); } hr.style.textAlign = 'right'; l.appendChild(hr); pc.appendChild(l); if (x.com) pc.appendChild(el('div', 'calc', '💬 ' + x.com)); });
+  sj.forEach(x => { if (x.com) { const k = [...pc.querySelectorAll('.ex.line b')].find(b => b.textContent === x.type); if (k) k.closest('.ex').insertAdjacentElement('afterend', el('div', 'calc', '💬 ' + x.com)); } });
+  if (!sj.length && (state.rdv || []).length) { const h0 = pc.querySelector('.hint'); if (h0) h0.remove(); }
+  const cb0 = btn('📅 Mon calendrier du mois', 'mini', () => loadCalendrier()); cb0.style.cssText = 'display:block;width:100%;margin-top:10px;padding:9px'; pc.appendChild(cb0);
   app.appendChild(pc);
   // Un message coché « fait » disparaît de l'accueil du joueur (il reste visible, comme fait, côté PP et staff)
   const aFaire = (state.notes || []).filter(x => !x.fait), faits = (state.notes || []).filter(x => x.fait);
@@ -289,7 +301,7 @@ function rpe() {
   app.appendChild(btn('‹ Retour', 'back', home));
   app.appendChild(el('p', 'sub', 'Quelle séance ? (une ou plusieurs)'));
   const tabs = el('div', 'tabs'), zone = el('div'), boxes = {};
-  Object.keys(S).forEach(k => {
+  Object.keys(S).filter(k => !(k === 'match' && state && state.horsMatch)).forEach(k => {
     boxes[k] = el('div', 'hide'); zone.appendChild(boxes[k]);
     scale(boxes[k], 10, k, 'Difficulté de la séance ' + S[k], 'Très facile', 'Maximale');
     const t = btn(S[k], '', () => { const on = t.classList.toggle('on'); boxes[k].classList.toggle('hide', !on); if (!on) { delete form[k]; boxes[k].querySelectorAll('button').forEach(b => b.classList.remove('on')); } });
@@ -761,6 +773,7 @@ function fiche(d) {
   app.appendChild(nc);
   app.appendChild(carteMesures(d));
   app.appendChild(carteCardio(d));
+  app.appendChild(carteMatchsJoueur(d.matchs));
   app.appendChild(carteTI(d.instru || [], 'Tests instrumentés (force, sauts, isocinétique)', 'Aucun test instrumenté (menu Saisir un test, onglet « Force, isocinétique, plateforme »).'));
   app.appendChild(carteDouleurs(d));
   if ((d.commentaires28 || []).length) app.appendChild(carteCommentaires(d));
@@ -912,13 +925,15 @@ function planningVue(d, ok, edit) {
   const hh = v => v ? v.replace('h', ':') : '';
   const de = field(c1, 'Début', inp('time', e ? hh(e.debut) : '')), fi = field(c2, 'Fin', inp('time', e ? hh(e.fin) : ''));
   const li = field(f, 'Lieu', inp('text', e ? e.lieu : (lieux[type] || ''), 'ex. CREPS, Palais JFK'));
+  const cm = el('input'); cm.type = 'text'; cm.placeholder = 'ex. prendre baskets (facultatif)'; cm.value = e ? (e.com || '') : '';
   d.types.forEach(t => { const b = btn(t, t === type ? 'on' : '', () => {
     if (li.value === '' || li.value === (lieux[type] || '')) li.value = lieux[t] || '';
     type = t; [...tr.children].forEach(x => x.classList.toggle('on', x === b)); }); tr.appendChild(b); });
   const gr = el('select'); (d.groupes.length ? d.groupes : ['Tous']).forEach(g => gr.appendChild(new Option(g, g)));
   if (e) { if (![...gr.options].some(o => o.value === e.groupe)) gr.appendChild(new Option(e.groupe, e.groupe)); gr.value = e.groupe; }
   field(f, 'Groupe (ou un seul joueur)', gr);
-  const val = () => ({ jour: jo.value, type: type, debut: de.value, fin: fi.value, groupe: gr.value, lieu: li.value, depuis: d.debut, nb: 14, prevenir: prevenir });
+  field(f, 'Commentaire visible par les joueurs', cm);
+  const val = () => ({ jour: jo.value, type: type, debut: de.value, fin: fi.value, groupe: gr.value, lieu: li.value, com: cm.value, depuis: d.debut, nb: 14, prevenir: prevenir });
   const ab = e
     ? btn('Enregistrer la modification', 'big', () => call('modifierSeance', r => planningVue(r, 'Séance modifiée : ' + type + ' le ' + jourTxt(jo.value) + '.'), B.token, e, val()))
     : btn('Ajouter au planning', 'big', () => call('ajouterSeance', r => planningVue(r, 'Séance ajoutée : ' + type + ' le ' + jourTxt(jo.value) + '.'), B.token, val()));
@@ -936,7 +951,7 @@ function planningVue(d, ok, edit) {
   d.seances.forEach(s => {
     if (s.jour !== dernier) { dernier = s.jour; const h = el('div', 'lab', jourTxt(s.jour)); h.style.cssText = 'font-weight:700;color:#182845;margin-top:12px'; l.appendChild(h); }
     const r = el('div', 'line ex');
-    const t = el('div'); t.appendChild(el('b', '', s.type + ' · ' + (s.debut || '?') + (s.fin ? '–' + s.fin : ''))); t.appendChild(el('span', '', s.groupe + (s.lieu ? ' · ' + s.lieu : '')));
+    const t = el('div'); t.appendChild(el('b', '', s.type + ' · ' + (s.debut || '?') + (s.fin ? '–' + s.fin : ''))); t.appendChild(el('span', '', s.groupe + (s.lieu ? ' · ' + s.lieu : '') + (s.com ? ' · 💬 ' + s.com : '')));
     const bs = el('div'); bs.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end';
     if (s.type === 'Muscu' && B.role === 'coach') bs.appendChild(btn('Séance', 'mini', () => loadConcepteur(s.jour)));
     bs.appendChild(btn('Modifier', 'mini', () => planningVue(d, '', s)));
@@ -1018,6 +1033,7 @@ function infos() {
   clear();
   app.appendChild(btn('‹ Retour', 'back', home));
   app.appendChild(el('h2', '', 'Infos utiles'));
+  app.appendChild(carteEchelles());
   INFOS.forEach(([titre, l]) => { const c = el('div', 'card infos'); c.appendChild(el('div', 'q', titre)); const ul = el('ul'); ul.style.padding = '0'; l.forEach(t => ul.appendChild(el('li', '', t))); c.appendChild(ul); app.appendChild(c); });
 }
 
@@ -1865,6 +1881,209 @@ function remplirQuestionnaire(q) {
   app.appendChild(btn(q.fait ? 'Modifier mes réponses' : 'Envoyer mes réponses', 'big', ev => { ev.target.disabled = true; call('repondreQuestionnaire', s => { state = s; home(); msg.appendChild(el('div', 'card ok', 'Merci, réponses envoyées !')); }, B.token, q.id, R); }));
 }
 
+// ---- v45 : calendrier du mois, rendez-vous, feuilles de match ----
+const MOIS_FR = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+const isoJ = d => d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+const aujIso = () => isoJ(new Date());
+const retourAccueil = () => B.role === 'joueur' ? home() : (coachData ? coach() : loadCoach(''));
+function loadCalendrier(mois) {
+  const m = mois || aujIso().slice(0, 7), q = m.split('-').map(Number), p1 = new Date(q[0], q[1] - 1, 1);
+  const deb = new Date(p1); deb.setDate(1 - ((p1.getDay() + 6) % 7));
+  chargement(); call('calendrier', d => calendrierVue(d, m), B.token, isoJ(deb), 42);
+}
+function evtsJour(d, j) {
+  const out = [];
+  d.matchs.filter(x => x.jour === j).forEach(x => out.push({ k: 'match', h: x.heure, t: 'Match N1 ' + (x.dom ? 'vs ' : 'à ') + nomEq(x.adv) + (x.score ? ' (' + x.score + ')' : ''), s: x.dom ? 'Domicile' : 'Extérieur' }));
+  d.seances.filter(x => x.jour === j && !(x.type === 'Match' && d.matchs.some(m => m.jour === j))).forEach(x => out.push({ k: x.type.toLowerCase(), h: x.debut, t: x.type + (x.fin ? ' ' + x.debut + '–' + x.fin : ''), s: [d.staff && x.groupe !== 'Tous' ? x.groupe : '', x.lieu].filter(Boolean).join(' · '), c: x.com }));
+  d.seances.filter(x => x.jour === j && x.type === 'Match' && d.matchs.some(m => m.jour === j)).forEach(x => { const e = out.find(o => o.k === 'match'); if (e && x.com) e.c = x.com; if (e && x.lieu) e.s += ' · ' + x.lieu; });
+  d.rdv.filter(x => x.jour === j).forEach(x => out.push({ k: 'rdv', h: x.debut, t: x.titre + ' ' + x.debut + (x.fin ? '–' + x.fin : ''), s: [d.staff ? x.cible : '', x.lieu].filter(Boolean).join(' · '), c: x.com }));
+  return out.sort((a, b) => (a.h || '').localeCompare(b.h || ''));
+}
+function calendrierVue(d, mois) {
+  clear(); app.appendChild(btn('‹ Retour', 'back', retourAccueil));
+  const q = mois.split('-').map(Number);
+  const nav = el('div', 'calnav'), prec = new Date(q[0], q[1] - 2, 1), suiv = new Date(q[0], q[1], 1);
+  nav.append(btn('‹', 'mini', () => loadCalendrier(isoJ(prec).slice(0, 7))), el('h2', '', MOIS_FR[q[1] - 1] + ' ' + q[0]), btn('›', 'mini', () => loadCalendrier(isoJ(suiv).slice(0, 7))));
+  app.appendChild(nav);
+  const g = el('div', 'calg'); ['L', 'M', 'M', 'J', 'V', 'S', 'D'].forEach(x => g.appendChild(el('div', 'calh', x)));
+  const det = el('div', 'card'), auj = aujIso();
+  const montre = j => {
+    det.innerHTML = ''; det.appendChild(el('div', 'q', jourTxt(j)));
+    const ev = evtsJour(d, j);
+    if (!ev.length) det.appendChild(el('div', 'hint', 'Rien de prévu.'));
+    ev.forEach(e => { const l = el('div', 'cale ' + e.k); l.appendChild(el('b', '', e.t)); if (e.s) l.appendChild(el('span', '', e.s)); if (e.c) l.appendChild(el('span', 'calc', '💬 ' + e.c)); det.appendChild(l); });
+    [...g.querySelectorAll('.cald')].forEach(c => c.classList.toggle('sel', c.dataset.j === j));
+  };
+  const q0 = d.debut.split('-').map(Number);
+  for (let i = 0; i < 42; i++) {
+    const dt = new Date(q0[0], q0[1] - 1, q0[2] + i), j = isoJ(dt), ev = evtsJour(d, j);
+    const c = el('button', 'cald' + (dt.getMonth() !== q[1] - 1 ? ' hors' : '') + (j === auj ? ' auj' : '')); c.type = 'button'; c.dataset.j = j;
+    c.appendChild(el('span', 'caln', String(dt.getDate())));
+    const pts = el('div', 'calp'); ev.slice(0, 4).forEach(e => pts.appendChild(el('i', e.k))); c.appendChild(pts);
+    c.onclick = () => montre(j); g.appendChild(c);
+  }
+  app.appendChild(g);
+  const lg = el('div', 'call'); [['hand', 'Hand'], ['muscu', 'Muscu'], ['match', 'Match'], ['rdv', 'Rendez-vous']].forEach(([k, t]) => { const s = el('span'); s.append(el('i', k), t); lg.appendChild(s); }); app.appendChild(lg);
+  app.appendChild(det);
+  montre(auj.slice(0, 7) === mois ? auj : mois + '-01');
+}
+
+// Rendez-vous (PP et staff)
+function loadRdv(ok) { chargement(); const go = () => call('calendrier', d => rdvVue(d, ok), B.token, aujIso(), 62); coachData ? go() : call('tableauCoach', x => { coachData = x; go(); }, B.token, ''); }
+function rdvVue(d, ok, e) {
+  clear(); app.appendChild(btn('‹ Retour', 'back', retourAccueil));
+  app.appendChild(el('h2', '', 'Rendez-vous'));
+  if (ok) msg.appendChild(el('div', 'card ok', ok));
+  const f = el('div', 'card'); f.appendChild(el('div', 'q', e ? 'Modifier le rendez-vous' : 'Nouveau rendez-vous'));
+  const ti = field(f, 'Titre', inp('text', e ? e.titre : '', 'ex. Vidéo, entretien, réunion'));
+  const g2 = el('div', 'grid2'), a = el('div'), b = el('div'); g2.append(a, b); f.appendChild(g2);
+  const hh = v => v ? v.replace('h', ':') : '';
+  const jo = field(a, 'Date', inp('date', e ? e.jour : aujIso())), li = field(b, 'Lieu', inp('text', e ? e.lieu : '', 'ex. salle vidéo'));
+  const g3 = el('div', 'grid2'), a3 = el('div'), b3 = el('div'); g3.append(a3, b3); f.appendChild(g3);
+  const de = field(a3, 'Début', inp('time', e ? hh(e.debut) : '')), fi = field(b3, 'Fin (facultatif)', inp('time', e ? hh(e.fin) : ''));
+  const co = field(f, 'Commentaire (ex. prendre baskets)', inp('text', e ? e.com : '', 'Facultatif'));
+  f.appendChild(el('div', 'lab', 'Pour qui ?'));
+  const c0 = e ? e.c : { mode: 'tous' };
+  let cible = { mode: c0.mode, equipe: c0.equipe };
+  const vr = el('div'); vr.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-top:6px';
+  const equipes = [...new Set(coachData.joueurs.map(p => p.team).filter(Boolean))];
+  const choisis = new Set(c0.noms || []), postes = new Set(c0.postes || []), lj = el('div', 'pick hide'), lp = el('div', 'pick hide');
+  coachData.joueurs.forEach(p => { const lab = el('label'), cb = el('input'); cb.type = 'checkbox'; cb.checked = choisis.has(p.name); cb.onchange = () => cb.checked ? choisis.add(p.name) : choisis.delete(p.name); lab.append(cb, el('span', '', p.name + (p.nom ? ' ' + p.nom : '') + ' (' + (p.pos || p.team) + ')')); lj.appendChild(lab); });
+  [['Base arrière', 'ARG, DC, ARD'], ['Ailiers', 'AG, AD'], ['Pivots', 'PIVOT'], ['Gardiens', 'GB']].forEach(([k, s]) => { const lab = el('label'), cb = el('input'); cb.type = 'checkbox'; cb.checked = postes.has(k); cb.onchange = () => cb.checked ? postes.add(k) : postes.delete(k); lab.append(cb, el('span', '', k + ' (' + s + ')')); lp.appendChild(lab); });
+  const tg = el('label', 'fait'), tgc = el('input'); tgc.type = 'checkbox'; tgc.checked = true; tg.style.marginTop = '10px';
+  const tgt = el('div'); tgt.appendChild(el('b', '', 'Prévenir sur Telegram')); tgt.appendChild(el('div', 'hint', 'Pour un rendez-vous collectif (groupe, équipe ou postes) : message « Nouveau rendez-vous le … à … », sans titre ni nom. Si les rappels sont activés.')); tg.append(tgc, tgt);
+  const opts = [['tous', 'Tout le groupe']].concat(equipes.map(t => ['e:' + t, t]), [['postes', 'Des postes'], ['joueurs', 'Des joueurs'], ['staff', 'Staff']]);
+  const cleAct = c0.mode === 'equipe' ? 'e:' + c0.equipe : c0.mode;
+  const applique = k => { cible = k.startsWith('e:') ? { mode: 'equipe', equipe: k.slice(2) } : { mode: k }; lj.classList.toggle('hide', k !== 'joueurs'); lp.classList.toggle('hide', k !== 'postes'); tg.style.display = k === 'joueurs' || k === 'staff' ? 'none' : ''; };
+  opts.forEach(([k, lbl]) => { const bb = btn(lbl, 'mini' + (k === cleAct ? ' on' : ''), () => { applique(k); [...vr.children].forEach(x => x.classList.toggle('on', x === bb)); }); bb.type = 'button'; vr.appendChild(bb); });
+  f.append(vr, lp, lj, tg); applique(cleAct);
+  const val = () => ({ id: e ? e.id : '', jour: jo.value, debut: de.value, fin: fi.value, titre: ti.value, lieu: li.value, com: co.value, prevenir: tgc.checked, cible: Object.assign({}, cible, cible.mode === 'joueurs' ? { noms: [...choisis] } : cible.mode === 'postes' ? { postes: [...postes] } : {}) });
+  const ab = btn(e ? 'Enregistrer la modification' : 'Ajouter le rendez-vous', 'big', () => call('enregistrerRdv', r => loadRdv((e ? 'Rendez-vous modifié.' : 'Rendez-vous ajouté.') + notifTxt(r.notif)), B.token, val()));
+  ab.style.marginTop = '12px'; f.appendChild(ab);
+  if (e) { const an = btn('Annuler la modification', 'mini', () => rdvVue(d)); an.style.cssText = 'display:block;width:100%;padding:10px;margin-top:6px'; f.appendChild(an); }
+  app.appendChild(f);
+  const l = el('div', 'card'); l.appendChild(el('div', 'q', 'À venir (2 mois)'));
+  if (!d.rdv.length) l.appendChild(el('div', 'hint', 'Aucun rendez-vous.'));
+  d.rdv.forEach(x => { const r = el('div', 'line ex'); const t = el('div'); t.appendChild(el('b', '', jourTxt(x.jour) + ' · ' + x.debut + (x.fin ? '–' + x.fin : '') + ' · ' + x.titre)); t.appendChild(el('span', '', [x.cible, x.lieu, x.com ? '💬 ' + x.com : ''].filter(Boolean).join(' · ')));
+    const bs = el('div'); bs.style.cssText = 'display:flex;gap:6px'; bs.append(btn('Modifier', 'mini', () => rdvVue(d, '', x)), btn('✕', 'mini', () => { if (confirm('Supprimer « ' + x.titre + ' » ?')) call('supprimerRdv', () => loadRdv('Rendez-vous supprimé.'), B.token, x.id); }));
+    r.append(t, bs); l.appendChild(r); });
+  l.appendChild(el('div', 'hint', 'Les joueurs concernés voient le rendez-vous dans « Au programme aujourd\'hui » et dans leur calendrier du mois.'));
+  app.appendChild(l);
+}
+
+// Feuilles de match (PP et staff)
+const FM_STAFF = { kine: ['Roselyne', 'Clément'], pp: ['Alexandre', 'Sacha'], coach: ['Romain'], adjoint: ['Sylvain'] };
+const FM_COLS = [['min', 'Min'], ['buts', 'Buts'], ['tirs', 'Tirs'], ['arrets', 'Arrêts'], ['tirsSubis', 'Tirs subis'], ['pd', 'Passes D'], ['deuxMin', '2 min'], ['jaune', 'Jaune'], ['rouge', 'Rouge'], ['bleu', 'Bleu']];
+let FML = [];
+function loadFeuilles(ok) {
+  chargement();
+  const go = () => call('feuillesMatch', l => { FML = l; call('resultats', r => { RES = r; feuillesVue(ok); }, B.token, false); }, B.token);
+  coachData ? go() : call('tableauCoach', x => { coachData = x; go(); }, B.token, '');
+}
+function feuillesVue(ok) {
+  clear(); app.appendChild(btn('‹ Retour', 'back', retourAccueil));
+  app.appendChild(el('h2', '', 'Feuilles de match'));
+  if (ok) msg.appendChild(el('div', 'card ok', ok));
+  const nb = btn('+ Nouvelle feuille de match', 'big', () => formFeuille()); app.appendChild(nb);
+  if (FML.length) {
+    const tot = {}; FML.forEach(f => f.joueurs.forEach(j => { const t = tot[j.prenom] = tot[j.prenom] || { m: 0, min: 0, buts: 0, tirs: 0, arrets: 0, tirsSubis: 0, deuxMin: 0 }; t.m++; ['min', 'buts', 'tirs', 'arrets', 'tirsSubis', 'deuxMin'].forEach(k => { t[k] += Number(j[k]) || 0; }); }));
+    const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Cumul de la saison (feuilles saisies)'));
+    const w = el('div', 'tabwrap'), tb = el('table', 'clt'); w.appendChild(tb);
+    const h = el('tr'); ['Joueur', 'Matchs', 'Min', 'Buts', 'Tirs', '% tirs', 'Arrêts', '% arrêts', '2 min'].forEach((x, i) => h.appendChild(el('th', i ? 'num' : '', x))); tb.appendChild(h);
+    Object.keys(tot).sort((a, b) => tot[b].min - tot[a].min).forEach(n => { const t = tot[n], r = el('tr'); [n, t.m, t.min, t.buts, t.tirs, t.tirs ? Math.round(t.buts / t.tirs * 100) + ' %' : '—', t.arrets, t.tirsSubis ? Math.round(t.arrets / t.tirsSubis * 100) + ' %' : '—', t.deuxMin].forEach((v, i) => r.appendChild(el('td', i ? 'num' : 'eq', String(v)))); tb.appendChild(r); });
+    c.appendChild(w); app.appendChild(c);
+  }
+  const l = el('div', 'card'); l.appendChild(el('div', 'q', 'Historique'));
+  if (!FML.length) l.appendChild(el('div', 'hint', 'Aucune feuille de match pour l\'instant.'));
+  FML.forEach(f => { const r = el('div', 'line ex'), t = el('div');
+    t.appendChild(el('b', '', fr(f.jour) + ' · ' + (f.lieu === 'Extérieur' ? 'à ' : 'vs ') + f.adv + (f.bn !== null && f.ba !== null ? ' · ' + f.bn + '-' + f.ba : '')));
+    t.appendChild(el('span', '', f.compet + ' · ' + f.joueurs.length + ' joueurs · kiné ' + (f.kine || '—') + ' · PP ' + (f.pp || '—') + ' · coach ' + (f.coach || '—') + (f.adjoint ? ' / ' + f.adjoint : '')));
+    const bs = el('div'); bs.style.cssText = 'display:flex;gap:6px'; bs.append(btn('Ouvrir', 'mini', () => formFeuille(f)), btn('✕', 'mini', () => { if (confirm('Supprimer la feuille du ' + fr(f.jour) + ' ?')) call('supprimerFeuille', x => { FML = x; feuillesVue('Feuille supprimée.'); }, B.token, f.id); }));
+    r.append(t, bs); l.appendChild(r); });
+  app.appendChild(l);
+}
+function choixStaff(parent, label, liste, val) {
+  const autres = val && liste.indexOf(val) < 0;
+  const s = field(parent, label, choixListe([['', '—']].concat(liste, [['__autre', 'Autre…']]), autres ? '__autre' : (val || '')));
+  const t = libre(autres ? val : '', '', 'Nom'); parent.appendChild(t);
+  const vis = () => { t.style.display = s.value === '__autre' ? '' : 'none'; }; s.onchange = vis; vis();
+  return { get value() { return s.value === '__autre' ? t.value : s.value; } };
+}
+function formFeuille(f) {
+  f = f || {};
+  clear(); app.appendChild(btn('‹ Retour', 'back', () => feuillesVue()));
+  app.appendChild(el('h2', '', f.id ? 'Feuille de match' : 'Nouvelle feuille de match'));
+  const c = el('div', 'card');
+  const club = RES ? RES.club : '', nos = RES ? RES.matchs.filter(m => m.dom === club || m.ext === club) : [];
+  let jo, adv, lieu = f.lieu || 'Domicile', bn, ba;
+  if (!f.id && nos.length) {
+    const opt = [['', 'Choisir un match N1 (remplit date, adversaire, score)…']].concat(nos.map((m, i) => [String(i), 'J' + m.j + ' · ' + (m.date ? fr(m.date.slice(0, 10)) + ' · ' : '') + (m.dom === club ? 'vs ' + nomEq(m.ext) : 'à ' + nomEq(m.dom)) + (m.bd !== null ? ' · ' + (m.dom === club ? m.bd + '-' + m.be : m.be + '-' + m.bd) : '')]));
+    const pm = field(c, 'Match N1', choixListe(opt, ''));
+    pm.onchange = () => { const m = nos[Number(pm.value)]; if (!m) return; if (m.date) jo.value = m.date.slice(0, 10); adv.value = nomEq(m.dom === club ? m.ext : m.dom); lieu = m.dom === club ? 'Domicile' : 'Extérieur'; [...lr.children].forEach(x => x.classList.toggle('on', x.textContent === lieu)); if (m.bd !== null) { bn.value = m.dom === club ? m.bd : m.be; ba.value = m.dom === club ? m.be : m.bd; } };
+  }
+  const g = el('div', 'grid2'), a = el('div'), b = el('div'); g.append(a, b); c.appendChild(g);
+  jo = field(a, 'Date', inp('date', f.jour || aujIso())); adv = field(b, 'Adversaire', inp('text', f.adv || '', 'ex. ROC Aveyron'));
+  const lr = el('div', 'tabs'); ['Domicile', 'Extérieur'].forEach(x => { const bb = btn(x, x === lieu ? 'on' : '', () => { lieu = x; [...lr.children].forEach(y => y.classList.toggle('on', y === bb)); }); lr.appendChild(bb); });
+  c.appendChild(el('div', 'lab', 'Lieu')); c.appendChild(lr);
+  const g2 = el('div', 'grid2'), a2 = el('div'), b2 = el('div'); g2.append(a2, b2); c.appendChild(g2);
+  const cp = field(a2, 'Compétition', choixListe(['N1', 'Coupe de France', 'Amical', 'Autre'], f.compet || 'N1'));
+  const sc = el('div', 'grid2'), s1 = el('div'), s2 = el('div'); sc.append(s1, s2); b2.appendChild(sc);
+  bn = field(s1, 'Nous', inp('number', f.bn === null || f.bn === undefined ? '' : f.bn)); ba = field(s2, 'Eux', inp('number', f.ba === null || f.ba === undefined ? '' : f.ba));
+  const g3 = el('div', 'grid2'), a3 = el('div'), b3 = el('div'); g3.append(a3, b3); c.appendChild(g3);
+  const kine = choixStaff(a3, 'Kiné', FM_STAFF.kine, f.kine), pp = choixStaff(b3, 'PP', FM_STAFF.pp, f.pp);
+  const g4 = el('div', 'grid2'), a4 = el('div'), b4 = el('div'); g4.append(a4, b4); c.appendChild(g4);
+  const co = choixStaff(a4, 'Coach', FM_STAFF.coach, f.id ? f.coach : 'Romain'), ad = choixStaff(b4, 'Coach adjoint', FM_STAFF.adjoint, f.id ? f.adjoint : 'Sylvain');
+  app.appendChild(c);
+  // joueurs
+  const J = (f.joueurs || []).map(j => Object.assign({}, j));
+  const cj = el('div', 'card'); cj.appendChild(el('div', 'q', 'Joueurs sur la feuille'));
+  cj.appendChild(el('div', 'hint', 'Coche les joueurs de la feuille, puis complète leur temps de jeu et leurs stats (cases vides acceptées). Les joueurs non cochés n\'ont pas de RPE match à donner ce jour-là.'));
+  const pick = el('div', 'pick'); cj.appendChild(pick);
+  const tw = el('div', 'tabwrap'), tb = el('table', 'clt fmt'); tw.appendChild(tb); cj.appendChild(tw);
+  const rendu = () => {
+    tb.innerHTML = ''; const h = el('tr'); ['Joueur', 'N°'].concat(FM_COLS.map(x => x[1])).forEach(x => h.appendChild(el('th', '', x))); tb.appendChild(h);
+    J.forEach(j => { const r = el('tr'); r.appendChild(el('td', 'eq', j.prenom));
+      const n = inp('text', j.num || ''); n.className = 'fmi'; n.oninput = () => { j.num = n.value; }; const tdn = el('td'); tdn.appendChild(n); r.appendChild(tdn);
+      FM_COLS.forEach(([k]) => { const i = inp('number', j[k] === null || j[k] === undefined ? '' : j[k]); i.className = 'fmi'; i.inputMode = 'numeric'; i.oninput = () => { j[k] = i.value; }; const td = el('td'); td.appendChild(i); r.appendChild(td); });
+      tb.appendChild(r); });
+  };
+  coachData.joueurs.forEach(p => { const lab = el('label'), cb = el('input'); cb.type = 'checkbox'; cb.checked = J.some(j => j.prenom === p.name);
+    cb.onchange = () => { if (cb.checked) { if (!J.some(j => j.prenom === p.name)) J.push({ prenom: p.name, num: p.maillot || '' }); } else { const i = J.findIndex(j => j.prenom === p.name); if (i >= 0) J.splice(i, 1); } rendu(); };
+    lab.append(cb, el('span', '', p.name + (p.nom ? ' ' + p.nom : '') + (p.pos ? ' (' + p.pos + ')' : ''))); pick.appendChild(lab); });
+  rendu();
+  const no = field(cj, 'Notes', inp('text', f.notes || '', 'Facultatif'));
+  const sv = btn('Enregistrer la feuille', 'big', () => call('enregistrerFeuille', l => { FML = l; feuillesVue('Feuille enregistrée.'); }, B.token, { id: f.id || '', jour: jo.value, adv: adv.value, lieu: lieu, compet: cp.value, bn: bn.value, ba: ba.value, kine: kine.value, pp: pp.value, coach: co.value, adjoint: ad.value, notes: no.value, joueurs: J }));
+  sv.style.marginTop = '12px'; cj.appendChild(sv);
+  app.appendChild(cj);
+}
+function carteMatchsJoueur(l) {
+  const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Matchs (feuilles de match)'));
+  if (!l || !l.length) { c.appendChild(el('div', 'hint', 'Aucune feuille de match avec ce joueur.')); return c; }
+  const s = k => l.reduce((a, x) => a + (Number(x[k]) || 0), 0);
+  const kp = el('div', 'kpis'); [['Matchs', l.length], ['Minutes', s('min')], ['Buts', s('buts')], ['Tirs', s('tirs') ? s('tirs') + ' (' + Math.round(s('buts') / s('tirs') * 100) + ' %)' : '—'], ['Arrêts', s('tirsSubis') ? s('arrets') + ' (' + Math.round(s('arrets') / s('tirsSubis') * 100) + ' %)' : s('arrets') || '—'], ['2 min', s('deuxMin')]].forEach(([t, v]) => { const k = el('div', 'kpi'); k.append(el('small', '', t), el('b', '', String(v))); kp.appendChild(k); });
+  c.appendChild(kp);
+  const w = el('div', 'tabwrap'), tb = el('table', 'clt'); w.appendChild(tb);
+  const h = el('tr'); ['Date', 'Match', 'Min', 'Buts', 'Tirs', 'Arrêts', '2 min'].forEach((x, i) => h.appendChild(el('th', i > 1 ? 'num' : '', x))); tb.appendChild(h);
+  l.slice().reverse().forEach(x => { const r = el('tr'); [fr(x.jour), (x.lieu === 'Extérieur' ? 'à ' : 'vs ') + x.adv + (x.bn !== null && x.ba !== null ? ' ' + x.bn + '-' + x.ba : '')].concat(['min', 'buts', 'tirs', 'arrets', 'deuxMin'].map(k => x[k] === null || x[k] === undefined ? '—' : x[k])).forEach((v, i) => r.appendChild(el('td', i > 1 ? 'num' : i ? 'eq' : '', String(v)))); tb.appendChild(r); });
+  c.appendChild(w);
+  return c;
+}
+
+// Échelles (onglet Infos utiles des joueurs)
+function carteEchelles() {
+  const c = el('div', 'card infos'); c.appendChild(el('div', 'q', 'Échelles RPE et RIR'));
+  c.appendChild(el('div', 'lab', 'Ressenti de la séance (RPE de séance, 0 à 10)'));
+  c.appendChild(el('div', 'hint', 'À donner environ 30 minutes après la fin de la séance, pour la séance entière.'));
+  const t1 = el('table', 'ech'); [['0', 'Repos'], ['1', 'Très, très facile'], ['2', 'Facile'], ['3', 'Modéré'], ['4', 'Un peu dur'], ['5', 'Dur'], ['6', ''], ['7', 'Très dur'], ['8', ''], ['9', ''], ['10', 'Maximal']].forEach(([n, t]) => { const r = el('tr'); r.append(el('td', 'n', n), el('td', '', t)); t1.appendChild(r); }); c.appendChild(t1);
+  c.appendChild(el('div', 'hint', 'Échelle CR-10 modifiée de Foster et al. 2001 (J Strength Cond Res 15:109-115, PMID 11708692).'));
+  c.appendChild(el('div', 'lab', 'Intensité d\'un exercice de muscu (RPE / RIR)'));
+  c.appendChild(el('div', 'hint', 'RIR = répétitions en réserve : combien de répétitions tu aurais encore pu faire avec une bonne technique.'));
+  const t2 = el('table', 'ech'); const hd = el('tr'); ['RPE', 'RIR', 'Ce que tu ressens'].forEach(x => hd.appendChild(el('th', '', x))); t2.appendChild(hd);
+  [['10', '0', 'Effort maximal'], ['9,5', '0', 'Plus aucune répétition possible, mais la charge aurait pu être un peu plus lourde'], ['9', '1', 'Encore 1 répétition possible'], ['8,5', '1-2', 'Encore 1, peut-être 2 répétitions'], ['8', '2', 'Encore 2 répétitions'], ['7,5', '2-3', 'Encore 2, peut-être 3 répétitions'], ['7', '3', 'Encore 3 répétitions'], ['5-6', '4-6', 'Encore 4 à 6 répétitions'], ['3-4', '', 'Effort léger'], ['1-2', '', 'Effort très faible ou nul']].forEach(x => { const r = el('tr'); x.forEach((v, i) => r.appendChild(el('td', i < 2 ? 'n' : '', v))); t2.appendChild(r); }); c.appendChild(t2);
+  c.appendChild(el('div', 'hint', 'Échelle RPE basée sur les répétitions en réserve de Zourdos et al. 2016 (J Strength Cond Res 30:267-275, doi 10.1519/JSC.0000000000001049).'));
+  return c;
+}
+
 // ---- Résultats N1 et scénarios (v44) : données lues sur ffhandball.fr par le serveur ; classement selon le règlement FFHB (art. 3.3.1 et 3.3.3) ----
 let RES = null, SCEN = {};
 function loadMatchsN1(forcer) { chargement(); call('resultats', d => { RES = d; matchsN1Vue(); }, B.token, !!forcer); }
@@ -1932,8 +2151,8 @@ function matchsN1Vue() {
   if (d.erreur) app.appendChild(el('div', 'card warn', 'Actualisation impossible pour le moment (' + d.erreur + '). Affichage des dernières données gardées.'));
   if (d.peutActualiser) { const b = btn('↻ Actualiser depuis la FFHB', 'mini', () => loadMatchsN1(true)); b.style.marginBottom = '10px'; app.appendChild(b); }
   if (!d.matchs.length) { app.appendChild(el('p', 'sub', 'Pas encore de données.')); return; }
-  const t = el('div', 'tabs'), zone = el('div'); t.style.gridTemplateColumns = '1fr 1fr 1fr';
-  const vues = [['cl', 'Classement', () => vueClassement(zone, d, nous)], ['nous', 'Nos matchs', () => vueNosMatchs(zone, d, nous)], ['scen', 'Scénarios', () => vueScenarios(zone, d, nous)]];
+  const staffV = B.role !== 'joueur', t = el('div', 'tabs'), zone = el('div'); t.style.gridTemplateColumns = staffV ? '1fr 1fr' : '1fr 1fr';
+  const vues = [['cl', 'Classement', () => vueClassement(zone, d, nous)], ['nous', 'Nos matchs', () => vueNosMatchs(zone, d, nous)]].concat(staffV ? [['stats', 'Statistiques', () => vueStatsN1(zone, d, nous)], ['scen', 'Scénarios', () => vueScenarios(zone, d, nous)]] : []);
   const bs = vues.map(([k, txt, f]) => { const b = btn(txt, '', () => { bs.forEach(x => x.classList.remove('on')); b.classList.add('on'); zone.innerHTML = ''; f(); }); t.appendChild(b); return b; });
   app.append(t, zone); bs[0].click();
 }
@@ -1941,7 +2160,7 @@ function tableCl(lignes, nous, extra) {
   const w = el('div', 'tabwrap'), tb = el('table', 'clt'); w.appendChild(tb);
   const h = el('tr'); ['', 'Équipe', 'Pts', 'J', 'G', 'N', 'P', 'Diff'].concat(extra ? extra.titres : []).forEach((x, i) => h.appendChild(el('th', i > 1 ? 'num' : '', x))); tb.appendChild(h);
   lignes.forEach(l => {
-    const r = el('tr', nous(l.equipe) ? 'nous' : ''); r.appendChild(el('td', 'num', String(l.place))); r.appendChild(el('td', 'eq', nomEq(l.equipe)));
+    const nE = lignes.length, z = l.place === 1 ? ' zmonte' : l.place > nE - 2 ? ' zdesc' : ''; const r = el('tr', (nous(l.equipe) ? 'nous' : '') + z); r.appendChild(el('td', 'num', String(l.place))); r.appendChild(el('td', 'eq', nomEq(l.equipe)));
     [l.pts, l.j, l.g, l.n, l.p, (l.diff > 0 ? '+' : '') + l.diff].forEach((v, i) => r.appendChild(el('td', 'num' + (i === 0 ? ' b' : ''), String(v))));
     if (extra) extra.cellules(l).forEach(c => r.appendChild(c));
     tb.appendChild(r);
@@ -1955,6 +2174,9 @@ function vueClassement(zone, d, nous) {
   const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Classement'));
   c.appendChild(tableCl(lignes, nous, { titres: ['5 derniers'], cellules: l => { const td = el('td', 'forme'); const f = d.matchs.filter(m => m.bd !== null && (m.dom === l.equipe || m.ext === l.equipe)).sort((x, y) => x.j - y.j).slice(-5).map(m => { const df = m.dom === l.equipe ? m.bd - m.be : m.be - m.bd; return df > 0 ? '1' : df === 0 ? '0' : '-1'; }); f.forEach(x => td.appendChild(el('span', 'fm ' + (x === '1' ? 'v' : x === '0' ? 'n' : 'd'), x === '1' ? 'V' : x === '0' ? 'N' : 'D'))); return [td]; } }));
   const ecart = d.classement.length && calc.some(x => off[x.equipe] && off[x.equipe].pts !== x.pts);
+  const lg = el('div', 'zleg'); lg.innerHTML = '<span class="zm"></span> 1er : accède à la poule Fédérale la saison suivante (si le cahier des charges CNCG est respecté) <span class="zd"></span> 11e et 12e : relégués en N2';
+  c.appendChild(lg);
+  c.appendChild(el('div', 'hint', 'Montées et descentes : règlements particuliers des championnats de France 2026-27, N1M, art. 3. Le meilleur 1er des poules 2, 3 et 4 (comparaison art. 3.3.4 du règlement général : place, puis points, différence de buts, buts marqués) joue la finale du championnat contre le 1er de la poule Fédérale (art. 2.2) ; seuls les 2 premiers de la poule Fédérale montent en Proligue.'));
   c.appendChild(el('div', 'hint', 'Victoire 3 pts, nul 2, défaite 1, forfait 0 (règlement des compétitions nationales FFHB, art. 3.3.1). ' + (ecart ? 'Attention : les points recalculés à partir des scores diffèrent du classement officiel (pénalité ou match à rejouer ?). Les scénarios partent des scores.' : 'Classement officiel de la FFHB, identique à celui recalculé à partir des scores.')));
   zone.appendChild(c);
 }
@@ -1973,9 +2195,53 @@ function vueNosMatchs(zone, d, nous) {
     if (m.bd !== null) {
       const a = dom ? m.bd : m.be, b = dom ? m.be : m.bd, r = a > b ? 'v' : a === b ? 'n' : 'd';
       const s = el('div', 'rms ' + r); s.appendChild(el('b', '', a + '-' + b)); if (m.md !== null) s.appendChild(el('small', '', 'MT ' + (dom ? m.md : m.me) + '-' + (dom ? m.me : m.md))); l.appendChild(s);
-    } else l.appendChild(el('div', 'rms a', 'à venir'));
+    } else if (B.role !== 'joueur') { const M = modeleRes(d.matchs, [...new Set(d.matchs.flatMap(z => [z.dom, z.ext]))]), pr = M.proba(m), pv = dom ? pr.v : pr.d, pdf = dom ? pr.d : pr.v; const z = el('div', 'rms a'); [['V', pv], ['N', pr.n], ['D', pdf]].forEach(([k, v]) => z.appendChild(el('small', '', k + ' ' + Math.round(v * 100) + ' %'))); l.appendChild(z); }
+    else l.appendChild(el('div', 'rms a', 'à venir'));
     c.appendChild(l);
   });
+  zone.appendChild(c);
+}
+function vueStatsN1(zone, d, nous) {
+  const ms = d.matchs.filter(m => m.bd !== null && (nous(m.dom) || nous(m.ext))).sort((a, b) => a.j - b.j);
+  const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Nos statistiques (' + ms.length + ' matchs joués)'));
+  if (!ms.length) { c.appendChild(el('div', 'hint', 'Pas encore de match joué.')); zone.appendChild(c); return; }
+  const eqs = d.classement.length ? d.classement.map(x => x.equipe) : [...new Set(d.matchs.flatMap(m => [m.dom, m.ext]))];
+  const cl = classerRes(eqs, d.matchs), place = {}; cl.forEach(x => { place[x.equipe] = x.place; });
+  const X = ms.map(m => { const dom = nous(m.dom), a = dom ? m.bd : m.be, b = dom ? m.be : m.bd, ma = dom ? m.md : m.me, mb = dom ? m.me : m.md; return { m, dom, a, b, ma, mb, adv: dom ? m.ext : m.dom, r: a > b ? 'V' : a === b ? 'N' : 'D' }; });
+  const bilan = l => { const v = l.filter(x => x.r === 'V').length, n = l.filter(x => x.r === 'N').length, p = l.length - v - n; return l.length ? v + 'V ' + n + 'N ' + p + 'D' : '—'; };
+  const moy = (l, f) => l.length ? virg(Math.round(l.reduce((s, x) => s + f(x), 0) / l.length * 10) / 10) : '—';
+  const pts = l => l.reduce((s, x) => s + (x.r === 'V' ? 3 : x.r === 'N' ? 2 : 1), 0);
+  const kp = el('div', 'kpis');
+  [['Buts marqués / match', moy(X, x => x.a)], ['Buts encaissés / match', moy(X, x => x.b)], ['Écart moyen', moy(X, x => x.a - x.b)], ['Points / match', moy(X, x => x.r === 'V' ? 3 : x.r === 'N' ? 2 : 1)]].forEach(([t, v]) => { const k = el('div', 'kpi'); k.append(el('small', '', t), el('b', '', String(v))); kp.appendChild(k); });
+  c.appendChild(kp);
+  const tb = el('table', 'ech'), ligne = (t, v) => { const r = el('tr'); r.append(el('td', '', t), el('td', 'n', v)); tb.appendChild(r); };
+  const dom = X.filter(x => x.dom), ext = X.filter(x => !x.dom), mi = Math.ceil(eqs.length / 2);
+  const haut = X.filter(x => place[x.adv] <= mi), bas = X.filter(x => place[x.adv] > mi);
+  const serre = X.filter(x => Math.abs(x.a - x.b) <= 2), net = X.filter(x => Math.abs(x.a - x.b) >= 5);
+  const mt = X.filter(x => x.ma !== null && x.mb !== null), devant = mt.filter(x => x.ma > x.mb), derriere = mt.filter(x => x.ma < x.mb), egal = mt.filter(x => x.ma === x.mb);
+  ligne('À domicile', bilan(dom) + ' · ' + moy(dom, x => x.a) + ' / ' + moy(dom, x => x.b) + ' buts');
+  ligne('À l\'extérieur', bilan(ext) + ' · ' + moy(ext, x => x.a) + ' / ' + moy(ext, x => x.b) + ' buts');
+  ligne('Contre la 1re moitié du classement (1er à ' + mi + 'e)', bilan(haut));
+  ligne('Contre la 2e moitié du classement', bilan(bas));
+  ligne('Matchs serrés (2 buts d\'écart ou moins)', bilan(serre));
+  ligne('Matchs à 5 buts d\'écart ou plus', bilan(net));
+  if (mt.length) {
+    ligne('Devant à la mi-temps', devant.length + ' fois → ' + bilan(devant));
+    ligne('Derrière à la mi-temps', derriere.length + ' fois → ' + bilan(derriere));
+    if (egal.length) ligne('À égalité à la mi-temps', egal.length + ' fois → ' + bilan(egal));
+    ligne('1re mi-temps (buts pour / contre)', moy(mt, x => x.ma) + ' / ' + moy(mt, x => x.mb));
+    ligne('2e mi-temps (buts pour / contre)', moy(mt, x => x.a - x.ma) + ' / ' + moy(mt, x => x.b - x.mb));
+  }
+  const ph = Math.ceil(X.length / 2), p1 = X.slice(0, ph), p2 = X.slice(ph);
+  if (p2.length) ligne('Points : ' + p1.length + ' premiers matchs / ' + p2.length + ' derniers', pts(p1) + ' / ' + pts(p2) + ' pts');
+  let sv = 0, sk = 0; for (let i = X.length - 1; i >= 0 && X[i].r === X[X.length - 1].r; i--) sv++; sk = X[X.length - 1].r;
+  ligne('Série en cours', sv + ' ' + (sk === 'V' ? 'victoire' : sk === 'N' ? 'nul' : 'défaite') + (sv > 1 ? 's' : ''));
+  const big = X.slice().sort((a, b) => (b.a - b.b) - (a.a - a.b)), pl = X.reduce((a, x) => x.a > a.a ? x : a, X[0]);
+  ligne('Plus large victoire', big[0].r === 'V' ? big[0].a + '-' + big[0].b + (big[0].dom ? ' vs ' : ' à ') + nomEq(big[0].adv) + ' (J' + big[0].m.j + ')' : '—');
+  const pire = big[big.length - 1]; ligne('Plus large défaite', pire.r === 'D' ? pire.a + '-' + pire.b + (pire.dom ? ' vs ' : ' à ') + nomEq(pire.adv) + ' (J' + pire.m.j + ')' : '—');
+  ligne('Match le plus prolifique', pl.a + ' buts marqués' + (pl.dom ? ' vs ' : ' à ') + nomEq(pl.adv) + ' (J' + pl.m.j + ')');
+  c.appendChild(tb);
+  c.appendChild(el('div', 'hint', 'Calculé à partir des scores de la FFHB (score final et mi-temps). Visible par le staff et les PP seulement.'));
   zone.appendChild(c);
 }
 function vueScenarios(zone, d, nous) {
@@ -1989,15 +2255,15 @@ function vueScenarios(zone, d, nous) {
       const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Fin de saison projetée'));
       const lignes = s.equipes.map(e => ({ equipe: e, moy: s.pts[e], pos: s.pos[e] })).sort((a, b) => b.moy - a.moy);
       const w = el('div', 'tabwrap'), tb = el('table', 'clt'); w.appendChild(tb);
-      const h = el('tr'); ['Équipe', 'Pts proj.', 'Place prob.', '1er', 'Top 4', 'Dernier'].forEach((x, i) => h.appendChild(el('th', i ? 'num' : '', x))); tb.appendChild(h);
+      const h = el('tr'); ['Équipe', 'Pts proj.', 'Place prob.', '1er', 'Relégation'].forEach((x, i) => h.appendChild(el('th', i ? 'num' : '', x))); tb.appendChild(h);
       const pc = v => { const x = v / s.n * 100; return x < 0.5 && x > 0 ? '< 1 %' : Math.round(x) + ' %'; };
-      lignes.forEach(l => { const r = el('tr', nous(l.equipe) ? 'nous' : ''); const mx = l.pos.indexOf(Math.max(...l.pos)); r.append(el('td', 'eq', nomEq(l.equipe)), el('td', 'num b', virg(Math.round(l.moy * 10) / 10)), el('td', 'num', (mx ? (mx + 1) + 'e' : '1er') + ' (' + pc(l.pos[mx]) + ')'), el('td', 'num', pc(l.pos[0])), el('td', 'num', pc(l.pos.slice(0, 4).reduce((a, b) => a + b, 0))), el('td', 'num', pc(l.pos[N - 1]))); tb.appendChild(r); });
+      lignes.forEach(l => { const r = el('tr', nous(l.equipe) ? 'nous' : ''); const mx = l.pos.indexOf(Math.max(...l.pos)); r.append(el('td', 'eq', nomEq(l.equipe)), el('td', 'num b', virg(Math.round(l.moy * 10) / 10)), el('td', 'num', (mx ? (mx + 1) + 'e' : '1er') + ' (' + pc(l.pos[mx]) + ')'), el('td', 'num', pc(l.pos[0])), el('td', 'num', pc(l.pos[N - 1] + l.pos[N - 2]))); tb.appendChild(r); });
       c.appendChild(w);
       const moi = s.equipes.find(nous);
       if (moi) {
         c.appendChild(el('div', 'lab', 'Saint-Raphaël : probabilité de chaque place finale'));
         const g = el('div', 'distp'); const mxv = Math.max(...s.pos[moi]);
-        s.pos[moi].forEach((v, i) => { const col = el('div', 'dpc'); const bar = el('div', 'dpb'); bar.style.height = Math.round(v / (mxv || 1) * 70) + 'px'; col.append(el('small', '', v / s.n >= 0.01 ? Math.round(v / s.n * 100) + '%' : ''), bar, el('div', 'dpl', String(i + 1))); g.appendChild(col); });
+        s.pos[moi].forEach((v, i) => { const col = el('div', 'dpc'); const bar = el('div', 'dpb' + (i === 0 ? ' m' : i >= N - 2 ? ' d' : '')); bar.style.height = Math.round(v / (mxv || 1) * 70) + 'px'; col.append(el('small', '', v / s.n >= 0.01 ? Math.round(v / s.n * 100) + '%' : ''), bar, el('div', 'dpl', String(i + 1))); g.appendChild(col); });
         c.appendChild(g);
       }
       const nf = Object.keys(SCEN).filter(k => SCEN[k]).length;
@@ -3220,7 +3486,7 @@ function menuPro() {
 }
 function fermerMenu() { document.body.classList.remove('navopen'); }
 function aller(k, f) { rubrique = k; fermerMenu(); document.body.classList.remove('impr'); remplirMenu(); f(); }
-const ICONES = { resultats: '🏆', cardio: '❤️', autorisations: '✍️', documents: '📄', accueil: '🏠', planning: '📅', concepteur: '🏋️', cycles: '🔄', echauffement: '🔥', etirement: '🧘', imprimer: '🖨️', joueurs: '👤', reathle: '🩹', evolution: '📈', questionnaires: '📝', note: '🗒️', saisie: '✏️', gestion: '🗂️', rappels: '🔔' };
+const ICONES = { resultats: '🏆', calendrier: '🗓️', rdv: '📌', feuilles: '📋', cardio: '❤️', autorisations: '✍️', documents: '📄', accueil: '🏠', planning: '📅', concepteur: '🏋️', cycles: '🔄', echauffement: '🔥', etirement: '🧘', imprimer: '🖨️', joueurs: '👤', reathle: '🩹', evolution: '📈', questionnaires: '📝', note: '🗒️', saisie: '✏️', gestion: '🗂️', rappels: '🔔' };
 function itemMenu(ic, txt, sous, cls, f) {
   const b = el('button', cls); b.type = 'button'; b.onclick = f;
   b.appendChild(el('span', 'ic', ic));
@@ -3241,6 +3507,8 @@ function remplirMenu() {
     ['', [['accueil', 'Accueil', 'Monitoring du jour', () => loadCoach(jour())]]],
     ['Séances', [
       ['planning', 'Planning des séances', '', () => loadPlanning(jour())],
+      ['calendrier', 'Calendrier du mois', 'Séances, matchs, rendez-vous', () => loadCalendrier()],
+      ['rdv', 'Rendez-vous', 'Joueurs, postes, équipe, staff', () => loadRdv()],
       !staff && ['concepteur', 'Concepteur de séances', 'Séances muscu', () => loadConcepteur(jour())],
       ['cycles', 'Cycles de muscu', 'Thèmes, deload', () => loadCycles(accueil)],
       !staff && ['echauffement', 'Protocole d\'échauffement', '', () => loadEchauffement()],
@@ -3252,6 +3520,7 @@ function remplirMenu() {
       ['evolution', 'Évolution du groupe', 'Charge et wellness, 4 semaines', loadEvolution],
       ['questionnaires', 'Questionnaires', '', () => loadQuestionnaires()],
       ['resultats', 'Résultats N1', 'Classement et scénarios', () => loadMatchsN1()],
+      ['feuilles', 'Feuilles de match', 'Composition, temps de jeu, stats', () => loadFeuilles()],
       ['documents', 'Documents', 'Partager un fichier', () => loadDocuments()],
       !staff && ['cardio', 'Importer une séance', 'Cardio, GPS / LPS', () => coachData ? loadImportCardio() : call('tableauCoach', d => { coachData = d; loadImportCardio(); }, B.token, '')],
       ['autorisations', 'Autorisations', 'Suivi cardio / GPS', () => loadAutorisations()],
