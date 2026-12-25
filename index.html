@@ -2175,18 +2175,16 @@ const RPE_SCALE = [
   [10, 'Maximal', 'Impossible d\'en faire plus.']];
 const rpeCol = n => ['#2e8b6a', '#2e8b6a', '#4c9a5e', '#7aa64a', '#a8a93a', '#d39b2a', '#e07f26', '#d9582a', '#c43d2a', '#a12020'][n - 1];
 function carteEchelles() {
-  const c = el('div', 'card infos'); c.appendChild(el('div', 'q', 'Lire les intensités : RPE et RIR'));
+  const c = el('div', 'card infos'); c.appendChild(el('div', 'q', 'Intensité des exercices : RPE et RIR'));
   c.appendChild(el('div', 'hint', 'Dans tes séances, l\'intensité est parfois donnée en RPE (ex. « RPE 7 ») ou en RIR (ex. « RIR 2 ») plutôt qu\'en kilos. C\'est l\'effort que tu dois viser : choisis la charge qui te met à ce niveau.'));
   const ligne = (t, coul, n, titre, sous) => { const r = el('tr'), td = el('td', '', String(n)); td.style.background = coul; const d = el('td'); d.append(el('b', '', titre), el('small', '', sous)); r.append(td, d); t.appendChild(r); };
   c.appendChild(el('div', 'lab', 'Échelle RPE (effort de 1 à 10)'));
-  c.appendChild(el('div', 'hint', 'En musculation, le RPE se lit sur la série. Sur le terrain, il se lit sur l\'effort du moment.'));
+  c.appendChild(el('div', 'hint', 'Cette échelle sert à lire l\'intensité des exercices programmés : le RPE se lit sur la série ou sur l\'exercice. Pour noter ta séance, utilise l\'échelle de l\'onglet RPE.'));
   const t1 = el('table', 'rpet'); RPE_SCALE.forEach(r => ligne(t1, rpeCol(r[0]), r[0], r[1], r[2])); c.appendChild(t1);
   c.appendChild(el('div', 'lab', 'RIR : répétitions en réserve'));
   c.appendChild(el('div', 'hint', 'Le RIR, c\'est le nombre de répétitions que tu aurais encore pu faire avec une bonne technique à la fin de ta série. Quand le programme indique « RIR 2 », arrête la série quand il ne t\'en reste plus que 2 dans le réservoir.'));
   const t2 = el('table', 'rpet'); [[0, 10, 'Échec : impossible d\'en faire une de plus.'], [1, 9, 'Il en restait 1.'], [2, 8, 'Il en restait 2.'], [3, 7, 'Il en restait 3.'], ['4+', '≤ 6', 'Il en restait 4 ou plus : la charge était légère.']].forEach(r => ligne(t2, rpeCol(typeof r[1] === 'number' ? r[1] : 5), r[0], 'RIR ' + r[0] + ' ≈ RPE ' + r[1] + ' sur la série', r[2])); c.appendChild(t2);
   c.appendChild(el('div', 'hint', 'Astuce : si tu fais plus de répétitions que prévu en gardant le RIR demandé, augmente un peu la charge la fois suivante. Si tu n\'y arrives pas, baisse-la.'));
-  c.appendChild(el('div', 'lab', 'Ton RPE après la séance'));
-  c.appendChild(el('div', 'hint', 'Quand tu donnes le RPE de ta séance dans l\'appli, utilise la même échelle, en une note globale pour toute la séance (idéalement 15 à 30 min après la fin), pas seulement pour la fin.'));
   return c;
 }
 
