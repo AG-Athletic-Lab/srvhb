@@ -532,7 +532,7 @@ function carteMesures(d) {
   const R = d.radar || { tests: [], joueurs: [] }, nk_ = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
   const nb = v => virg(Math.round(v * 10) / 10), sg = v => Math.round(v * 10) === 0 ? '=' : (v > 0 ? '+' : '') + nb(v);
   const wrap = el('div', 'tabwrap'), t = el('table', 'mes');
-  const h = el('tr'); ['Test', 'Résultat', 'Évolution', 'Meilleur', 'Moyenne', 'Moins bon', 'Écart à la moyenne', 'Écart au meilleur'].forEach(x => h.appendChild(el('th', '', x))); t.appendChild(h);
+  const h = el('tr'); ['Test', 'Résultat', 'Évolution', 'Plus élevé', 'Moyenne', 'Plus bas', 'Écart à la moyenne', 'Écart au meilleur'].forEach(x => h.appendChild(el('th', '', x))); t.appendChild(h);
   d.mesures.forEach(x => {
     const k = nk_(x.test), rt = R.tests.find(z => z.k === k), u = uniteTest(x.test), uu = u ? ' ' + u : '';
     if (/^(TAILLE|HEIGHT|STATURE)$/.test(k) && x.valeur < 3) x = Object.assign({}, x, { valeur: Math.round(x.valeur * 1000) / 10, delta: x.delta ? Math.round(x.delta * 1000) / 10 : x.delta });
@@ -546,7 +546,7 @@ function carteMesures(d) {
     if (l.length >= 2) {
       const min = !!(rt && rt.min), tri = l.slice().sort((a, b) => min ? a - b : b - a), m = l.reduce((a, b) => a + b, 0) / l.length;
       const rang = 1 + l.filter(v => min ? v < x.valeur : v > x.valeur).length;
-      [tri[0], m, tri[tri.length - 1]].forEach(v => r.appendChild(el('td', 'num', nb(v))));
+      [Math.max(...l), m, Math.min(...l)].forEach(v => r.appendChild(el('td', 'num', nb(v))));
       const em = x.valeur - m, eb = x.valeur - tri[0];
       const c6 = el('td', 'num ' + ((em >= 0) !== min ? 'pos' : 'neg'), sg(em)); r.appendChild(c6);
       const c7 = el('td', 'num', eb === 0 ? '1er' : sg(eb)); c7.appendChild(el('div', 'hint', rang + '/' + l.length)); r.appendChild(c7);
