@@ -3645,11 +3645,11 @@ function remplirMenu() {
   }
 }
 function start() {
-if (B.role === 'joueur') { who.textContent = 'Salut ' + B.name; const ib = el('button', 'info noprint'); ib.type = 'button'; ib.setAttribute('aria-label', 'Infos utiles'); ib.appendChild(el('span', '', 'i')); ib.appendChild(document.createTextNode('Infos')); ib.onclick = infos; document.querySelector('header').appendChild(ib); home(); call('etatDuJour', s => { state = s; home(); }, B.token); }
+if (B.role === 'joueur') { who.textContent = [B.maillot ? '#' + B.maillot : '', B.name, (B.nom || '').toUpperCase()].filter(Boolean).join(' '); const ib = el('button', 'info noprint'); ib.type = 'button'; ib.setAttribute('aria-label', 'Infos utiles'); ib.appendChild(el('span', '', 'i')); ib.appendChild(document.createTextNode('Infos')); ib.onclick = infos; document.querySelector('header').appendChild(ib); home(); call('etatDuJour', s => { state = s; home(); }, B.token); }
 else if (B.role === 'coach') { who.textContent = 'Espace préparateur physique'; menuPro(); loadCoach(); }
 else if (B.role === 'staff') { who.textContent = 'Espace staff'; menuPro(); loadCoach(); }
 else if (B.role === 'parent') pageParent();
 else app.appendChild(el('div', 'card', 'Ce lien n\'est pas reconnu. Demande ton lien personnel au coach.'));
 }
-if (B.token) { app.appendChild(el('p', 'sub', 'Chargement…')); call('boot', b => { B.role = b.role; B.name = b.name; clear(); start(); }, B.token); } else start();
+if (B.token) { app.appendChild(el('p', 'sub', 'Chargement…')); call('boot', b => { B.role = b.role; B.name = b.name; B.nom = b.nom || ''; B.maillot = b.maillot || ''; clear(); start(); }, B.token); } else start();
 </script></body></html>
