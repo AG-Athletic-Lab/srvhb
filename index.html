@@ -47,8 +47,8 @@ svg.gr{width:100%;height:auto;display:block}
 .tabwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -4px}table.mes{border-collapse:collapse;font-size:13px;min-width:620px;width:100%}table.mes th{background:#eef0f5;color:#182845;font-weight:700;text-align:left;padding:6px;font-size:12px}table.mes td{border-top:1px solid #e8ebf2;padding:6px;vertical-align:top}table.mes td.num{text-align:right;white-space:nowrap}table.mes td.pos{color:#1f6f43;font-weight:700}table.mes td.neg{color:#a81916;font-weight:700}table.mes th:first-child,table.mes td:first-child{position:sticky;left:0;background:#fff}table.mes th:first-child{background:#eef0f5}
 .contact{margin:4px 0}.contact a.tag{text-decoration:none;color:#182845;display:inline-block}
 .radinfo{background:#f3f5fa;border-left:4px solid #a81916;border-radius:8px;padding:8px 10px;margin:4px 0 8px;font-size:14px}.radinfo b{display:block;margin-bottom:2px}.b2{color:#1f7ae0}svg.radar .pt{cursor:pointer}svg.radar .pt.sel .dot{r:7;fill:#182845}
-svg.corps{width:100%;max-width:360px;height:auto;display:block;margin:6px auto;touch-action:manipulation}svg.corps.petit{max-width:150px;margin:6px 0 0}
-svg.corps .zc{fill:#e8ebf2;stroke:#9aa3b5;stroke-width:.8;cursor:pointer}svg.corps .zc.on{fill:#c81e1e;stroke:#7a0f0f}svg.corps.petit .zc{cursor:default}
+svg.corps{width:100%;max-width:380px;height:auto;display:block;margin:6px auto;touch-action:manipulation}svg.corps.petit{max-width:160px;margin:6px 0 0}
+svg.corps .pe{fill:#f0d2bd;stroke:#f0d2bd;stroke-width:2.6;stroke-linejoin:round}svg.corps .zc{cursor:pointer;stroke-width:.4;stroke-linejoin:round}svg.corps .zc.mu{fill:#d9897a;stroke:#8f4638}svg.corps .zc.os{fill:#e9c2a8;stroke:#b98466}svg.corps .zc.on{stroke:#6d0b0b;stroke-width:.8}svg.corps.petit .zc{cursor:default}
 .corpsbox{background:#f7f8fb;border-radius:12px;padding:4px}
 .qrov{position:fixed;inset:0;background:rgba(15,24,42,.82);z-index:1000;display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto}
 .qrbox{background:#fff;border-radius:16px;padding:18px;width:100%;max-width:420px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.35)}
@@ -443,72 +443,43 @@ function carteCroissance(d) {
 }
 
 
-// ---- Silhouette anatomique (face et dos) pour localiser une douleur ----
-// Côtés vus du joueur : sur la vue de face, sa droite est à gauche de l'écran ; sur la vue de dos, elle est à droite.
-// Chaque zone : [clé, libellé, féminin, vue(s), forme pour le côté droit du joueur sur la vue de face (x mesuré depuis le centre 60)]
-const CORPS = (() => {
-  const Z = [];
-  const mil = (k, l, vues, f) => Z.push({ k: k, l: l, vues: vues, f: f, cote: '' });
-  const paire = (k, l, fem, vues, f, pl) => ['D', 'G'].forEach(c => Z.push({ k: k + c, base: k, l: l + (pl ? (fem ? (c === 'D' ? ' droites' : ' gauches') : (c === 'D' ? ' droits' : ' gauches')) : fem ? (c === 'D' ? ' droite' : ' gauche') : (c === 'D' ? ' droit' : ' gauche')), vues: vues, f: f, cote: c }));
-  // formes : e = ellipse [dx, cy, rx, ry] ; r = rectangle [dx gauche, y, w, h, rayon] (dx = distance du bord intérieur au centre)
-  mil('tete', 'Tête', ['face', 'dos'], { e: [0, 18, 12, 15] });
-  mil('cou', 'Cou / nuque', ['face', 'dos'], { r: [-6, 32, 12, 9, 3] });
-  mil('pecs', 'Pectoraux', ['face'], { r: [-16, 42, 32, 26, 6] });
-  mil('abdos', 'Abdominaux', ['face'], { r: [-14, 69, 28, 34, 5] });
-  mil('hautdos', 'Haut du dos', ['dos'], { r: [-16, 42, 32, 28, 6] });
-  mil('basdos', 'Bas du dos (lombaires)', ['dos'], { r: [-14, 71, 28, 31, 5] });
-  paire('epaule', 'Épaule', true, ['face', 'dos'], { e: [23, 48, 10, 8] });
-  paire('bras', 'Bras (biceps)', false, ['face'], { r: [24, 56, 12, 28, 6] });
-  paire('triceps', 'Bras (triceps)', false, ['dos'], { r: [24, 56, 12, 28, 6] });
-  paire('coude', 'Coude', false, ['face', 'dos'], { e: [31, 89, 6, 5] });
-  paire('avbras', 'Avant-bras', false, ['face', 'dos'], { r: [29, 95, 11, 29, 5] });
-  paire('main', 'Poignet / main', true, ['face', 'dos'], { e: [36, 133, 7, 9] });
-  paire('hanche', 'Hanche / aine', true, ['face'], { r: [1, 104, 15, 16, 5] });
-  paire('fessier', 'Fessier', false, ['dos'], { r: [1, 103, 15, 20, 7] });
-  paire('quadri', 'Cuisse (quadriceps)', true, ['face'], { r: [1, 121, 16, 50, 7] });
-  paire('ischio', 'Ischio-jambiers', false, ['dos'], { r: [1, 124, 16, 47, 7] }, true);
-  paire('adduc', 'Adducteurs', false, ['face'], { r: [0.5, 121, 0, 0, 0] }, true); // remplacé plus bas (bande intérieure de la cuisse)
-  paire('genou', 'Genou', false, ['face', 'dos'], { e: [9, 178, 8, 7] });
-  paire('tibia', 'Tibia', false, ['face'], { r: [3, 186, 12, 42, 5] });
-  paire('mollet', 'Mollet', false, ['dos'], { r: [2, 186, 14, 40, 6] });
-  paire('cheville', 'Cheville', true, ['face'], { e: [9, 232, 6, 4] });
-  paire('achille', 'Tendon d\'Achille / talon', false, ['dos'], { e: [9, 233, 5, 6] });
-  paire('pied', 'Pied', false, ['face'], { e: [10, 243, 8, 5] });
-  // Adducteurs : bande étroite côté intérieur de la cuisse, dessinée par-dessus le quadriceps
-  Z.filter(z => z.base === 'adduc').forEach(z => z.f = { r: [1, 128, 6, 34, 3] });
-  return Z;
-})();
+// ---- Planche anatomique (face et dos) pour localiser une douleur ----
+// Tracés des muscles : react-body-highlighter (MIT, © 2020 GV79), adaptés (mains, chevilles, pieds ajoutés).
+// Côtés vus du joueur : de face, sa droite est à gauche de l'écran ; de dos, elle est à droite.
+const ANAT = {"zones":{"pecG":"Pectoral gauche","pecD":"Pectoral droit","obliqueG":"Oblique (flanc) gauche","obliqueD":"Oblique (flanc) droit","abdos":"Abdominaux","bicepsD":"Biceps droit","bicepsG":"Biceps gauche","tricepsG":"Triceps gauche","tricepsD":"Triceps droit","cou":"Cou","epauleG":"Épaule gauche","epauleD":"Épaule droite","tete":"Tête","adducG":"Aine (adducteurs) gauche","adducD":"Aine (adducteurs) droite","quadriD":"Quadriceps droit","quadriG":"Quadriceps gauche","genouD":"Genou droit","genouG":"Genou gauche","tibiaG":"Jambe (tibia) gauche","tibiaD":"Jambe (tibia) droite","avbrasD":"Avant-bras droit","avbrasG":"Avant-bras gauche","trapezeG":"Trapèze gauche","trapezeD":"Trapèze droit","hautdosG":"Haut du dos gauche","hautdosD":"Haut du dos droit","basdos":"Bas du dos (lombaires)","fessierG":"Fessier gauche","fessierD":"Fessier droit","ischioG":"Ischio-jambiers gauches","ischioD":"Ischio-jambiers droits","molletG":"Mollet gauche","molletD":"Mollet droit","achilleG":"Tendon d'Achille / talon gauche","achilleD":"Tendon d'Achille / talon droit","mainD":"Poignet / main droite","mainG":"Poignet / main gauche","chevilleD":"Cheville droite","piedD":"Pied droit","chevilleG":"Cheville gauche","piedG":"Pied gauche"},"views":{"face":[["pecG","p","51.8 41.6 51.0 55.1 58.0 58.0 67.8 55.5 70.6 47.3 62.0 41.6"],["pecD","p","29.8 46.5 31.4 55.5 40.8 58.0 48.2 55.1 47.8 42.0 37.6 42.0"],["obliqueG","p","68.6 63.3 67.3 57.1 58.8 59.6 60.0 64.1 60.4 83.3 65.7 78.8 66.5 69.8"],["obliqueD","p","33.9 78.4 33.1 71.8 31.0 63.3 32.2 57.1 40.8 59.2 39.2 63.3 39.2 83.7"],["abdos","p","56.3 59.2 58.0 64.1 58.4 78.0 58.4 92.7 56.3 98.4 55.1 104.1 51.4 107.8 51.0 84.5 50.6 67.3 51.0 57.1"],["abdos","p","43.7 58.8 48.6 57.1 49.0 67.3 48.6 84.5 48.2 107.3 44.5 103.7 40.8 91.4 40.8 78.4 41.2 64.5"],["bicepsD","p","16.7 68.2 18.0 71.4 22.9 66.1 29.0 53.9 27.8 49.4 20.4 55.9"],["bicepsG","p","71.4 49.4 70.2 54.7 76.3 66.1 81.6 71.8 82.9 69.0 78.8 55.5"],["tricepsG","p","69.4 55.5 69.4 61.6 75.9 72.7 77.6 70.2 75.5 67.3"],["tricepsD","p","22.4 69.4 29.8 55.5 29.8 60.8 22.9 73.1"],["cou","p","55.5 23.7 50.6 33.5 50.6 39.2 61.6 40.0 70.6 44.9 69.4 36.7 63.3 35.1 58.4 30.6"],["cou","p","29.0 44.9 30.2 37.1 36.3 35.1 41.2 30.2 44.5 24.5 49.0 33.9 48.6 39.2 38.0 39.6"],["epauleG","p","78.4 53.1 79.6 47.8 79.2 41.2 75.9 38.0 71.0 36.3 72.2 42.9 71.4 47.3"],["epauleD","p","28.2 47.3 21.2 53.1 20.0 47.8 20.4 40.8 24.5 37.1 28.6 37.1 26.9 43.3"],["tete","p","42.4 2.9 40.0 11.8 42.0 19.6 46.1 23.3 49.8 25.3 54.7 22.4 57.6 19.2 59.2 10.2 57.1 2.4 49.8 0.0"],["adducG","p","52.7 110.2 54.3 124.9 60.0 110.2 62.0 100.0 64.9 94.3 60.0 92.7 56.7 104.5"],["adducD","p","47.8 110.6 44.9 125.3 42.0 115.9 40.4 113.1 39.6 107.3 38.0 102.4 34.7 93.9 39.6 92.2 41.6 99.2 43.7 105.3"],["quadriD","p","34.7 98.8 37.1 108.2 37.1 127.8 34.3 137.1 31.0 132.7 29.4 120.0 28.2 111.4 29.4 100.8 32.2 94.7"],["quadriG","p","63.3 105.7 64.5 100.0 66.9 94.7 70.2 101.2 71.0 111.8 68.2 133.1 65.3 137.6 62.4 128.6 62.0 111.4"],["quadriD","p","38.8 129.4 38.4 112.2 41.2 118.4 44.5 129.4 42.9 135.1 40.0 146.1 36.3 146.5 35.5 140.0"],["quadriG","p","59.6 145.7 55.5 129.0 60.8 113.9 61.2 130.2 64.1 139.6 62.9 146.5"],["quadriD","p","32.7 138.4 26.5 145.7 25.7 136.7 25.7 127.3 26.9 114.3 29.4 133.5"],["quadriG","p","71.8 113.1 73.9 124.1 73.9 140.4 72.7 145.7 66.5 138.4 70.2 133.5"],["genouD","p","33.9 140.0 34.7 143.3 35.5 147.3 36.3 151.0 35.1 156.7 29.8 156.7 27.3 152.7 27.3 147.3 30.2 144.1"],["genouG","p","65.7 140.0 72.2 147.8 72.2 152.2 69.8 157.1 64.9 156.7 62.9 151.0"],["tibiaG","p","71.4 160.4 73.5 153.5 76.7 161.2 79.6 167.8 78.4 187.8 79.6 195.5 74.7 195.5"],["tibiaD","p","24.9 194.7 27.8 164.9 28.2 160.4 26.1 154.3 24.9 157.6 22.4 161.6 20.8 167.8 22.0 188.2 20.8 195.5"],["tibiaG","p","72.7 195.1 69.8 159.2 65.3 158.4 64.1 162.4 64.1 165.3 65.7 177.1"],["tibiaD","p","35.5 158.4 35.9 162.4 35.9 166.9 35.1 172.2 35.1 176.7 32.2 182.0 30.6 187.3 26.9 194.7 27.3 187.8 28.2 180.4 28.6 175.5 29.0 169.8 29.8 164.1 30.2 158.8"],["avbrasD","p","6.1 88.6 10.2 75.1 14.7 70.2 16.3 74.3 19.2 73.5 4.5 97.6 0.0 100.0"],["avbrasG","p","84.5 69.8 83.3 73.5 80.0 73.1 95.1 98.4 100.0 100.4 93.5 89.4 89.8 76.3"],["avbrasG","p","77.6 72.2 77.6 77.6 80.4 84.1 85.3 89.8 92.2 101.2 94.7 99.6"],["avbrasD","p","6.9 101.2 13.5 90.6 18.8 84.1 21.6 77.1 21.2 71.8 4.9 98.8"],["mainD","e","3 107 4.5 6.5"],["mainG","e","97 107 4.5 6.5"],["chevilleD","e","25 199 4.5 3"],["piedD","e","25 207.5 7 4.5"],["chevilleG","e","75 199 4.5 3"],["piedG","e","75 207.5 7 4.5"]],"dos":[["tete","p","50.6 0.0 46.0 0.9 40.9 5.5 40.4 12.8 45.1 20.0 55.7 20.0 59.1 13.6 59.6 4.7 55.7 1.3"],["trapezeG","p","44.7 21.7 47.7 21.7 47.2 38.3 47.7 64.7 38.3 53.2 35.3 40.9 31.1 36.6 39.1 33.2 43.8 27.2"],["trapezeD","p","52.3 21.7 55.7 21.7 56.6 27.2 60.9 32.8 68.9 36.6 64.7 40.4 61.7 53.2 52.3 64.7 53.2 38.3"],["epauleG","p","29.4 37.0 23.0 39.1 17.4 44.3 18.3 53.6 24.3 49.4 27.2 46.4"],["epauleD","p","71.1 37.0 78.3 39.6 82.6 44.7 81.7 53.6 74.9 48.9 72.3 45.1"],["hautdosG","p","31.1 38.7 28.1 48.9 28.5 55.3 34.0 75.3 47.2 71.1 47.2 66.4 36.6 54.0 33.6 41.3"],["hautdosD","p","68.9 38.7 71.9 49.4 71.5 56.2 66.0 75.3 52.8 71.1 52.8 66.4 63.4 54.5 66.4 41.7"],["tricepsG","p","26.8 49.8 17.9 55.7 14.5 72.3 16.6 81.7 21.7 63.8 26.8 55.7"],["tricepsD","p","73.6 50.2 82.1 55.7 86.0 73.2 83.4 82.1 77.9 63.0 73.2 55.7"],["tricepsG","p","26.8 58.3 26.8 68.5 23.0 75.3 19.1 77.4 22.6 65.5"],["tricepsD","p","72.8 58.3 77.0 64.7 80.4 77.4 76.6 75.3 72.8 68.9"],["basdos","p","47.7 72.8 34.5 77.0 35.3 83.4 49.4 102.1 46.8 83.0"],["basdos","p","52.3 72.8 65.5 77.0 64.7 83.4 50.6 102.1 53.2 83.8"],["avbrasD","p","86.4 75.7 91.1 83.4 93.2 94.0 100.0 106.4 96.2 104.3 88.1 89.4 84.3 83.8"],["avbrasG","p","13.6 75.7 8.9 83.8 6.8 93.6 0.0 106.4 3.8 104.3 12.3 88.5 15.7 83.0"],["avbrasD","p","81.3 79.6 77.4 77.9 79.1 84.7 91.1 103.8 93.2 108.9 94.5 104.7"],["avbrasG","p","18.7 79.6 22.1 77.9 20.9 84.3 9.4 103.0 6.8 108.5 5.1 104.7"],["fessierG","p","44.7 99.6 30.2 108.5 29.8 118.7 31.5 126.0 47.2 121.3 49.4 114.9"],["fessierD","p","55.3 99.1 51.1 114.5 52.3 120.9 68.1 126.0 69.8 119.1 69.4 108.5"],["adducG","p","48.1 123.0 44.7 123.0 41.3 125.5 45.1 144.3 48.5 135.7 48.9 129.4"],["adducD","p","51.9 122.6 55.7 123.4 59.1 126.0 54.9 144.3 51.9 136.2 51.1 129.4"],["ischioG","p","28.9 122.1 31.1 129.4 36.6 126.0 35.3 135.3 34.5 150.2 29.4 158.3 28.9 146.8 27.7 141.3 27.2 131.5"],["ischioD","p","71.5 121.7 69.4 128.9 63.8 126.0 65.5 136.6 66.4 150.2 71.1 158.3 71.5 147.7 72.8 142.1 73.6 131.9"],["ischioG","p","38.7 125.5 44.3 146.0 40.4 166.8 36.2 152.8 37.0 135.3"],["ischioD","p","61.7 125.5 63.4 136.2 64.3 153.2 60.0 166.8 56.2 146.4"],["genouG","p","34.5 153.2 31.1 159.1 33.6 166.4 37.4 162.6"],["genouD","p","66.4 153.6 63.0 163.0 66.8 166.4 69.4 159.1"],["molletG","p","29.4 160.4 28.5 167.2 24.7 179.6 23.8 192.8 25.5 197.0 28.5 193.2 29.8 180.0 31.9 171.1 31.9 166.8"],["molletG","p","37.4 165.1 35.3 167.7 33.2 171.9 31.1 180.4 30.2 191.9 34.0 200.0 38.7 190.6 39.1 168.9"],["molletD","p","63.0 165.1 61.3 168.5 61.7 190.6 66.4 199.6 70.6 191.9 68.9 179.6 66.8 170.2"],["molletD","p","70.6 160.4 72.3 168.5 75.7 179.1 76.6 192.8 74.5 196.6 72.3 193.6 70.6 179.6 68.1 168.1"],["achilleG","p","28.5 195.7 30.2 195.7 33.6 201.7 30.6 220.0 28.5 213.6 26.8 198.3"],["achilleD","p","69.8 195.7 71.9 195.7 73.6 198.3 71.9 213.2 70.2 219.6 67.2 202.1"],["mainG","e","3 114 4.5 6.5"],["mainD","e","97 114 4.5 6.5"]]}};
+const CORPS = Object.keys(ANAT.zones).map(k => ({ k: k, l: ANAT.zones[k] }));
 const CORPS_PAR_LIB = {}; CORPS.forEach(z => CORPS_PAR_LIB[z.l.toLowerCase()] = z);
-
+const PEAU = /^(tete|main|pied|cheville|genou)/;
 function zonesDuTexte(t) {
   return String(t || '').split('·')[0].split(',').map(s => CORPS_PAR_LIB[s.trim().toLowerCase()]).filter(Boolean);
 }
-
 // Dessine les deux vues. sel : { clé: intensité 0..1 } ; onTap(zone) rend les zones cliquables
 function silhouette(sel, onTap, petit) {
-  const sv = svgEl('svg', { viewBox: '0 0 250 262', class: 'corps' + (petit ? ' petit' : '') });
-  [['face', 5], ['dos', 130]].forEach(([vue, ox]) => {
-    const t = svgEl('text', { x: ox + 60, y: 260, 'text-anchor': 'middle', 'font-size': 9, fill: '#5c667d' }); t.textContent = vue === 'face' ? 'Face' : 'Dos'; if (!petit) sv.appendChild(t);
-    if (!petit) [[ox + 18, vue === 'face' ? 'Droite' : 'Gauche'], [ox + 102, vue === 'face' ? 'Gauche' : 'Droite']].forEach(([x, l]) => { const u = svgEl('text', { x: x, y: 250, 'text-anchor': 'middle', 'font-size': 7, fill: '#9aa3b5' }); u.textContent = l; sv.appendChild(u); });
-    const g = svgEl('g', {}); sv.appendChild(g);
-    // ordre : grandes zones d'abord, petites par-dessus
-    CORPS.filter(z => z.vues.indexOf(vue) >= 0).sort((a, b) => taille(b) - taille(a)).forEach(z => {
-      // côté droit du joueur : à gauche de l'écran de face, à droite de dos
-      const s = z.cote === '' ? 0 : (z.cote === 'D') === (vue === 'face') ? -1 : 1;
-      const f = z.f; let n;
-      if (f.e) n = svgEl('ellipse', { cx: ox + 60 + s * f.e[0], cy: f.e[1], rx: f.e[2], ry: f.e[3] });
-      else { const x = s === 0 ? 60 + f.r[0] : s > 0 ? 60 + f.r[0] : 60 - f.r[0] - f.r[2]; n = svgEl('rect', { x: ox + x, y: f.r[1], width: f.r[2], height: f.r[3], rx: f.r[4] }); }
-      const v = sel[z.k];
-      n.setAttribute('class', 'zc' + (v ? ' on' : ''));
-      if (v) n.setAttribute('style', 'fill:rgba(200,30,30,' + (0.35 + 0.65 * Math.min(1, v)).toFixed(2) + ')');
-      const ti = svgEl('title', {}); ti.textContent = z.l; n.appendChild(ti);
-      if (onTap) n.addEventListener('click', () => onTap(z));
+  const sv = svgEl('svg', { viewBox: '0 0 232 ' + (petit ? 228 : 240), class: 'corps' + (petit ? ' petit' : '') });
+  [['face', 6], ['dos', 126]].forEach(([vue, ox]) => {
+    const forme = (x, cls) => {
+      let n;
+      if (x[1] === 'e') { const q = x[2].split(' ').map(Number); n = svgEl('ellipse', { cx: q[0], cy: q[1], rx: q[2], ry: q[3] }); }
+      else n = svgEl('polygon', { points: x[2] });
+      n.setAttribute('class', cls); return n;
+    };
+    const g = svgEl('g', { transform: 'translate(' + ox + ',4)' }); sv.appendChild(g);
+    const peau = svgEl('g', {}); g.appendChild(peau);
+    ANAT.views[vue].forEach(x => peau.appendChild(forme(x, 'pe')));
+    ANAT.views[vue].forEach(x => {
+      const n = forme(x, 'zc ' + (PEAU.test(x[0]) ? 'os' : 'mu') + (sel[x[0]] ? ' on' : ''));
+      if (sel[x[0]]) n.setAttribute('style', 'fill:rgba(200,20,20,' + (0.45 + 0.55 * Math.min(1, sel[x[0]])).toFixed(2) + ')');
+      const ti = svgEl('title', {}); ti.textContent = ANAT.zones[x[0]]; n.appendChild(ti);
+      if (onTap) n.addEventListener('click', () => onTap(CORPS.find(z => z.k === x[0])));
       g.appendChild(n);
     });
+    if (!petit) {
+      const t = svgEl('text', { x: ox + 50, y: 238, 'text-anchor': 'middle', 'font-size': 8, fill: '#5c667d' }); t.textContent = vue === 'face' ? 'Face' : 'Dos'; sv.appendChild(t);
+      [[ox + 8, vue === 'face' ? 'Droite' : 'Gauche'], [ox + 92, vue === 'face' ? 'Gauche' : 'Droite']].forEach(([x, l]) => { const u = svgEl('text', { x: x, y: 238, 'text-anchor': 'middle', 'font-size': 6.5, fill: '#9aa3b5' }); u.textContent = l; sv.appendChild(u); });
+    }
   });
   return sv;
 }
-function taille(z) { return z.f.e ? z.f.e[2] * z.f.e[3] * 3.14 : z.f.r[2] * z.f.r[3]; }
 
 // Sélecteur pour le wellness et le RPE : remplit form.ou avec « Zone, Zone · précision »
 function choixDouleur(parent) {
@@ -523,7 +494,7 @@ function choixDouleur(parent) {
     const sel = {}; choisies.forEach(z => sel[z.k] = 1);
     box.appendChild(silhouette(sel, z => { const i = choisies.indexOf(z); if (i >= 0) choisies.splice(i, 1); else if (choisies.length < 6) choisies.push(z); maj(); }));
     liste.innerHTML = '';
-    if (!choisies.length) liste.appendChild(el('div', 'hint', 'Touche la ou les zones douloureuses sur le dessin (6 au maximum).'));
+    if (!choisies.length) liste.appendChild(el('div', 'hint', 'Touche le ou les muscles douloureux sur la planche (6 au maximum).'));
     choisies.forEach(z => { const b = btn(z.l + ' ✕', 'on', () => { choisies.splice(choisies.indexOf(z), 1); maj(); }); b.type = 'button'; liste.appendChild(b); });
   };
   prec.oninput = maj;
