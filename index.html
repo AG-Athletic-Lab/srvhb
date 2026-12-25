@@ -331,6 +331,7 @@ function coach() {
     if (B.role !== 'staff') { bt.appendChild(btn('Copier son lien', 'mini', ev => copy(link, ev.target))); bt.appendChild(btn('QR code', 'mini', () => qrJoueur(p.name))); }
     line.appendChild(bt);
     card.appendChild(line);
+    if (p.croissance && p.croissance.niveau) card.appendChild(el('span', 'tag ' + (p.croissance.niveau === 2 ? 'ko' : 'warn'), 'Pic de croissance ' + virg(p.croissance.vitesse) + ' cm/an'));
     card.appendChild(el('span', 'tag ' + (p.wellness ? 'ok' : 'ko'), p.wellness ? 'Wellness ' + (p.wellness.reduce((a, b) => a + Number(b), 0) / 7).toFixed(1) + '/5' : 'Wellness manquant'));
     const done = Object.keys(p.rpe);
     if (!done.length && !p.attendus.length) card.appendChild(el('span', 'tag', 'Pas de RPE'));
@@ -387,6 +388,52 @@ function graphe(titre, jours, val, max, couleur, note, cmp, cmpVal, cmpLabel) {
   return c;
 }
 
+function age(iso, jour) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || '')) return null;
+  const j = jour || new Date().toISOString().slice(0, 10);
+  let a = Number(j.slice(0, 4)) - Number(iso.slice(0, 4));
+  if (j.slice(5) < iso.slice(5)) a--;
+  return a >= 0 && a < 100 ? a : null;
+}
+
+// Taille et vitesse de croissance (mesures « Taille » saisies dans Data)
+function carteCroissance(d) {
+  const c = el('div', 'card'), g = d.croissance;
+  c.appendChild(el('div', 'q', 'Taille et croissance'));
+  if (!g) {
+    c.appendChild(el('div', 'hint', 'Aucune mesure de taille. Pour suivre la croissance, saisis le test « Taille » (en cm) dans « Saisir une donnée », idéalement tous les 3 mois.'));
+    return c;
+  }
+  const l = el('div', 'line'); l.appendChild(el('b', '', virg(g.cm) + ' cm'));
+  l.appendChild(el('span', 'tag ' + (g.niveau === 2 ? 'ko' : g.niveau === 1 ? 'warn' : g.vitesse === null ? '' : 'ok'),
+    g.vitesse === null ? 'Vitesse : pas encore calculable' : virg(g.vitesse) + ' cm/an' + (g.niveau === 2 ? ' · pic de croissance' : g.niveau === 1 ? ' · croissance rapide' : '')));
+  c.appendChild(l);
+  if (g.niveau) c.appendChild(el('div', 'pain', g.niveau === 2 ? 'Croissance très rapide (plus de 10 cm/an) : risque de blessure nettement plus élevé. Adapter la charge, surveiller genoux, talons, dos.' : 'Croissance rapide (7,2 cm/an ou plus) : période à risque de blessures liées à la croissance. Surveiller la charge et les douleurs.'));
+  const pts = g.points || [];
+  if (pts.length >= 2) {
+    const W = 320, H = 110, t = pts.map(x => new Date(x.j).getTime()), t0 = t[0], t1 = t[t.length - 1] || t0 + 1;
+    const vmin = Math.floor(Math.min(...pts.map(x => x.cm)) - 1), vmax = Math.ceil(Math.max(...pts.map(x => x.cm)) + 1);
+    const X = i => 18 + (t[i] - t0) / Math.max(1, t1 - t0) * (W - 36), Y = v => 8 + (vmax - v) / (vmax - vmin) * (H - 16);
+    const sv = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + (H + 16), class: 'gr' });
+    [vmin, vmax].forEach(v => { const tx = svgEl('text', { x: 0, y: Y(v) + (v === vmax ? 8 : -2), 'font-size': 9, fill: '#5c667d' }); tx.textContent = v; sv.appendChild(tx); });
+    sv.appendChild(svgEl('path', { d: pts.map((x, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(x.cm).toFixed(1)).join(''), fill: 'none', stroke: '#182845', 'stroke-width': 2 }));
+    pts.forEach((x, i) => sv.appendChild(svgEl('circle', { cx: X(i), cy: Y(x.cm), r: 3, fill: '#a81916' })));
+    [0, pts.length - 1].forEach(i => { const tx = svgEl('text', { x: X(i), y: H + 12, 'text-anchor': i ? 'end' : 'start', 'font-size': 9, fill: '#5c667d' }); tx.textContent = fr(pts[i].j); sv.appendChild(tx); });
+    sv.appendChild(svgEl('line', { x1: 0, y1: H, x2: W, y2: H, stroke: '#c5cbd9' }));
+    c.appendChild(sv);
+  }
+  pts.slice().reverse().slice(0, 6).forEach((x, i, a) => {
+    const r = el('div', 'ex'); r.appendChild(el('b', '', virg(x.cm) + ' cm'));
+    const pr = a[i + 1]; r.appendChild(el('span', '', fr(x.j) + (pr ? ' · ' + (x.cm - pr.cm >= 0 ? '+' : '') + virg(Math.round((x.cm - pr.cm) * 10) / 10) + ' cm' : '')));
+    c.appendChild(r);
+  });
+  const h = el('div', 'hint');
+  h.textContent = (g.vitesse === null ? 'La vitesse se calcule entre deux mesures espacées d\'au moins 3 mois. ' : 'Vitesse calculée entre le ' + fr(g.depuis) + ' et le ' + fr(g.date) + ', ramenée à l\'année. ') + (g.vitesse !== null && !g.recent ? 'Dernière mesure de plus de 6 mois : pas d\'alerte. ' : '') +
+    'Seuils : 7,2 cm/an ou plus = croissance rapide (Johnson et al. 2023 ; Monasterio et al. 2024), plus de 10 cm/an = risque nettement accru (Curnyn et al. 2026).';
+  c.appendChild(h);
+  return c;
+}
+
 // Barre du haut de la fiche : changer de joueur et choisir une comparaison
 function navFiche(d) {
   const L = (coachData ? coachData.joueurs : []).slice();
@@ -435,6 +482,10 @@ function fiche(d) {
   const top = el('div', 'card');
   top.appendChild(el('div', 'q', d.name + ' ' + d.nom));
   top.appendChild(el('span', 'tag', d.team + (d.pos ? ' · ' + d.pos : '')));
+  const ag = age(d.naissance, d.jour);
+  if (ag !== null) top.appendChild(el('span', 'tag', ag + ' ans (né le ' + fr(d.naissance) + ')'));
+  if (d.croissance) top.appendChild(el('span', 'tag', 'Taille ' + virg(d.croissance.cm) + ' cm (' + fr(d.croissance.date) + ')'));
+  if (d.croissance && d.croissance.niveau) top.appendChild(el('span', 'tag ' + (d.croissance.niveau === 2 ? 'ko' : 'warn'), 'Pic de croissance : ' + virg(d.croissance.vitesse) + ' cm/an'));
   if (d.poids) top.appendChild(el('span', 'tag', 'Poids ' + String(d.poids.kg).replace('.', ',') + ' kg (' + d.poids.date + ')' + (d.poids.delta ? ', ' + (d.poids.delta > 0 ? '+' : '') + String(d.poids.delta).replace('.', ',') + ' kg' : '')));
   if (d.alerte) {
     top.appendChild(el('span', 'tag ' + (d.alerte.niveau === 2 ? 'ko' : 'warn'), 'Alerte ' + (d.alerte.niveau === 2 ? 'rouge' : 'orange')));
@@ -472,6 +523,7 @@ function fiche(d) {
     mc.appendChild(l);
   });
   app.appendChild(mc);
+  app.appendChild(carteCroissance(d));
   const cra = carteRA(d); if (cra) app.appendChild(cra);
   app.appendChild(carteRadar(d));
   app.appendChild(carteVBT(d));
