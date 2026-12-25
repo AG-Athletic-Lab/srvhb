@@ -2111,6 +2111,8 @@ function fusionFFHB(f, bloc, m, club) {
   const n = v => (v === undefined || v === '' ? null : /^x$/i.test(v) ? 1 : (isFinite(Number(v)) ? Number(v) : null));
   bloc.joueurs.forEach(j => {
     let c = eff.filter(p => normNom(p.nom) === normNom(j.nom));
+    if (!c.length) c = eff.filter(p => { const a = normNom(p.nom), b = normNom(j.nom); return a && b && (a.startsWith(b) || b.startsWith(a)); });
+    if (!c.length) c = eff.filter(p => normNom(p.name) === normNom(j.prenom) && String(p.maillot) === j.num);
     if (c.length > 1) c = c.filter(p => normNom(p.name) === normNom(j.prenom) || String(p.maillot) === j.num);
     if (c.length !== 1) { hors.push(j.prenom + ' ' + j.nom); return; }
     const p = c[0], av = (f.joueurs || []).find(x => x.prenom === p.name) || {};
