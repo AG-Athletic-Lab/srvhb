@@ -386,9 +386,7 @@ function coach() {
     const card = el('div', 'card'), line = el('div', 'line');
     const nm = el('div', 'q nom', p.name); if (p.maillot) nm.prepend(el('span', 'maillot', p.maillot)); nm.onclick = () => loadFiche(p.name); line.appendChild(nm);
     const mon = btn('Monitoring', 'mini', () => loadFiche(p.name));
-    const link = B.url + '?j=' + p.token;
     const bt = el('div'); bt.style.cssText = 'display:flex;gap:6px'; bt.appendChild(mon);
-    if (B.role !== 'staff') { bt.appendChild(btn('Copier son lien', 'mini', ev => copy(link, ev.target))); bt.appendChild(btn('QR code', 'mini', () => qrJoueur(p.name))); }
     line.appendChild(bt);
     card.appendChild(line);
     if (p.croissance && p.croissance.niveau) card.appendChild(el('span', 'tag ' + (p.croissance.niveau === 2 ? 'ko' : 'warn'), 'Pic de croissance ' + virg(p.croissance.vitesse) + ' cm/an'));
