@@ -55,6 +55,12 @@ svg.corps.une{max-width:300px}svg.corps.tap{cursor:crosshair}.vues{margin:4px 0 
 .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;margin:8px 0}.kpi{background:#f4f6fa;border-radius:10px;padding:7px 8px;display:flex;flex-direction:column}.kpi span{font-size:11px;color:#5c667d}.kpi b{font-size:17px}.kpi small{font-size:11px;color:#8a93a6}.zbar{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:6px 0;background:#eef1f6}.zbar span{display:block;height:100%}.autop{font-size:14px;line-height:1.45;margin:8px 0;color:#25395f}.tag.ok{background:#d9f2df;color:#17602a}.tag.ko{background:#f8d7d6;color:#8f1d1d}a.linkbtn{display:inline-block;text-align:center;text-decoration:none;background:#e8ebf2;color:#182845;border-radius:10px;padding:8px 10px;font-weight:600;font-size:14px}
 .ratios{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}table.saisieti input{min-width:64px;padding:6px}table.saisieti td{padding:3px}
 .tiw table.mes{font-size:13px}.tiw table.mes th,.tiw table.mes td{padding:6px 4px}.tiw table.mes td:first-child{white-space:normal;min-width:96px;text-align:left}.exo .tiw{margin:0 -6px}
+.clt{border-collapse:collapse;width:100%;font-size:13px}.clt th{background:#eef0f5;color:#182845;font-weight:700;padding:6px 5px;text-align:left;white-space:nowrap}.clt td{padding:6px 5px;border-bottom:1px solid #eef0f5;white-space:nowrap}.clt .num{text-align:right}.clt .b{font-weight:800}.clt td.eq{white-space:normal;min-width:120px}.clt tr.nous td{background:#fff1f1;font-weight:700}.clt tr.nous td.eq{color:#c8102e}
+.fm{display:inline-block;width:18px;height:18px;border-radius:4px;font-size:10px;line-height:18px;text-align:center;color:#fff;margin-right:2px;font-weight:700}.fm.v{background:#1f8a4c}.fm.n{background:#8a94a6}.fm.d{background:#c8102e}
+.rm{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #eef0f5}.rmj{font-size:12px;color:#6b7487;width:30px}.rmm{flex:1;display:flex;flex-direction:column}.rmm small{color:#6b7487;font-size:12px}.rms{text-align:right;display:flex;flex-direction:column;font-size:15px;min-width:64px}.rms small{font-size:11px;color:#6b7487}.rms.v b{color:#1f8a4c}.rms.d b{color:#c8102e}.rms.n b{color:#56607a}.rms.a{font-size:11px;color:#6b7487;max-width:120px}
+.scl{padding:6px 0;border-bottom:1px solid #eef0f5}.scl.nous .sct{font-weight:800;color:#c8102e}.sct{font-size:13px;margin-bottom:4px}.scb{display:flex;gap:4px;align-items:center}.scb button{min-width:38px;padding:6px 8px;border-radius:8px;border:1px solid #d5dae4;background:#fff;font-weight:700}.scb button.on{background:#182845;color:#fff;border-color:#182845}.scb small{margin-left:auto;color:#6b7487;font-size:11px}
+.srcl{font-size:12px;color:#c9d1e0;margin:4px 0 10px;line-height:1.4}.srcl a{color:#ffd23f}.rac{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.chkl{display:flex;gap:6px;align-items:center;font-size:13px;margin:6px 0}
+.distp{display:flex;align-items:flex-end;gap:3px;height:110px;margin:6px 0 2px}.dpc{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}.dpc small{font-size:9px;color:#56607a}.dpb{width:100%;background:#c8102e;border-radius:3px 3px 0 0;min-height:1px}.dpl{font-size:11px;color:#6b7487;margin-top:2px}
 .corpsbox{background:#f7f8fb;border-radius:12px;padding:4px}
 .qrov{position:fixed;inset:0;background:rgba(15,24,42,.82);z-index:1000;display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto}
 .qrsel{width:100%;font-size:16px;padding:10px;border:1px solid #cfd6e4;border-radius:10px;margin-bottom:10px;background:#fff}.qrbox{background:#fff;border-radius:16px;padding:18px;width:100%;max-width:420px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.35)}
@@ -194,6 +200,7 @@ function home() {
     if (!nEc) { eb.style.opacity = '.45'; eb.setAttribute('aria-disabled', 'true'); }
     app.append(eb);
   });
+  const rb = btn('Résultats et classement N1', 'big', () => loadMatchsN1()); rb.appendChild(el('small', '', 'Nos matchs, classement et scénarios de fin de saison')); app.append(rb);
   const qf = (state.questionnaires || []).filter(q => q.fait);
   if (qf.length) { const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Questionnaires déjà remplis')); qf.forEach(q => { const l = el('div', 'ex line'); l.append(el('b', '', q.titre), btn('Modifier', 'mini', () => remplirQuestionnaire(q))); c.appendChild(l); }); app.appendChild(c); }
   if (autoBas) app.appendChild(autoBas);
@@ -1858,6 +1865,174 @@ function remplirQuestionnaire(q) {
   app.appendChild(btn(q.fait ? 'Modifier mes réponses' : 'Envoyer mes réponses', 'big', ev => { ev.target.disabled = true; call('repondreQuestionnaire', s => { state = s; home(); msg.appendChild(el('div', 'card ok', 'Merci, réponses envoyées !')); }, B.token, q.id, R); }));
 }
 
+// ---- Résultats N1 et scénarios (v44) : données lues sur ffhandball.fr par le serveur ; classement selon le règlement FFHB (art. 3.3.1 et 3.3.3) ----
+let RES = null, SCEN = {};
+function loadMatchsN1(forcer) { chargement(); call('resultats', d => { RES = d; matchsN1Vue(); }, B.token, !!forcer); }
+const nomEq = e => String(e || '').replace(/\s*\(N1\)\s*$/i, '').replace(/\bHANDBALL\b/gi, '').replace(/\bHB\b/g, '').replace(/\s+/g, ' ').trim().toLowerCase().replace(/(^|[\s\-'])(\p{L})/gu, (a, s, l) => s + l.toUpperCase()).replace(/\bUsam\b/, 'USAM').replace(/\bGfca\b/, 'GFCA').replace(/\bUs\b/, 'US').replace(/\bVhb\b/, 'VHB').replace(/\bRoc\b/, 'ROC');
+function classerRes(equipes, matchs) {
+  const S = {}; equipes.forEach(e => { S[e] = { equipe: e, pts: 0, j: 0, g: 0, n: 0, p: 0, bp: 0, bc: 0, forme: [] }; });
+  const joues = matchs.filter(m => m.bd !== null && m.be !== null && S[m.dom] && S[m.ext]);
+  joues.forEach(m => { [[m.dom, m.bd, m.be], [m.ext, m.be, m.bd]].forEach(([e, a, b]) => { const s = S[e]; s.j++; s.bp += a; s.bc += b; if (a > b) { s.g++; s.pts += 3; } else if (a === b) { s.n++; s.pts += 2; } else { s.p++; s.pts += 1; } }); });
+  const mini = (grp, f) => { const T = {}; grp.forEach(e => { T[e] = { pts: 0, diff: 0, ext: 0 }; }); joues.filter(m => T[m.dom] && T[m.ext]).forEach(m => { const d = m.bd - m.be; T[m.dom].pts += d > 0 ? 3 : d === 0 ? 2 : 1; T[m.ext].pts += d < 0 ? 3 : d === 0 ? 2 : 1; T[m.dom].diff += d; T[m.ext].diff -= d; T[m.ext].ext += m.be; }); return T; };
+  const departage = grp => {
+    if (grp.length < 2) return grp;
+    const T = mini(grp), cle = e => T[e].pts * 10000 + T[e].diff;
+    const tri = grp.slice().sort((a, b) => cle(b) - cle(a)), out = [];
+    for (let i = 0; i < tri.length;) {
+      let k = i; while (k < tri.length && cle(tri[k]) === cle(tri[i])) k++;
+      const sous = tri.slice(i, k);
+      if (sous.length > 1 && sous.length < grp.length) out.push(...departage(sous));
+      else out.push(...sous.sort((a, b) => (T[b].ext - T[a].ext) || ((S[b].bp - S[b].bc) - (S[a].bp - S[a].bc)) || (S[b].bp - S[a].bp) || a.localeCompare(b)));
+      i = k;
+    }
+    return out;
+  };
+  const parPts = equipes.slice().sort((a, b) => S[b].pts - S[a].pts), ordre = [];
+  for (let i = 0; i < parPts.length;) { let k = i; while (k < parPts.length && S[parPts[k]].pts === S[parPts[i]].pts) k++; ordre.push(...departage(parPts.slice(i, k))); i = k; }
+  return ordre.map((e, i) => Object.assign(S[e], { place: i + 1, diff: S[e].bp - S[e].bc }));
+}
+function modeleRes(matchs, equipes) {
+  const joues = matchs.filter(m => m.bd !== null && m.be !== null), R = {}, N = {};
+  equipes.forEach(e => { R[e] = 0; N[e] = 0; });
+  joues.forEach(m => { const d = m.bd - m.be; R[m.dom] += d; R[m.ext] -= d; N[m.dom]++; N[m.ext]++; });
+  equipes.forEach(e => { R[e] = N[e] ? R[e] / (N[e] + 4) : 0; }); // moyenne de l'écart, ramenée vers 0 tant qu'il y a peu de matchs
+  const H = joues.length ? joues.reduce((s, m) => s + m.bd - m.be, 0) / joues.length : 0;
+  const mu = m => (R[m.dom] - R[m.ext]) + H;
+  const res = joues.map(m => m.bd - m.be - mu(m)), sd = res.length > 10 ? Math.sqrt(res.reduce((s, x) => s + x * x, 0) / res.length) : 6;
+  const tot = joues.length ? joues.reduce((s, m) => s + m.bd + m.be, 0) / joues.length : 60;
+  const phi = x => 0.5 * (1 + Math.tanh(0.7978845608 * (x + 0.044715 * x * x * x)));
+  const proba = m => { const u = mu(m), pd = phi((0.5 - u) / sd) - phi((-0.5 - u) / sd), p1 = 1 - phi((0.5 - u) / sd); return { v: p1, n: pd, d: 1 - p1 - pd, mu: u }; };
+  return { mu, sd: Math.max(sd, 3), tot, proba, H };
+}
+function simulerRes(d, scen, n) {
+  const equipes = d.classement.length ? d.classement.map(x => x.equipe) : [...new Set(d.matchs.flatMap(m => [m.dom, m.ext]))];
+  const M = modeleRes(d.matchs, equipes), rest = d.matchs.filter(m => m.bd === null || m.be === null);
+  const pos = {}, pts = {}; equipes.forEach(e => { pos[e] = new Array(equipes.length).fill(0); pts[e] = 0; });
+  const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  const fixes = rest.map(m => scen[m.id]);
+  for (let it = 0; it < n; it++) {
+    const sim = rest.map((m, i) => {
+      const f = fixes[i]; let marge;
+      if (f === '1') marge = 3; else if (f === 'N') marge = 0; else if (f === '2') marge = -3; else marge = Math.round(M.mu(m) + M.sd * gauss());
+      const t = Math.round(M.tot / 2); return Object.assign({}, m, { bd: t + Math.ceil(marge / 2), be: t - Math.floor(marge / 2) });
+    });
+    classerRes(equipes, d.matchs.filter(m => m.bd !== null && m.be !== null).concat(sim)).forEach(x => { pos[x.equipe][x.place - 1]++; pts[x.equipe] += x.pts; });
+  }
+  return { equipes, pos, pts: Object.fromEntries(equipes.map(e => [e, pts[e] / n])), n, M, rest };
+}
+function matchsN1Vue() {
+  const d = RES; clear();
+  app.appendChild(btn('‹ Retour', 'back', () => B.role === 'joueur' ? home() : (coachData ? coach() : loadCoach(''))));
+  app.appendChild(el('h2', '', 'Résultats et classement'));
+  const club = d.club, nous = e => e === club;
+  const maj = d.maj ? new Date(d.maj) : null;
+  const src = el('p', 'srcl'); src.append('Nationale 1 masculine, ' + (d.poule || '').toLowerCase() + '. Source : ');
+  const a = el('a', '', 'ffhandball.fr'); a.href = d.url; a.target = '_blank'; a.rel = 'noopener'; src.append(a, maj ? ', mis à jour le ' + maj.toLocaleDateString('fr-FR') + ' à ' + maj.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + '.' : '.');
+  app.appendChild(src);
+  if (d.erreur) app.appendChild(el('div', 'card warn', 'Actualisation impossible pour le moment (' + d.erreur + '). Affichage des dernières données gardées.'));
+  if (d.peutActualiser) { const b = btn('↻ Actualiser depuis la FFHB', 'mini', () => loadMatchsN1(true)); b.style.marginBottom = '10px'; app.appendChild(b); }
+  if (!d.matchs.length) { app.appendChild(el('p', 'sub', 'Pas encore de données.')); return; }
+  const t = el('div', 'tabs'), zone = el('div'); t.style.gridTemplateColumns = '1fr 1fr 1fr';
+  const vues = [['cl', 'Classement', () => vueClassement(zone, d, nous)], ['nous', 'Nos matchs', () => vueNosMatchs(zone, d, nous)], ['scen', 'Scénarios', () => vueScenarios(zone, d, nous)]];
+  const bs = vues.map(([k, txt, f]) => { const b = btn(txt, '', () => { bs.forEach(x => x.classList.remove('on')); b.classList.add('on'); zone.innerHTML = ''; f(); }); t.appendChild(b); return b; });
+  app.append(t, zone); bs[0].click();
+}
+function tableCl(lignes, nous, extra) {
+  const w = el('div', 'tabwrap'), tb = el('table', 'clt'); w.appendChild(tb);
+  const h = el('tr'); ['', 'Équipe', 'Pts', 'J', 'G', 'N', 'P', 'Diff'].concat(extra ? extra.titres : []).forEach((x, i) => h.appendChild(el('th', i > 1 ? 'num' : '', x))); tb.appendChild(h);
+  lignes.forEach(l => {
+    const r = el('tr', nous(l.equipe) ? 'nous' : ''); r.appendChild(el('td', 'num', String(l.place))); r.appendChild(el('td', 'eq', nomEq(l.equipe)));
+    [l.pts, l.j, l.g, l.n, l.p, (l.diff > 0 ? '+' : '') + l.diff].forEach((v, i) => r.appendChild(el('td', 'num' + (i === 0 ? ' b' : ''), String(v))));
+    if (extra) extra.cellules(l).forEach(c => r.appendChild(c));
+    tb.appendChild(r);
+  });
+  return w;
+}
+function vueClassement(zone, d, nous) {
+  const eqs = d.classement.length ? d.classement.map(x => x.equipe) : [...new Set(d.matchs.flatMap(m => [m.dom, m.ext]))];
+  const calc = classerRes(eqs, d.matchs), off = {}; d.classement.forEach(x => { off[x.equipe] = x; });
+  const lignes = d.classement.length ? d.classement : calc;
+  const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Classement'));
+  c.appendChild(tableCl(lignes, nous, { titres: ['5 derniers'], cellules: l => { const td = el('td', 'forme'); const f = d.matchs.filter(m => m.bd !== null && (m.dom === l.equipe || m.ext === l.equipe)).sort((x, y) => x.j - y.j).slice(-5).map(m => { const df = m.dom === l.equipe ? m.bd - m.be : m.be - m.bd; return df > 0 ? '1' : df === 0 ? '0' : '-1'; }); f.forEach(x => td.appendChild(el('span', 'fm ' + (x === '1' ? 'v' : x === '0' ? 'n' : 'd'), x === '1' ? 'V' : x === '0' ? 'N' : 'D'))); return [td]; } }));
+  const ecart = d.classement.length && calc.some(x => off[x.equipe] && off[x.equipe].pts !== x.pts);
+  c.appendChild(el('div', 'hint', 'Victoire 3 pts, nul 2, défaite 1, forfait 0 (règlement des compétitions nationales FFHB, art. 3.3.1). ' + (ecart ? 'Attention : les points recalculés à partir des scores diffèrent du classement officiel (pénalité ou match à rejouer ?). Les scénarios partent des scores.' : 'Classement officiel de la FFHB, identique à celui recalculé à partir des scores.')));
+  zone.appendChild(c);
+}
+function vueNosMatchs(zone, d, nous) {
+  const ms = d.matchs.filter(m => nous(m.dom) || nous(m.ext)).sort((a, b) => a.j - b.j);
+  const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Nos matchs'));
+  const M = modeleRes(d.matchs, [...new Set(d.matchs.flatMap(m => [m.dom, m.ext]))]);
+  let v = 0, n = 0, p = 0; ms.forEach(m => { if (m.bd === null) return; const dif = nous(m.dom) ? m.bd - m.be : m.be - m.bd; if (dif > 0) v++; else if (dif === 0) n++; else p++; });
+  c.appendChild(el('div', 'hint', v + ' victoire' + (v > 1 ? 's' : '') + ', ' + n + ' nul' + (n > 1 ? 's' : '') + ', ' + p + ' défaite' + (p > 1 ? 's' : '') + '.'));
+  ms.forEach(m => {
+    const dom = nous(m.dom), adv = dom ? m.ext : m.dom, l = el('div', 'rm');
+    const g = el('div', 'rmj', 'J' + m.j); l.appendChild(g);
+    const mid = el('div', 'rmm'); mid.appendChild(el('b', '', (dom ? 'vs ' : 'à ') + nomEq(adv)));
+    const dt = m.date ? new Date(m.date) : null;
+    mid.appendChild(el('small', '', (dom ? 'Domicile' : 'Extérieur') + (dt && !isNaN(dt) ? ' · ' + dt.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }) + (m.bd === null ? ' ' + dt.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '') : ' · date à venir')));
+    l.appendChild(mid);
+    if (m.bd !== null) {
+      const a = dom ? m.bd : m.be, b = dom ? m.be : m.bd, r = a > b ? 'v' : a === b ? 'n' : 'd';
+      const s = el('div', 'rms ' + r); s.appendChild(el('b', '', a + '-' + b)); if (m.md !== null) s.appendChild(el('small', '', 'MT ' + (dom ? m.md : m.me) + '-' + (dom ? m.me : m.md))); l.appendChild(s);
+    } else { const pr = M.proba(m), pv = dom ? pr.v : pr.d, pdf = dom ? pr.d : pr.v; const z = el('div', 'rms a'); [['V', pv], ['N', pr.n], ['D', pdf]].forEach(([k, v]) => z.appendChild(el('small', '', k + ' ' + Math.round(v * 100) + ' %'))); l.appendChild(z); }
+    c.appendChild(l);
+  });
+  c.appendChild(el('div', 'hint', 'Pour les matchs à venir : estimation statistique à partir des écarts de buts de la saison et de l\'avantage du terrain (voir Scénarios).'));
+  zone.appendChild(c);
+}
+function vueScenarios(zone, d, nous) {
+  const rest = d.matchs.filter(m => m.bd === null || m.be === null);
+  if (!rest.length) { zone.appendChild(el('p', 'sub', 'Tous les matchs sont joués.')); return; }
+  const out = el('div'), cm = el('div', 'card');
+  const calc = () => {
+    out.innerHTML = '<p class="sub">Calcul…</p>';
+    setTimeout(() => {
+      const s = simulerRes(d, SCEN, 3000), N = s.equipes.length; out.innerHTML = '';
+      const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Fin de saison projetée'));
+      const lignes = s.equipes.map(e => ({ equipe: e, moy: s.pts[e], pos: s.pos[e] })).sort((a, b) => b.moy - a.moy);
+      const w = el('div', 'tabwrap'), tb = el('table', 'clt'); w.appendChild(tb);
+      const h = el('tr'); ['Équipe', 'Pts proj.', 'Place prob.', '1er', 'Top 4', 'Dernier'].forEach((x, i) => h.appendChild(el('th', i ? 'num' : '', x))); tb.appendChild(h);
+      const pc = v => { const x = v / s.n * 100; return x < 0.5 && x > 0 ? '< 1 %' : Math.round(x) + ' %'; };
+      lignes.forEach(l => { const r = el('tr', nous(l.equipe) ? 'nous' : ''); const mx = l.pos.indexOf(Math.max(...l.pos)); r.append(el('td', 'eq', nomEq(l.equipe)), el('td', 'num b', virg(Math.round(l.moy * 10) / 10)), el('td', 'num', (mx ? (mx + 1) + 'e' : '1er') + ' (' + pc(l.pos[mx]) + ')'), el('td', 'num', pc(l.pos[0])), el('td', 'num', pc(l.pos.slice(0, 4).reduce((a, b) => a + b, 0))), el('td', 'num', pc(l.pos[N - 1]))); tb.appendChild(r); });
+      c.appendChild(w);
+      const moi = s.equipes.find(nous);
+      if (moi) {
+        c.appendChild(el('div', 'lab', 'Saint-Raphaël : probabilité de chaque place finale'));
+        const g = el('div', 'distp'); const mxv = Math.max(...s.pos[moi]);
+        s.pos[moi].forEach((v, i) => { const col = el('div', 'dpc'); const bar = el('div', 'dpb'); bar.style.height = Math.round(v / (mxv || 1) * 70) + 'px'; col.append(el('small', '', v / s.n >= 0.01 ? Math.round(v / s.n * 100) + '%' : ''), bar, el('div', 'dpl', String(i + 1))); g.appendChild(col); });
+        c.appendChild(g);
+      }
+      const nf = Object.keys(SCEN).filter(k => SCEN[k]).length;
+      c.appendChild(el('div', 'hint', s.n + ' fins de saison simulées. ' + (nf ? nf + ' résultat' + (nf > 1 ? 's' : '') + ' fixé' + (nf > 1 ? 's' : '') + ' par toi (victoire comptée +3 buts), ' : '') + 'les autres matchs sont tirés au sort selon l\'écart de buts moyen de chaque équipe cette saison et l\'avantage du terrain (+' + virg(Math.round(s.M.H * 10) / 10) + ' but en moyenne), avec une dispersion de ' + virg(Math.round(s.M.sd * 10) / 10) + ' buts. C\'est un modèle simple, propre à l\'appli : une estimation, pas une prédiction. Égalités départagées selon l\'art. 3.3.3 du règlement FFHB (confrontations directes, puis différence de buts) ; le critère du nombre de licenciés n\'est pas connu.'));
+      out.appendChild(c);
+    }, 30);
+  };
+  cm.appendChild(el('div', 'q', 'Choisis des résultats'));
+  cm.appendChild(el('div', 'hint', 'Laisse « ? » pour un tirage au sort, ou fixe le résultat : 1 = victoire de l\'équipe qui reçoit, N = nul, 2 = victoire de l\'équipe qui se déplace. Ces choix restent sur ton téléphone.'));
+  const raccourcis = el('div', 'rac');
+  const tout = v => { rest.forEach(m => { if (nous(m.dom)) SCEN[m.id] = v === 'V' ? '1' : v === 'D' ? '2' : ''; else if (nous(m.ext)) SCEN[m.id] = v === 'V' ? '2' : v === 'D' ? '1' : ''; }); dessine(); calc(); };
+  raccourcis.append(btn('On gagne tout', 'mini', () => tout('V')), btn('On perd tout', 'mini', () => tout('D')), btn('Tout remettre à « ? »', 'mini', () => { SCEN = {}; dessine(); calc(); }));
+  cm.appendChild(raccourcis);
+  const liste = el('div'); cm.appendChild(liste);
+  const seulNous = el('label', 'chkl'); const cb = el('input'); cb.type = 'checkbox'; cb.checked = true; seulNous.append(cb, ' Seulement nos matchs'); cm.insertBefore(seulNous, liste);
+  const M = modeleRes(d.matchs, [...new Set(d.matchs.flatMap(m => [m.dom, m.ext]))]);
+  const dessine = () => {
+    liste.innerHTML = ''; let jc = 0;
+    rest.filter(m => !cb.checked || nous(m.dom) || nous(m.ext)).sort((a, b) => a.j - b.j).forEach(m => {
+      if (m.j !== jc) { jc = m.j; liste.appendChild(el('div', 'lab', 'Journée ' + m.j)); }
+      const l = el('div', 'scl' + (nous(m.dom) || nous(m.ext) ? ' nous' : ''));
+      const pr = M.proba(m);
+      l.appendChild(el('div', 'sct', nomEq(m.dom) + ' – ' + nomEq(m.ext)));
+      const g = el('div', 'scb');
+      [['', '?'], ['1', '1'], ['N', 'N'], ['2', '2']].forEach(([v, txt]) => { const b = btn(txt, (SCEN[m.id] || '') === v ? 'on' : '', () => { SCEN[m.id] = v; dessine(); calc(); }); g.appendChild(b); });
+      g.appendChild(el('small', '', Math.round(pr.v * 100) + ' / ' + Math.round(pr.n * 100) + ' / ' + Math.round(pr.d * 100) + ' %'));
+      l.appendChild(g); liste.appendChild(l);
+    });
+  };
+  cb.onchange = dessine;
+  dessine(); zone.append(out, cm); calc();
+}
+
 // ---- Tests instrumentés : plateforme de force, MyJumpLab, isocinétique, dynamomètre (v43) ----
 // Asymétrie = (côté fort − côté faible) / côté fort × 100. En réathlé, LSI = côté atteint / côté sain × 100 ;
 // ≥ 90 % sur la force du quadriceps et les hop tests fait partie des critères de reprise de Grindem 2016 (doi 10.1136/bjsports-2016-096031).
@@ -3050,7 +3225,7 @@ function menuPro() {
 }
 function fermerMenu() { document.body.classList.remove('navopen'); }
 function aller(k, f) { rubrique = k; fermerMenu(); document.body.classList.remove('impr'); remplirMenu(); f(); }
-const ICONES = { cardio: '❤️', autorisations: '✍️', documents: '📄', accueil: '🏠', planning: '📅', concepteur: '🏋️', cycles: '🔄', echauffement: '🔥', etirement: '🧘', imprimer: '🖨️', joueurs: '👤', reathle: '🩹', evolution: '📈', questionnaires: '📝', note: '🗒️', saisie: '✏️', gestion: '🗂️', rappels: '🔔' };
+const ICONES = { resultats: '🏆', cardio: '❤️', autorisations: '✍️', documents: '📄', accueil: '🏠', planning: '📅', concepteur: '🏋️', cycles: '🔄', echauffement: '🔥', etirement: '🧘', imprimer: '🖨️', joueurs: '👤', reathle: '🩹', evolution: '📈', questionnaires: '📝', note: '🗒️', saisie: '✏️', gestion: '🗂️', rappels: '🔔' };
 function itemMenu(ic, txt, sous, cls, f) {
   const b = el('button', cls); b.type = 'button'; b.onclick = f;
   b.appendChild(el('span', 'ic', ic));
@@ -3081,6 +3256,7 @@ function remplirMenu() {
       ['reathle', 'Retour de blessure', 'Réathlé et tests de reprise', () => loadRA()],
       ['evolution', 'Évolution du groupe', 'Charge et wellness, 4 semaines', loadEvolution],
       ['questionnaires', 'Questionnaires', '', () => loadQuestionnaires()],
+      ['resultats', 'Résultats N1', 'Classement et scénarios', () => loadMatchsN1()],
       ['documents', 'Documents', 'Partager un fichier', () => loadDocuments()],
       !staff && ['cardio', 'Importer une séance', 'Cardio, GPS / LPS', () => coachData ? loadImportCardio() : call('tableauCoach', d => { coachData = d; loadImportCardio(); }, B.token, '')],
       ['autorisations', 'Autorisations', 'Suivi cardio / GPS', () => loadAutorisations()],
