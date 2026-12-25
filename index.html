@@ -124,9 +124,16 @@ function btn(text, cls, fn) { const b = el('button', cls, text); b.type = 'butto
 function clear() { app.innerHTML = ''; msg.innerHTML = ''; window.scrollTo(0, 0); }
 function fail(e) { msg.innerHTML = ''; msg.appendChild(el('div', 'err', (e.message || String(e)).replace('Error: ', ''))); window.scrollTo(0, 0);
   document.querySelectorAll('.big').forEach(b => b.disabled = false); }
+// Libellés de postes demandés par Alex (le fichier garde ARG/ARD/AG/AD, la conversion se fait ici dans les deux sens)
+const POSTE_AFF = { ARG: 'ArG', ARD: 'ArD', AG: 'AiG', AD: 'AiD' }, POSTE_SRV = { ArG: 'ARG', ArD: 'ARD', AiG: 'AG', AiD: 'AD' };
+function postes_(v, M, k) {
+  if (Array.isArray(v)) return v.map(x => k === 'postes' && typeof x === 'string' ? (M[x] || x) : postes_(x, M));
+  if (v && typeof v === 'object') { const o = {}; Object.keys(v).forEach(c => { o[c] = c === 'pos' && typeof v[c] === 'string' ? (M[v[c]] || v[c]) : postes_(v[c], M, c); }); return o; }
+  return v;
+}
 function call(fn, ok, ...args) {
-  fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }) })
-    .then(r => r.json()).then(r => { if (!r.ok) throw new Error(r.error); ok(r.data); }).catch(e => fail(e instanceof TypeError ? new Error('Pas de connexion, réessaie') : e));
+  fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: postes_(args, POSTE_SRV) }) })
+    .then(r => r.json()).then(r => { if (!r.ok) throw new Error(r.error); ok(postes_(r.data, POSTE_AFF)); }).catch(e => fail(e instanceof TypeError ? new Error('Pas de connexion, réessaie') : e));
 }
 
 function scale(parent, n, key, title, low, high) {
@@ -1948,7 +1955,7 @@ function rdvVue(d, ok, e) {
   const equipes = [...new Set(coachData.joueurs.map(p => p.team).filter(Boolean))];
   const choisis = new Set(c0.noms || []), postes = new Set(c0.postes || []), lj = el('div', 'pick hide'), lp = el('div', 'pick hide');
   coachData.joueurs.forEach(p => { const lab = el('label'), cb = el('input'); cb.type = 'checkbox'; cb.checked = choisis.has(p.name); cb.onchange = () => cb.checked ? choisis.add(p.name) : choisis.delete(p.name); lab.append(cb, el('span', '', p.name + (p.nom ? ' ' + p.nom : '') + ' (' + (p.pos || p.team) + ')')); lj.appendChild(lab); });
-  [['Base arrière', 'ARG, DC, ARD'], ['Ailiers', 'AG, AD'], ['Pivots', 'PIVOT'], ['Gardiens', 'GB']].forEach(([k, s]) => { const lab = el('label'), cb = el('input'); cb.type = 'checkbox'; cb.checked = postes.has(k); cb.onchange = () => cb.checked ? postes.add(k) : postes.delete(k); lab.append(cb, el('span', '', k + ' (' + s + ')')); lp.appendChild(lab); });
+  [['Base arrière', 'ArG, DC, ArD'], ['Ailiers', 'AiG, AiD'], ['Pivots', 'PIVOT'], ['Gardiens', 'GB']].forEach(([k, s]) => { const lab = el('label'), cb = el('input'); cb.type = 'checkbox'; cb.checked = postes.has(k); cb.onchange = () => cb.checked ? postes.add(k) : postes.delete(k); lab.append(cb, el('span', '', k + ' (' + s + ')')); lp.appendChild(lab); });
   const tg = el('label', 'fait'), tgc = el('input'); tgc.type = 'checkbox'; tgc.checked = true; tg.style.marginTop = '10px';
   const tgt = el('div'); tgt.appendChild(el('b', '', 'Prévenir sur Telegram')); tgt.appendChild(el('div', 'hint', 'Pour un rendez-vous collectif (groupe, équipe ou postes) : message « Nouveau rendez-vous le … à … », sans titre ni nom. Si les rappels sont activés.')); tg.append(tgc, tgt);
   const opts = [['tous', 'Tout le groupe']].concat(equipes.map(t => ['e:' + t, t]), [['postes', 'Des postes'], ['joueurs', 'Des joueurs'], ['staff', 'Staff']]);
@@ -2062,8 +2069,8 @@ function formFeuille(f) {
   app.appendChild(cj);
 }
 // ---- v46 : lecture de la feuille de match officielle FFHB (PDF FDME, extraction de texte autorisée par le document) ----
-const callP = (fn, ...args) => fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }) })
-  .then(r => r.json()).then(r => { if (!r.ok) throw new Error(r.error); return r.data; });
+const callP = (fn, ...args) => fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: postes_(args, POSTE_SRV) }) })
+  .then(r => r.json()).then(r => { if (!r.ok) throw new Error(r.error); return postes_(r.data, POSTE_AFF); });
 let PDFJS = null;
 async function pdfLib() {
   if (!PDFJS) { PDFJS = await import('./lib/pdfjs/pdf.min.mjs'); PDFJS.GlobalWorkerOptions.workerSrc = './lib/pdfjs/pdf.worker.min.mjs'; }
