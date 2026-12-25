@@ -44,6 +44,7 @@ textarea{width:100%;box-sizing:border-box;font:inherit;border:1px solid #c5cbd9;
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
 .stat{color:#182845;background:#f4f6fa;border-radius:10px;padding:10px;text-align:center}.stat b{display:block;font-size:22px}.stat span{font-size:12px;color:#5c667d}
 svg.gr{width:100%;height:auto;display:block}
+.q.nom:has(.maillot){display:flex;align-items:center}.maillot{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:22px;padding:0 5px;margin-right:7px;border-radius:6px;background:#182845;color:#f3c614;font-size:13px;font-weight:800;vertical-align:2px}
 .tabwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -4px}table.mes{border-collapse:collapse;font-size:13px;min-width:620px;width:100%}table.mes th{background:#eef0f5;color:#182845;font-weight:700;text-align:left;padding:6px;font-size:12px}table.mes td{border-top:1px solid #e8ebf2;padding:6px;vertical-align:top}table.mes td.num{text-align:right;white-space:nowrap}table.mes td.pos{color:#1f6f43;font-weight:700}table.mes td.neg{color:#a81916;font-weight:700}table.mes th:first-child,table.mes td:first-child{position:sticky;left:0;background:#fff}table.mes th:first-child{background:#eef0f5}
 .contact{margin:4px 0}.contact a.tag{text-decoration:none;color:#182845;display:inline-block}
 .radinfo{background:#f3f5fa;border-left:4px solid #a81916;border-radius:8px;padding:8px 10px;margin:4px 0 8px;font-size:14px}.radinfo b{display:block;margin-bottom:2px}.b2{color:#1f7ae0}svg.radar .pt{cursor:pointer}svg.radar .pt.sel .dot{r:7;fill:#182845}
@@ -331,7 +332,7 @@ function coach() {
   app.append(tabs);
   J.filter(sets[filter][1]).forEach(p => {
     const card = el('div', 'card'), line = el('div', 'line');
-    const nm = el('div', 'q nom', p.name); nm.onclick = () => loadFiche(p.name); line.appendChild(nm);
+    const nm = el('div', 'q nom', p.name); if (p.maillot) nm.prepend(el('span', 'maillot', p.maillot)); nm.onclick = () => loadFiche(p.name); line.appendChild(nm);
     const mon = btn('Monitoring', 'mini', () => loadFiche(p.name));
     const link = B.url + '?j=' + p.token;
     const bt = el('div'); bt.style.cssText = 'display:flex;gap:6px'; bt.appendChild(mon);
@@ -567,7 +568,7 @@ function navFiche(d) {
   const eqs = [...new Set(L.map(p => p.team).filter(Boolean))];
   eqs.forEach(t => {
     const g = el('optgroup'); g.label = t;
-    L.filter(p => p.team === t).forEach(p => { const o = el('option', '', p.name + (p.nom ? ' ' + p.nom : '') + (p.pos ? ' · ' + p.pos : '')); o.value = p.name; if (p.name === d.name) o.selected = true; g.appendChild(o); });
+    L.filter(p => p.team === t).forEach(p => { const o = el('option', '', (p.maillot ? '#' + p.maillot + ' ' : '') + p.name + (p.nom ? ' ' + p.nom : '') + (p.pos ? ' · ' + p.pos : '')); o.value = p.name; if (p.name === d.name) o.selected = true; g.appendChild(o); });
     sel.appendChild(g);
   });
   if (i < 0) { const o = el('option', '', d.name + ' ' + d.nom); o.value = d.name; o.selected = true; sel.prepend(o); }
@@ -601,7 +602,7 @@ function fiche(d) {
   app.appendChild(btn('‹ Retour', 'back', () => coachData ? coach() : loadCoach('')));
   app.appendChild(navFiche(d));
   const top = el('div', 'card');
-  top.appendChild(el('div', 'q', d.name + ' ' + d.nom));
+  { const q = el('div', 'q', d.name + ' ' + d.nom); if (d.maillot) q.prepend(el('span', 'maillot', d.maillot)); top.appendChild(q); }
   top.appendChild(el('span', 'tag', d.team + (d.pos ? ' · ' + d.pos : '')));
   const ag = age(d.naissance, d.jour);
   if (ag !== null) top.appendChild(el('span', 'tag', ag + ' ans (né le ' + fr(d.naissance) + ')'));
@@ -1169,7 +1170,7 @@ function effectifVue(d, ok) {
     const c = el('div', 'card'); c.appendChild(el('div', 'q', t + ' · ' + l.length));
     l.sort((a, b) => a.nom.localeCompare(b.nom, 'fr')).forEach(j => {
       const r = el('div', 'ex line'), x = el('div');
-      x.appendChild(el('b', '', j.prenom + ' ' + j.nom)); x.appendChild(el('span', '', (j.pos || 'poste ?') + (j.naissance ? ' · né le ' + fr(j.naissance) : '')));
+      x.appendChild(el('b', '', (j.maillot ? '#' + j.maillot + ' ' : '') + j.prenom + ' ' + j.nom)); x.appendChild(el('span', '', (j.pos || 'poste ?') + (j.naissance ? ' · né le ' + fr(j.naissance) : '')));
       r.append(x, btn('Modifier', 'mini', () => joueurForm(d, j))); c.appendChild(r);
     });
     app.appendChild(c);
@@ -1183,7 +1184,7 @@ function effectifVue(d, ok) {
 }
 function joueurForm(d, j) {
   clear();
-  const nouveau = !j; j = j || { nom: '', prenom: '', naissance: '', team: d.equipes[0] || '', pos: '', tel: '', mail: '' };
+  const nouveau = !j; j = j || { nom: '', prenom: '', naissance: '', team: d.equipes[0] || '', pos: '', tel: '', mail: '', maillot: '' };
   app.appendChild(btn('‹ Retour', 'back', () => effectifVue(d)));
   const c = el('div', 'card'); c.appendChild(el('div', 'q', nouveau ? 'Nouveau joueur' : j.prenom + ' ' + j.nom));
   const g = el('div', 'grid2'), a = el('div'), b = el('div'); g.append(a, b);
@@ -1199,11 +1200,12 @@ function joueurForm(d, j) {
   const tel = field(f1, 'Téléphone', inp('tel', j.tel || '', '06 12 34 56 78'));
   const mail = field(f2, 'Mail', inp('email', j.mail || '', 'prenom@mail.com'));
   c.appendChild(g3);
+  const mai = field(c, 'Numéro de maillot', inp('text', j.maillot || '', 'ex. 10')); mai.inputMode = 'numeric'; mai.maxLength = 3;
   c.appendChild(btn(nouveau ? 'Ajouter le joueur' : j.ancien ? 'Réintégrer dans l\'effectif' : 'Enregistrer', 'big', ev => {
     if (!nouveau && (nom.value.trim().toUpperCase() !== j.nom.toUpperCase() || pre.value.trim() !== j.prenom) && !confirm('Changer le nom ou le prénom change son identifiant. Continuer ?')) return;
     ev.target.disabled = true;
     call('enregistrerJoueur', r => { recharger = true; effectifVue(r, (nouveau ? 'Joueur ajouté : ' : 'Enregistré : ') + pre.value.trim() + ' ' + nom.value.trim().toUpperCase() + (nouveau ? '. Son lien est dans la liste des joueurs.' : '')); },
-      B.token, { ligne: nouveau ? null : j.ligne, id: j.id, nom: nom.value, prenom: pre.value, naissance: nai.value, team: eq.value, pos: po.value, tel: tel.value, mail: mail.value });
+      B.token, { ligne: nouveau ? null : j.ligne, id: j.id, nom: nom.value, prenom: pre.value, naissance: nai.value, team: eq.value, pos: po.value, tel: tel.value, mail: mail.value, maillot: mai.value });
   }));
   if (!nouveau && !j.ancien) {
     const rt = btn('Retirer de l\'effectif', 'mini', () => {
