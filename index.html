@@ -51,7 +51,7 @@ svg.gr{width:100%;height:auto;display:block}
 svg.corps{width:100%;max-width:420px;height:auto;display:block;margin:6px auto;touch-action:manipulation}svg.corps.petit{max-width:170px;margin:6px 0 0}svg.corps .zc{cursor:pointer;stroke-linejoin:round}svg.corps.petit .zc{cursor:default}
 .corpsbox{background:#f7f8fb;border-radius:12px;padding:4px}
 .qrov{position:fixed;inset:0;background:rgba(15,24,42,.82);z-index:1000;display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto}
-.qrbox{background:#fff;border-radius:16px;padding:18px;width:100%;max-width:420px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.qrsel{width:100%;font-size:16px;padding:10px;border:1px solid #cfd6e4;border-radius:10px;margin-bottom:10px;background:#fff}.qrbox{background:#fff;border-radius:16px;padding:18px;width:100%;max-width:420px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.35)}
 .qrn{font-size:22px;font-weight:800;color:#182845}.qrs{font-size:13px;color:#5c667d;margin:2px 0 10px}
 .qrimg{width:100%;max-width:340px;height:auto;display:block;margin:0 auto 8px;image-rendering:pixelated}
 .qrnav{display:flex;gap:6px;justify-content:space-between;margin-top:8px}.qrnav button{flex:1;padding:10px 6px}
@@ -1989,6 +1989,7 @@ function cycleForm(x) {
 // QR code d'accès d'un joueur, généré dans l'appli (aucun service externe). Flèches pour faire passer les joueurs un par un.
 function qrJoueur(nom) {
   const L = (coachData ? coachData.joueurs : []).filter(p => p.token);
+  L.sort((x, y) => (x.team || '').localeCompare(y.team || '') || x.name.localeCompare(y.name));
   if (!L.length) return;
   let i = Math.max(0, L.findIndex(p => p.name === nom));
   const old = document.getElementById('qrov'); if (old) old.remove();
@@ -2002,6 +2003,12 @@ function qrJoueur(nom) {
     i = (k + L.length) % L.length;
     const p = L[i], link = B.url + '?j=' + p.token;
     box.innerHTML = '';
+    if (L.length > 1) {
+      const se = el('select', 'qrsel'); se.setAttribute('aria-label', 'Choisir le joueur');
+      L.forEach((x, j) => { const o = el('option', '', (x.maillot ? '#' + x.maillot + ' ' : '') + x.name + (x.nom ? ' ' + x.nom : '') + ' · ' + x.team); o.value = j; if (j === i) o.selected = true; se.appendChild(o); });
+      se.onchange = () => aff(+se.value);
+      box.appendChild(se);
+    }
     box.appendChild(el('div', 'qrn', p.name + (p.nom ? ' ' + p.nom : '')));
     box.appendChild(el('div', 'qrs', p.team + (p.pos ? ' · ' + p.pos : '') + ' · ' + (i + 1) + '/' + L.length));
     const q = qrcode(0, 'M'); q.addData(link); q.make();
@@ -2416,7 +2423,7 @@ function remplirMenu() {
   });
   if (!staff) {
     nav.appendChild(el('div', 'ng', 'Partager'));
-    nav.appendChild(itemMenu('📱', 'QR codes des joueurs', 'Faire scanner leur accès un par un', 'ni part', () => { fermerMenu(); coachData ? qrJoueur(coachData.joueurs[0] && coachData.joueurs[0].name) : call('tableauCoach', d => { coachData = d; qrJoueur(''); }, B.token, ''); }));
+    nav.appendChild(itemMenu('📱', 'QR codes des joueurs', 'Faire scanner leur accès un par un', 'ni part', () => { fermerMenu(); coachData ? qrJoueur('') : call('tableauCoach', d => { coachData = d; qrJoueur(''); }, B.token, ''); }));
     const ls = itemMenu('🔗', 'Copier le lien staff', 'Lecture seule pour le staff', 'ni part', ev => { const t0 = ls.querySelector('.tx b'); call('lienStaff', tk => copy(B.url + '?staff=' + tk, t0), B.token); }); nav.appendChild(ls);
   }
 }
