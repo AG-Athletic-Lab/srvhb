@@ -86,6 +86,7 @@ table.fmt td{padding:3px}.fmi{width:46px;padding:5px 4px;font-size:13px;margin:0
 #nav .nt{display:flex;align-items:center;gap:10px;margin:2px 4px 14px;padding:4px 4px 14px;border-bottom:1px solid rgba(255,255,255,.1)}#nav .nt .lg{width:42px;height:42px;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;flex:none;overflow:hidden}#nav .nt .lg img{width:36px;height:36px;object-fit:contain}#nav .nt .tt{flex:1;min-width:0}#nav .nt .tt b{display:block;color:#f3d211;font-size:19px;letter-spacing:.02em}#nav .nt .tt span{display:block;font-size:12px;color:#aab6cf}#nav .ng{display:flex;align-items:center;gap:8px;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:#7f8fb0;margin:16px 10px 6px}#nav .ng:after{content:'';flex:1;height:1px;background:rgba(255,255,255,.08)}#nav button.ni{position:relative;display:flex;align-items:center;gap:11px;width:100%;text-align:left;background:transparent;color:#e9eef8;font-weight:600;padding:8px 10px;border-radius:12px;font-size:14.5px;margin-bottom:2px;transition:background .15s}#nav button.ni .ic{width:34px;height:34px;flex:none;border-radius:10px;background:rgba(255,255,255,.07);display:flex;align-items:center;justify-content:center;font-size:17px}#nav button.ni .tx{min-width:0}#nav button.ni small{display:block;font-weight:400;font-size:11px;color:#9eabc6;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#nav button.ni:hover{background:rgba(255,255,255,.06)}#nav button.ni.on{background:rgba(243,210,17,.13);color:#f3d211}#nav button.ni.on:before{content:'';position:absolute;left:-10px;top:8px;bottom:8px;width:4px;border-radius:0 4px 4px 0;background:#f3d211}#nav button.ni.on .ic{background:#f3d211}#nav button.ni.on small{color:#e6d692}#nav button.ni.part{border:1px dashed rgba(255,255,255,.18);margin-top:4px}#nav .x{background:rgba(255,255,255,.08);color:#fff;font-size:16px;width:34px;height:34px;padding:0;border-radius:50%;flex:none}
 #nav{position:fixed;top:0;left:0;bottom:0;width:268px;max-width:84vw;background:linear-gradient(180deg,#1a2c4f 0%,#101c34 55%,#0b1427 100%);border-right:3px solid #a81916;color:#fff;z-index:40;overflow-y:auto;padding:calc(14px + env(safe-area-inset-top,0px)) 10px 20px;transform:translateX(-105%);transition:transform .2s;box-shadow:4px 0 18px rgba(0,0,0,.35)}#voile{position:fixed;inset:0;background:rgba(5,10,20,.55);z-index:39;display:none}body.navopen #nav{transform:none}body.navopen #voile{display:block}.menub{position:absolute;top:0;right:0;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;color:#fff;font-size:11px;padding:4px;cursor:pointer}.menub span{font-size:26px;line-height:30px;color:#f3d211}@media(min-width:1000px){body.pro{max-width:none;margin:0;padding-left:290px}body.pro>header,body.pro>#msg,body.pro>main,body.pro>footer{max-width:640px}body.pro #nav{transform:none;box-shadow:none}body.pro #voile,body.pro .menub,body.pro .menub2,body.pro #nav .x{display:none!important}}@media print{#nav,#voile,.menub{display:none!important}body.pro{padding-left:0!important}}
 @media print{body.impr header,body.impr #msg,body.impr footer{display:none!important}body.impr{max-width:none!important;margin:0!important}table.imp{font-size:11pt}.feuilles.parpage .feuille{break-after:page}.feuilles.parpage .feuille:last-child{break-after:auto}.feuille{border:0!important;padding:0!important;box-shadow:none!important}table.imp th{background:#eef0f5!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}table.imp tr.bl td{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{background:#fff!important;color:#000;padding:0;min-height:0}header{margin-bottom:8px}h1{color:#182845}.sub,.club{color:#333}.back,.big,.noprint,.tabs,button{display:none!important}.card{border:1px solid #999;border-radius:6px;break-inside:avoid;margin-bottom:8px}}
+input.datec { text-align: center; text-align-last: center; } input.datec::-webkit-date-and-time-value { text-align: center; } input.datec::-webkit-datetime-edit { justify-content: center; }
 </style><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#182845"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SRVHB"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -326,7 +327,7 @@ function loadCoach(date) { clear(); app.appendChild(el('p', 'sub', 'Chargement�
 function coach() {
   clear();
   const d = coachData, J = d.joueurs;
-  const date = el('input'); date.type = 'date'; date.value = d.jour; date.onchange = () => loadCoach(date.value); date.style.marginBottom = '12px';
+  const date = el('input'); date.type = 'date'; date.value = d.jour; date.onchange = () => loadCoach(date.value); date.style.marginBottom = '12px'; date.className = 'datec';
   const tabs = el('div', 'tabs');
   const sets = {
     tous: ['Tous ' + J.length, () => true],
@@ -1973,7 +1974,7 @@ function rdvVue(d, ok, e) {
 
 // Feuilles de match (PP et staff)
 const FM_STAFF = { kine: ['Roselyne', 'Clément'], pp: ['Alexandre', 'Sacha'], coach: ['Romain'], adjoint: ['Sylvain'] };
-const FM_COLS = [['min', 'Min'], ['buts', 'Buts'], ['tirs', 'Tirs'], ['arrets', 'Arrêts'], ['tirsSubis', 'Tirs subis'], ['pd', 'Passes D'], ['deuxMin', '2 min'], ['jaune', 'Jaune'], ['rouge', 'Rouge'], ['bleu', 'Bleu']];
+const FM_COLS = [['min', 'Min'], ['buts', 'Buts'], ['septm', 'dont 7 m'], ['tirs', 'Tirs hors 7 m'], ['arrets', 'Arrêts'], ['tirsSubis', 'Tirs subis'], ['pd', 'Passes D'], ['deuxMin', '2 min'], ['jaune', 'Jaune'], ['rouge', 'Rouge'], ['bleu', 'Bleu']];
 let FML = [];
 function loadFeuilles(ok) {
   chargement();
@@ -1985,12 +1986,14 @@ function feuillesVue(ok) {
   app.appendChild(el('h2', '', 'Feuilles de match'));
   if (ok) msg.appendChild(el('div', 'card ok', ok));
   const nb = btn('+ Nouvelle feuille de match', 'big', () => formFeuille()); app.appendChild(nb);
+  if (RES && RES.matchs) { const zi = el('div', 'hint'); const ib = btn('Importer les matchs N1 joués depuis la FFHB', '', () => { ib.disabled = true; importerFFHB(zi).catch(e => { zi.textContent = e.message; ib.disabled = false; }); }); ib.style.marginTop = '8px'; app.append(ib, zi);
+    zi.textContent = 'Crée les feuilles manquantes à partir des feuilles de match officielles (joueurs, buts, 7 m, tirs, arrêts, cartons, 2 min, officiels). Les minutes et passes décisives ne sont pas sur la feuille FFHB : à compléter.'; }
   if (FML.length) {
-    const tot = {}; FML.forEach(f => f.joueurs.forEach(j => { const t = tot[j.prenom] = tot[j.prenom] || { m: 0, min: 0, buts: 0, tirs: 0, arrets: 0, tirsSubis: 0, deuxMin: 0 }; t.m++; ['min', 'buts', 'tirs', 'arrets', 'tirsSubis', 'deuxMin'].forEach(k => { t[k] += Number(j[k]) || 0; }); }));
+    const tot = {}; FML.forEach(f => f.joueurs.forEach(j => { const t = tot[j.prenom] = tot[j.prenom] || { m: 0, min: 0, buts: 0, septm: 0, tirs: 0, arrets: 0, tirsSubis: 0, deuxMin: 0 }; t.m++; ['min', 'buts', 'septm', 'tirs', 'arrets', 'tirsSubis', 'deuxMin'].forEach(k => { t[k] += Number(j[k]) || 0; }); }));
     const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Cumul de la saison (feuilles saisies)'));
     const w = el('div', 'tabwrap'), tb = el('table', 'clt'); w.appendChild(tb);
-    const h = el('tr'); ['Joueur', 'Matchs', 'Min', 'Buts', 'Tirs', '% tirs', 'Arrêts', '% arrêts', '2 min'].forEach((x, i) => h.appendChild(el('th', i ? 'num' : '', x))); tb.appendChild(h);
-    Object.keys(tot).sort((a, b) => tot[b].min - tot[a].min).forEach(n => { const t = tot[n], r = el('tr'); [n, t.m, t.min, t.buts, t.tirs, t.tirs ? Math.round(t.buts / t.tirs * 100) + ' %' : '—', t.arrets, t.tirsSubis ? Math.round(t.arrets / t.tirsSubis * 100) + ' %' : '—', t.deuxMin].forEach((v, i) => r.appendChild(el('td', i ? 'num' : 'eq', String(v)))); tb.appendChild(r); });
+    const h = el('tr'); ['Joueur', 'Matchs', 'Min', 'Buts', 'dont 7 m', 'Tirs hors 7 m', '% hors 7 m', 'Arrêts', '% arrêts', '2 min'].forEach((x, i) => h.appendChild(el('th', i ? 'num' : '', x))); tb.appendChild(h);
+    Object.keys(tot).sort((a, b) => (tot[b].min - tot[a].min) || (tot[b].buts - tot[a].buts)).forEach(n => { const t = tot[n], r = el('tr'); [n, t.m, t.min, t.buts, t.septm, t.tirs, t.tirs ? Math.round((t.buts - t.septm) / t.tirs * 100) + ' %' : '—', t.arrets, t.tirsSubis ? Math.round(t.arrets / t.tirsSubis * 100) + ' %' : '—', t.deuxMin].forEach((v, i) => r.appendChild(el('td', i ? 'num' : 'eq', String(v)))); tb.appendChild(r); });
     c.appendChild(w); app.appendChild(c);
   }
   const l = el('div', 'card'); l.appendChild(el('div', 'q', 'Historique'));
@@ -2021,6 +2024,9 @@ function formFeuille(f) {
     const pm = field(c, 'Match N1', choixListe(opt, ''));
     pm.onchange = () => { const m = nos[Number(pm.value)]; if (!m) return; if (m.date) jo.value = m.date.slice(0, 10); adv.value = nomEq(m.dom === club ? m.ext : m.dom); lieu = m.dom === club ? 'Domicile' : 'Extérieur'; [...lr.children].forEach(x => x.classList.toggle('on', x.textContent === lieu)); if (m.bd !== null) { bn.value = m.dom === club ? m.bd : m.be; ba.value = m.dom === club ? m.be : m.bd; } };
   }
+  const mF = () => { const d = jo && jo.value; return nos.find(m => m.bd !== null && m.date && m.date.slice(0, 10) === d); };
+  const zf = el('div', 'hint'), fb = btn('Remplir avec la feuille de match FFHB', 'mini', () => { const m = mF(); if (!m) { zf.textContent = 'Choisis d\'abord un match N1 déjà joué (ou mets sa date).'; return; } fb.disabled = true; zf.textContent = 'Lecture de la feuille FFHB…';
+    feuilleFFHB(m, Object.assign({}, f, { joueurs: J, jour: jo.value })).then(x => { const h = x.hors; delete x.hors; formFeuille(x); if (h.length) msg.appendChild(el('div', 'card', 'Sur la feuille FFHB mais pas dans l\'effectif de l\'appli : ' + h.join(', ') + '.')); }).catch(e => { zf.textContent = e.message; fb.disabled = false; }); });
   const g = el('div', 'grid2'), a = el('div'), b = el('div'); g.append(a, b); c.appendChild(g);
   jo = field(a, 'Date', inp('date', f.jour || aujIso())); adv = field(b, 'Adversaire', inp('text', f.adv || '', 'ex. ROC Aveyron'));
   const lr = el('div', 'tabs'); ['Domicile', 'Extérieur'].forEach(x => { const bb = btn(x, x === lieu ? 'on' : '', () => { lieu = x; [...lr.children].forEach(y => y.classList.toggle('on', y === bb)); }); lr.appendChild(bb); });
@@ -2033,6 +2039,7 @@ function formFeuille(f) {
   const kine = choixStaff(a3, 'Kiné', FM_STAFF.kine, f.kine), pp = choixStaff(b3, 'PP', FM_STAFF.pp, f.pp);
   const g4 = el('div', 'grid2'), a4 = el('div'), b4 = el('div'); g4.append(a4, b4); c.appendChild(g4);
   const co = choixStaff(a4, 'Coach', FM_STAFF.coach, f.id ? f.coach : 'Romain'), ad = choixStaff(b4, 'Coach adjoint', FM_STAFF.adjoint, f.id ? f.adjoint : 'Sylvain');
+  if (nos.length) { fb.style.marginTop = '10px'; c.append(fb, zf); }
   app.appendChild(c);
   // joueurs
   const J = (f.joueurs || []).map(j => Object.assign({}, j));
@@ -2056,11 +2063,94 @@ function formFeuille(f) {
   sv.style.marginTop = '12px'; cj.appendChild(sv);
   app.appendChild(cj);
 }
+// ---- v46 : lecture de la feuille de match officielle FFHB (PDF FDME, extraction de texte autorisée par le document) ----
+const callP = (fn, ...args) => fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }) })
+  .then(r => r.json()).then(r => { if (!r.ok) throw new Error(r.error); return r.data; });
+let PDFJS = null;
+async function pdfLib() {
+  if (!PDFJS) { PDFJS = await import('./lib/pdfjs/pdf.min.mjs'); PDFJS.GlobalWorkerOptions.workerSrc = './lib/pdfjs/pdf.worker.min.mjs'; }
+  return PDFJS;
+}
+async function texteFdme(b64) {
+  const pj = await pdfLib(), bin = atob(b64), u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  const doc = await pj.getDocument({ data: u }).promise, items = [];
+  for (let p = 1; p <= doc.numPages; p++) { const tc = await (await doc.getPage(p)).getTextContent(); tc.items.forEach(i => { if (i.str && i.str.trim()) items.push([Math.round(i.transform[4]), Math.round(i.transform[5]) - (p - 1) * 2000, i.str.trim()]); }); }
+  return items;
+}
+const normNom = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z]/g, '');
+function coupeNom(s) {
+  const w = String(s).replace(/\(.*?\)/g, '').trim().split(/\s+/), nom = [], pre = [];
+  w.forEach(x => { (pre.length || x !== x.toUpperCase() || !/[A-Z]/.test(x) ? pre : nom).push(x); });
+  return { nom: nom.join(' '), prenom: pre.join(' ') };
+}
+// items [x, y, texte] -> équipes dans l'ordre de la feuille (recevant puis visiteur)
+function lireFdme(items) {
+  const R = {}; items.forEach(([x, y, s]) => { (R[y] = R[y] || []).push([x, s]); });
+  const ys = Object.keys(R).map(Number).sort((a, b) => b - a), blocs = [];
+  let cur = null;
+  ys.forEach(y => {
+    const r = R[y].sort((a, b) => a[0] - b[0]), t = r.map(c => c[1]).join(' ');
+    if (/NOM Pr[ée]nom/i.test(t)) { cur = { cols: {}, joueurs: [], off: {} }; blocs.push(cur); r.forEach(([x, s]) => { const k = { 'Buts': 'buts', '7': 'septm', 'Tirs': 'tirs', 'Arrets': 'arrets', 'Arrêts': 'arrets', 'Av.': 'av', "2'": 'deux', 'Dis': 'dis' }[s]; if (k) cur.cols[k] = x + (k === 'septm' ? 3 : 2); }); return; }
+    if (!cur) return;
+    if (/D[ée]tail score|P[ée]riode 1/i.test(t)) { cur = null; return; }
+    const lab = r.find(c => /^Officiel Resp\. ?[A-D]$|^Kin[ée]$/.test(c[1]));
+    const nomC = r.find(c => c[0] >= 110 && c[0] < 300 && /[A-Za-z]/.test(c[1]));
+    if (lab && nomC) { cur.off[/Kin/.test(lab[1]) ? 'kine' : lab[1].slice(-1)] = coupeNom(nomC[1]); return; }
+    const num = r.find(c => c[0] >= 88 && c[0] < 110 && /^\d{1,3}$/.test(c[1]));
+    if (!num || !nomC) return;
+    const j = Object.assign({ num: num[1] }, coupeNom(nomC[1]));
+    r.filter(c => c[0] >= 405).forEach(([x, s]) => { let best = null, d = 16; Object.keys(cur.cols).forEach(k => { const e = Math.abs(cur.cols[k] - x); if (e < d) { d = e; best = k; } }); if (best) j[best] = s; });
+    cur.joueurs.push(j);
+  });
+  return blocs.filter(b => b.joueurs.length);
+}
+// Rapproche les joueurs de la feuille FFHB de l'effectif de l'appli (nom, puis prénom ou n° de maillot)
+function fusionFFHB(f, bloc, m, club) {
+  const eff = (coachData && coachData.joueurs) || [], J = [], hors = [];
+  const n = v => (v === undefined || v === '' ? null : /^x$/i.test(v) ? 1 : (isFinite(Number(v)) ? Number(v) : null));
+  bloc.joueurs.forEach(j => {
+    let c = eff.filter(p => normNom(p.nom) === normNom(j.nom));
+    if (c.length > 1) c = c.filter(p => normNom(p.name) === normNom(j.prenom) || String(p.maillot) === j.num);
+    if (c.length !== 1) { hors.push(j.prenom + ' ' + j.nom); return; }
+    const p = c[0], av = (f.joueurs || []).find(x => x.prenom === p.name) || {};
+    J.push({ prenom: p.name, num: j.num, min: av.min ?? null, buts: n(j.buts) || 0, septm: n(j.septm) || 0, tirs: n(j.tirs) || 0, arrets: n(j.arrets), tirsSubis: av.tirsSubis ?? null, pd: av.pd ?? null, deuxMin: n(j.deux) || 0, jaune: n(j.av), rouge: n(j.dis), bleu: av.bleu ?? null });
+  });
+  const pre = o => o ? o.prenom.split(' ')[0].replace(/^./, x => x.toUpperCase()) : '';
+  const qui = (o, liste) => { if (!o) return ''; const p = pre(o); return liste.indexOf(p) >= 0 ? p : (o.prenom + ' ' + o.nom.charAt(0) + o.nom.slice(1).toLowerCase()).trim(); };
+  const ppO = ['C', 'D', 'B', 'A'].map(k => bloc.off[k]).find(o => o && FM_STAFF.pp.indexOf(pre(o)) >= 0);
+  const dom = m.dom === club;
+  return Object.assign({}, f, {
+    jour: f.jour || (m.date ? m.date.slice(0, 10) : aujIso()), adv: f.adv || nomEq(dom ? m.ext : m.dom), lieu: dom ? 'Domicile' : 'Extérieur', compet: f.compet || 'N1',
+    bn: m.bd === null ? f.bn : (dom ? m.bd : m.be), ba: m.bd === null ? f.ba : (dom ? m.be : m.bd),
+    coach: qui(bloc.off.A, FM_STAFF.coach) || f.coach || '', adjoint: qui(bloc.off.B, FM_STAFF.adjoint) || f.adjoint || '', kine: qui(bloc.off.kine, FM_STAFF.kine) || f.kine || '', pp: ppO ? pre(ppO) : (f.pp || ''),
+    joueurs: J, hors: hors
+  });
+}
+async function feuilleFFHB(m, f) {
+  const club = RES.club, r = await callP('ffhbFeuillePdf', B.token, m.id);
+  if (!r.pdf) throw new Error('La FFHB n\'a pas encore publié la feuille de ce match');
+  const blocs = lireFdme(await texteFdme(r.pdf));
+  if (blocs.length < 2) throw new Error('Feuille FFHB illisible');
+  return fusionFFHB(f || {}, blocs[m.dom === club ? 0 : 1], m, club);
+}
+async function importerFFHB(zone) {
+  const club = RES.club, deja = f => FML.some(x => x.jour === f.date.slice(0, 10));
+  const l = RES.matchs.filter(m => (m.dom === club || m.ext === club) && m.bd !== null && m.date && !deja(m)).sort((a, b) => a.date.localeCompare(b.date));
+  if (!l.length) { zone.textContent = 'Toutes les feuilles des matchs N1 joués existent déjà.'; return; }
+  const rap = [], hors = new Set();
+  for (let i = 0; i < l.length; i++) {
+    const m = l[i]; zone.textContent = 'Lecture de la feuille FFHB ' + (i + 1) + ' / ' + l.length + '…';
+    try { const f = await feuilleFFHB(m); f.hors.forEach(h => hors.add(h)); delete f.hors; FML = await callP('enregistrerFeuille', B.token, f); rap.push('J' + m.j + ' : ' + f.joueurs.length + ' joueurs'); }
+    catch (e) { rap.push('J' + m.j + ' : ' + e.message); }
+  }
+  feuillesVue('Import FFHB terminé. ' + rap.join(' · ') + (hors.size ? '. Joueurs de la feuille absents de l\'effectif de l\'appli (non importés) : ' + [...hors].join(', ') + '.' : ''));
+}
 function carteMatchsJoueur(l) {
   const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Matchs (feuilles de match)'));
   if (!l || !l.length) { c.appendChild(el('div', 'hint', 'Aucune feuille de match avec ce joueur.')); return c; }
   const s = k => l.reduce((a, x) => a + (Number(x[k]) || 0), 0);
-  const kp = el('div', 'kpis'); [['Matchs', l.length], ['Minutes', s('min')], ['Buts', s('buts')], ['Tirs', s('tirs') ? s('tirs') + ' (' + Math.round(s('buts') / s('tirs') * 100) + ' %)' : '—'], ['Arrêts', s('tirsSubis') ? s('arrets') + ' (' + Math.round(s('arrets') / s('tirsSubis') * 100) + ' %)' : s('arrets') || '—'], ['2 min', s('deuxMin')]].forEach(([t, v]) => { const k = el('div', 'kpi'); k.append(el('small', '', t), el('b', '', String(v))); kp.appendChild(k); });
+  const kp = el('div', 'kpis'); [['Matchs', l.length], ['Minutes', s('min')], ['Buts', s('buts')], ['Tirs hors 7 m', s('tirs') ? s('tirs') + ' (' + Math.round((s('buts') - s('septm')) / s('tirs') * 100) + ' %)' : '—'], ['Buts sur 7 m', s('septm')], ['Arrêts', s('tirsSubis') ? s('arrets') + ' (' + Math.round(s('arrets') / s('tirsSubis') * 100) + ' %)' : s('arrets') || '—'], ['2 min', s('deuxMin')]].forEach(([t, v]) => { const k = el('div', 'kpi'); k.append(el('small', '', t), el('b', '', String(v))); kp.appendChild(k); });
   c.appendChild(kp);
   const w = el('div', 'tabwrap'), tb = el('table', 'clt'); w.appendChild(tb);
   const h = el('tr'); ['Date', 'Match', 'Min', 'Buts', 'Tirs', 'Arrêts', '2 min'].forEach((x, i) => h.appendChild(el('th', i > 1 ? 'num' : '', x))); tb.appendChild(h);
