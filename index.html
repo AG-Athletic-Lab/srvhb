@@ -44,6 +44,13 @@ textarea{width:100%;box-sizing:border-box;font:inherit;border:1px solid #c5cbd9;
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
 .stat{color:#182845;background:#f4f6fa;border-radius:10px;padding:10px;text-align:center}.stat b{display:block;font-size:22px}.stat span{font-size:12px;color:#5c667d}
 svg.gr{width:100%;height:auto;display:block}
+.qrov{position:fixed;inset:0;background:rgba(15,24,42,.82);z-index:1000;display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto}
+.qrbox{background:#fff;border-radius:16px;padding:18px;width:100%;max-width:420px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.qrn{font-size:22px;font-weight:800;color:#182845}.qrs{font-size:13px;color:#5c667d;margin:2px 0 10px}
+.qrimg{width:100%;max-width:340px;height:auto;display:block;margin:0 auto 8px;image-rendering:pixelated}
+.qrnav{display:flex;gap:6px;justify-content:space-between;margin-top:8px}.qrnav button{flex:1;padding:10px 6px}
+.qrbox .hint{display:block;text-align:center}
+@media print{.qrov{display:none}}
 .navf .navl{display:flex;gap:6px;align-items:center;margin-bottom:10px}.navf .navl select{flex:1;min-width:0}.navf .fl{font-size:20px;line-height:1;padding:8px 14px}.navf .pl{display:block;font-size:12px;font-weight:600;color:#5c667d;margin:0 0 4px}.navf select{width:100%}
 .legende{display:flex;gap:14px;font-size:12px;color:#5c667d;margin-top:6px;flex-wrap:wrap}.legende span{display:inline-flex;align-items:center;gap:5px}.legende i{display:inline-block;width:12px;height:10px;border-radius:2px}.legende i.pt{height:0;border-top:2px dashed #1f7ae0;width:16px;border-radius:0}
 .stat small.cmpv{display:block;color:#1f7ae0;font-size:12px;margin-top:3px}.hint.cmpv{color:#1f7ae0}
@@ -62,6 +69,7 @@ svg.gr{width:100%;height:auto;display:block}
 <header data-logo="logo.png"><div><h1>SRVHB</h1><div class="club">Centre de formation - Nationale 1</div><div class="sub" id="who"></div></div></header>
 <div id="msg"></div><main id="app"></main>
 <footer class="copy">© 2026 AG Athletic Lab · Application propriétaire, tous droits réservés.</footer>
+<script src="qrcode.min.js"></script>
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbwfSIdWkjAMTMLE_pIFcH4V1jiRjp5h07LyNkfwIeRcT7-U3fJe-IsBAgiWrD-iXArJOQ/exec';
 const qs = new URLSearchParams(location.search);
@@ -320,7 +328,7 @@ function coach() {
     const mon = btn('Monitoring', 'mini', () => loadFiche(p.name));
     const link = B.url + '?j=' + p.token;
     const bt = el('div'); bt.style.cssText = 'display:flex;gap:6px'; bt.appendChild(mon);
-    if (B.role !== 'staff') bt.appendChild(btn('Copier son lien', 'mini', ev => copy(link, ev.target)));
+    if (B.role !== 'staff') { bt.appendChild(btn('Copier son lien', 'mini', ev => copy(link, ev.target))); bt.appendChild(btn('QR code', 'mini', () => qrJoueur(p.name))); }
     line.appendChild(bt);
     card.appendChild(line);
     card.appendChild(el('span', 'tag ' + (p.wellness ? 'ok' : 'ko'), p.wellness ? 'Wellness ' + (p.wellness.reduce((a, b) => a + Number(b), 0) / 7).toFixed(1) + '/5' : 'Wellness manquant'));
@@ -1746,6 +1754,43 @@ function cycleForm(x) {
   if (x.id) { const s = btn('Supprimer ce cycle', 'mini', () => { if (confirm('Supprimer ce cycle ?')) call('supprimerCycle', d => { CY = d; cyclesVue('Cycle supprimé.'); }, B.token, x.id); }); s.style.cssText = 'display:block;width:100%;padding:10px;margin-top:8px'; app.appendChild(s); }
 }
 
+// QR code d'accès d'un joueur, généré dans l'appli (aucun service externe). Flèches pour faire passer les joueurs un par un.
+function qrJoueur(nom) {
+  const L = (coachData ? coachData.joueurs : []).filter(p => p.token);
+  if (!L.length) return;
+  let i = Math.max(0, L.findIndex(p => p.name === nom));
+  const old = document.getElementById('qrov'); if (old) old.remove();
+  const ov = el('div', 'qrov'); ov.id = 'qrov';
+  const fermer = () => { ov.remove(); document.removeEventListener('keydown', kd); };
+  const kd = e => { if (e.key === 'Escape') fermer(); if (e.key === 'ArrowRight') aff(i + 1); if (e.key === 'ArrowLeft') aff(i - 1); };
+  document.addEventListener('keydown', kd);
+  const box = el('div', 'qrbox');
+  ov.appendChild(box);
+  const aff = k => {
+    i = (k + L.length) % L.length;
+    const p = L[i], link = B.url + '?j=' + p.token;
+    box.innerHTML = '';
+    box.appendChild(el('div', 'qrn', p.name + (p.nom ? ' ' + p.nom : '')));
+    box.appendChild(el('div', 'qrs', p.team + (p.pos ? ' · ' + p.pos : '') + ' · ' + (i + 1) + '/' + L.length));
+    const q = qrcode(0, 'M'); q.addData(link); q.make();
+    const n = q.getModuleCount(), m = 4, sv = svgEl('svg', { viewBox: '0 0 ' + (n + 2 * m) + ' ' + (n + 2 * m), class: 'qrimg', 'shape-rendering': 'crispEdges', role: 'img', 'aria-label': 'QR code d\'accès de ' + p.name });
+    sv.appendChild(svgEl('rect', { x: 0, y: 0, width: n + 2 * m, height: n + 2 * m, fill: '#fff' }));
+    let d = '';
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += 'M' + (c + m) + ' ' + (r + m) + 'h1v1h-1z';
+    sv.appendChild(svgEl('path', { d: d, fill: '#000' }));
+    box.appendChild(sv);
+    box.appendChild(el('div', 'hint', 'À scanner avec l\'appareil photo du téléphone du joueur. Ce code donne accès à son espace : ne le montre qu\'à lui.'));
+    const nav = el('div', 'qrnav');
+    if (L.length > 1) nav.appendChild(btn('‹ Précédent', 'mini', () => aff(i - 1)));
+    const cp = btn('Copier le lien', 'mini', ev => copy(link, ev.target)); nav.appendChild(cp);
+    if (L.length > 1) nav.appendChild(btn('Suivant ›', 'mini', () => aff(i + 1)));
+    box.appendChild(nav);
+    const f = btn('Fermer', '', fermer); f.style.cssText = 'width:100%;margin-top:10px'; box.appendChild(f);
+  };
+  ov.onclick = e => { if (e.target === ov) fermer(); };
+  aff(i);
+  document.body.appendChild(ov);
+}
 function copy(text, b) {
   const t = el('textarea'); t.value = text; document.body.appendChild(t); t.select();
   const ok = document.execCommand('copy'); t.remove();
@@ -2139,6 +2184,7 @@ function remplirMenu() {
   });
   if (!staff) {
     nav.appendChild(el('div', 'ng', 'Partager'));
+    nav.appendChild(itemMenu('📱', 'QR codes des joueurs', 'Faire scanner leur accès un par un', 'ni part', () => { fermerMenu(); coachData ? qrJoueur(coachData.joueurs[0] && coachData.joueurs[0].name) : call('tableauCoach', d => { coachData = d; qrJoueur(''); }, B.token, ''); }));
     const ls = itemMenu('🔗', 'Copier le lien staff', 'Lecture seule pour le staff', 'ni part', ev => { const t0 = ls.querySelector('.tx b'); call('lienStaff', tk => copy(B.url + '?staff=' + tk, t0), B.token); }); nav.appendChild(ls);
   }
 }
