@@ -44,6 +44,8 @@ textarea{width:100%;box-sizing:border-box;font:inherit;border:1px solid #c5cbd9;
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
 .stat{color:#182845;background:#f4f6fa;border-radius:10px;padding:10px;text-align:center}.stat b{display:block;font-size:22px}.stat span{font-size:12px;color:#5c667d}
 svg.gr{width:100%;height:auto;display:block}
+.tabwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -4px}table.mes{border-collapse:collapse;font-size:13px;min-width:620px;width:100%}table.mes th{background:#eef0f5;color:#182845;font-weight:700;text-align:left;padding:6px;font-size:12px}table.mes td{border-top:1px solid #e8ebf2;padding:6px;vertical-align:top}table.mes td.num{text-align:right;white-space:nowrap}table.mes td.pos{color:#1f6f43;font-weight:700}table.mes td.neg{color:#a81916;font-weight:700}table.mes th:first-child,table.mes td:first-child{position:sticky;left:0;background:#fff}table.mes th:first-child{background:#eef0f5}
+.contact{margin:4px 0}.contact a.tag{text-decoration:none;color:#182845;display:inline-block}
 .radinfo{background:#f3f5fa;border-left:4px solid #a81916;border-radius:8px;padding:8px 10px;margin:4px 0 8px;font-size:14px}.radinfo b{display:block;margin-bottom:2px}.b2{color:#1f7ae0}svg.radar .pt{cursor:pointer}svg.radar .pt.sel .dot{r:7;fill:#182845}
 svg.corps{width:100%;max-width:360px;height:auto;display:block;margin:6px auto;touch-action:manipulation}svg.corps.petit{max-width:150px;margin:6px 0 0}
 svg.corps .zc{fill:#e8ebf2;stroke:#9aa3b5;stroke-width:.8;cursor:pointer}svg.corps .zc.on{fill:#c81e1e;stroke:#7a0f0f}svg.corps.petit .zc{cursor:default}
@@ -547,6 +549,41 @@ function carteDouleurs(d) {
   return c;
 }
 
+
+// Tests réalisés : dernier résultat, évolution, et position dans le groupe (dernier résultat de chaque joueur)
+function carteMesures(d) {
+  const mc = el('div', 'card'); mc.appendChild(el('div', 'q', 'Mesures et tests'));
+  if (!d.mesures.length) { mc.appendChild(el('div', 'hint', 'Aucune donnée.')); return mc; }
+  const R = d.radar || { tests: [], joueurs: [] }, nk_ = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+  const nb = v => virg(Math.round(v * 10) / 10), sg = v => Math.round(v * 10) === 0 ? '=' : (v > 0 ? '+' : '') + nb(v);
+  const wrap = el('div', 'tabwrap'), t = el('table', 'mes');
+  const h = el('tr'); ['Test', 'Résultat', 'Évolution', 'Meilleur', 'Moyenne', 'Moins bon', 'Écart à la moyenne', 'Écart au meilleur'].forEach(x => h.appendChild(el('th', '', x))); t.appendChild(h);
+  d.mesures.forEach(x => {
+    const k = nk_(x.test), rt = R.tests.find(z => z.k === k), u = uniteTest(x.test), uu = u ? ' ' + u : '';
+    if (/^(TAILLE|HEIGHT|STATURE)$/.test(k) && x.valeur < 3) x = Object.assign({}, x, { valeur: Math.round(x.valeur * 1000) / 10, delta: x.delta ? Math.round(x.delta * 1000) / 10 : x.delta });
+    const l = R.joueurs.map(j => j.v[k]).filter(v => v !== undefined);
+    const r = el('tr');
+    const c0 = el('td'); c0.appendChild(el('b', '', x.test)); c0.appendChild(el('div', 'hint', fr2(x.date))); r.appendChild(c0);
+    r.appendChild(el('td', 'num', nb(x.valeur) + uu));
+    const ev = el('td', 'num', x.delta ? sg(x.delta) : '—');
+    if (x.delta) ev.className = 'num ' + ((x.delta > 0) !== !!(rt && rt.min) ? 'pos' : 'neg');
+    r.appendChild(ev);
+    if (l.length >= 2) {
+      const min = !!(rt && rt.min), tri = l.slice().sort((a, b) => min ? a - b : b - a), m = l.reduce((a, b) => a + b, 0) / l.length;
+      const rang = 1 + l.filter(v => min ? v < x.valeur : v > x.valeur).length;
+      [tri[0], m, tri[tri.length - 1]].forEach(v => r.appendChild(el('td', 'num', nb(v))));
+      const em = x.valeur - m, eb = x.valeur - tri[0];
+      const c6 = el('td', 'num ' + ((em >= 0) !== min ? 'pos' : 'neg'), sg(em)); r.appendChild(c6);
+      const c7 = el('td', 'num', eb === 0 ? '1er' : sg(eb)); c7.appendChild(el('div', 'hint', rang + '/' + l.length)); r.appendChild(c7);
+    } else { const c = el('td', 'hint', 'Pas assez de joueurs testés'); c.colSpan = 5; r.appendChild(c); }
+    t.appendChild(r);
+  });
+  wrap.appendChild(t); mc.appendChild(wrap);
+  mc.appendChild(el('div', 'hint', 'Groupe = dernier résultat de chaque joueur de l\'effectif. Vert : mieux que la moyenne ou en progrès (pour les tests où moins c\'est mieux, c\'est inversé). Le classement est sous l\'écart au meilleur.'));
+  return mc;
+}
+function fr2(t) { return /^\d{4}-/.test(t || '') ? fr(t) : t; }
+
 // Barre du haut de la fiche : changer de joueur et choisir une comparaison
 function navFiche(d) {
   const L = (coachData ? coachData.joueurs : []).slice();
@@ -597,6 +634,12 @@ function fiche(d) {
   top.appendChild(el('span', 'tag', d.team + (d.pos ? ' · ' + d.pos : '')));
   const ag = age(d.naissance, d.jour);
   if (ag !== null) top.appendChild(el('span', 'tag', ag + ' ans (né le ' + fr(d.naissance) + ')'));
+  if (d.tel || d.mail) {
+    const ct = el('div', 'contact');
+    if (d.tel) { const a = el('a', 'tag', '📞 ' + d.tel); a.href = 'tel:' + d.tel.replace(/[^\d+]/g, ''); ct.appendChild(a); }
+    if (d.mail) { const a = el('a', 'tag', '✉️ ' + d.mail); a.href = 'mailto:' + d.mail; ct.appendChild(a); }
+    top.appendChild(ct);
+  }
   if (d.croissance) top.appendChild(el('span', 'tag', 'Taille ' + virg(d.croissance.cm) + ' cm (' + fr(d.croissance.date) + ')'));
   if (d.croissance && d.croissance.niveau) top.appendChild(el('span', 'tag ' + (d.croissance.niveau === 2 ? 'ko' : 'warn'), 'Pic de croissance : ' + virg(d.croissance.vitesse) + ' cm/an'));
   if (d.poids) top.appendChild(el('span', 'tag', 'Poids ' + String(d.poids.kg).replace('.', ',') + ' kg (' + d.poids.date + ')' + (d.poids.delta ? ', ' + (d.poids.delta > 0 ? '+' : '') + String(d.poids.delta).replace('.', ',') + ' kg' : '')));
@@ -628,14 +671,7 @@ function fiche(d) {
     nc.appendChild(l);
   });
   app.appendChild(nc);
-  const mc = el('div', 'card'); mc.appendChild(el('div', 'q', 'Mesures et tests'));
-  if (!d.mesures.length) mc.appendChild(el('div', 'hint', 'Aucune donnée.'));
-  d.mesures.forEach(x => {
-    const l = el('div', 'ex'); l.appendChild(el('b', '', x.test + ' : ' + String(x.valeur).replace('.', ',')));
-    l.appendChild(el('span', '', x.date + (x.delta ? ' · ' + (x.delta > 0 ? '+' : '') + String(x.delta).replace('.', ',') + ' vs précédent' : '')));
-    mc.appendChild(l);
-  });
-  app.appendChild(mc);
+  app.appendChild(carteMesures(d));
   app.appendChild(carteDouleurs(d));
   app.appendChild(carteCroissance(d));
   const cra = carteRA(d); if (cra) app.appendChild(cra);
@@ -1176,7 +1212,7 @@ function effectifVue(d, ok) {
 }
 function joueurForm(d, j) {
   clear();
-  const nouveau = !j; j = j || { nom: '', prenom: '', naissance: '', team: d.equipes[0] || '', pos: '' };
+  const nouveau = !j; j = j || { nom: '', prenom: '', naissance: '', team: d.equipes[0] || '', pos: '', tel: '', mail: '' };
   app.appendChild(btn('‹ Retour', 'back', () => effectifVue(d)));
   const c = el('div', 'card'); c.appendChild(el('div', 'q', nouveau ? 'Nouveau joueur' : j.prenom + ' ' + j.nom));
   const g = el('div', 'grid2'), a = el('div'), b = el('div'); g.append(a, b);
@@ -1188,11 +1224,15 @@ function joueurForm(d, j) {
   const eq = field(e1, 'Équipe', choixListe(d.equipes, j.ancien ? d.equipes[0] : j.team));
   const po = field(e2, 'Poste', choixListe(d.postes, j.pos, '—'));
   c.appendChild(g2);
+  const g3 = el('div', 'grid2'), f1 = el('div'), f2 = el('div'); g3.append(f1, f2);
+  const tel = field(f1, 'Téléphone', inp('tel', j.tel || '', '06 12 34 56 78'));
+  const mail = field(f2, 'Mail', inp('email', j.mail || '', 'prenom@mail.com'));
+  c.appendChild(g3);
   c.appendChild(btn(nouveau ? 'Ajouter le joueur' : j.ancien ? 'Réintégrer dans l\'effectif' : 'Enregistrer', 'big', ev => {
     if (!nouveau && (nom.value.trim().toUpperCase() !== j.nom.toUpperCase() || pre.value.trim() !== j.prenom) && !confirm('Changer le nom ou le prénom change son identifiant. Continuer ?')) return;
     ev.target.disabled = true;
     call('enregistrerJoueur', r => { recharger = true; effectifVue(r, (nouveau ? 'Joueur ajouté : ' : 'Enregistré : ') + pre.value.trim() + ' ' + nom.value.trim().toUpperCase() + (nouveau ? '. Son lien est dans la liste des joueurs.' : '')); },
-      B.token, { ligne: nouveau ? null : j.ligne, id: j.id, nom: nom.value, prenom: pre.value, naissance: nai.value, team: eq.value, pos: po.value });
+      B.token, { ligne: nouveau ? null : j.ligne, id: j.id, nom: nom.value, prenom: pre.value, naissance: nai.value, team: eq.value, pos: po.value, tel: tel.value, mail: mail.value });
   }));
   if (!nouveau && !j.ancien) {
     const rt = btn('Retirer de l\'effectif', 'mini', () => {
