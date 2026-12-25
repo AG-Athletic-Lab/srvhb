@@ -1863,49 +1863,79 @@ function remplirQuestionnaire(q) {
 // ≥ 90 % sur la force du quadriceps et les hop tests fait partie des critères de reprise de Grindem 2016 (doi 10.1136/bjsports-2016-096031).
 const TI_CAT = {
   'Plateforme de force': {
-    'CMJ': [['Hauteur', 'cm', 'saut', 1], ['Pic de force', 'N', 'f'], ['Impulsion concentrique', 'N·s', 'imp'], ['Impulsion de freinage', 'N·s', 'imp'], ['RSI modifié', 'm/s', '', 1]],
-    'CMJ unipodal': [['Hauteur', 'cm', 'saut'], ['Pic de force', 'N', 'f']],
-    'Squat jump': [['Hauteur', 'cm', 'saut', 1], ['Pic de force', 'N', 'f']],
-    'Drop jump': [['Hauteur', 'cm', 'haut', 1], ['Temps de contact', 'ms', 'tc', 1]],
-    'IMTP (tirage isométrique)': [['Pic de force', 'N', 'f', 1], ['Force par jambe', 'N', 'f']],
+    'CMJ (countermovement jump)': [['Hauteur', 'cm', 'saut', 1], ['Pic de force concentrique', 'N', 'f'], ['Impulsion concentrique', 'N·s', 'imp'], ['Impulsion de freinage', 'N·s', 'imp'], ['Pic de force à la réception', 'N', 'f'], ['RSI modifié', 'm/s', '', 1], ['Temps jusqu\'au décollage', 'ms', 'chr', 1]],
+    'CMJ bras libres (Abalakov)': [['Hauteur', 'cm', 'saut', 1], ['Pic de force concentrique', 'N', 'f']],
+    'CMJ unipodal': [['Hauteur', 'cm', 'saut'], ['Pic de force concentrique', 'N', 'f'], ['Impulsion concentrique', 'N·s', 'imp']],
+    'SJ (squat jump)': [['Hauteur', 'cm', 'saut', 1], ['Pic de force', 'N', 'f'], ['Impulsion concentrique', 'N·s', 'imp']],
+    'SJ unipodal': [['Hauteur', 'cm', 'saut'], ['Pic de force', 'N', 'f']],
+    'SJ + CMJ (indice EUR)': [['Hauteur SJ', 'cm', 'sj', 1], ['Hauteur CMJ', 'cm', 'cmj', 1]],
+    'DJ (drop jump) 30 cm': [['Hauteur', 'cm', 'haut', 1], ['Temps de contact', 'ms', 'tc', 1], ['Pic de force à la réception', 'N', 'f']],
+    'DJ (drop jump) 40 cm': [['Hauteur', 'cm', 'haut', 1], ['Temps de contact', 'ms', 'tc', 1], ['Pic de force à la réception', 'N', 'f']],
+    'DJ unipodal': [['Hauteur', 'cm', 'haut'], ['Temps de contact', 'ms', 'tc']],
+    'Rebonds répétés (10/5)': [['Hauteur moyenne', 'cm', 'haut', 1], ['Temps de contact moyen', 'ms', 'tc', 1]],
+    'Hop and stick (réception unipodale)': [['Pic de force à la réception', 'N', 'f'], ['Temps de stabilisation', 'ms', 'tstab']],
+    'IMTP (tirage isométrique)': [['Pic de force', 'N', 'f', 1], ['Force par jambe', 'N', 'f'], ['RFD 0-200 ms', 'N/s', 'rfd', 1]],
+    'Squat isométrique': [['Pic de force', 'N', 'f', 1], ['Force par jambe', 'N', 'f']],
     'Isométrie ischios (genou 90°)': [['Ischios isométrique', 'N', 'h']],
-    'Isométrie adducteurs / abducteurs': [['Adducteurs', 'N', 'add'], ['Abducteurs', 'N', 'abd']]
+    'Isométrie ischios (genou 30°)': [['Ischios isométrique', 'N', 'h']],
+    'Isométrie adducteurs / abducteurs': [['Adducteurs', 'N', 'add'], ['Abducteurs', 'N', 'abd']],
+    'Équilibre unipodal (centre de pression)': [['Surface du centre de pression', 'mm²', 'cdp'], ['Vitesse du centre de pression', 'mm/s', 'cdp']]
   },
   'MyJumpLab': {
-    'CMJ': [['Hauteur', 'cm', 'saut', 1]],
-    'Squat jump': [['Hauteur', 'cm', 'saut', 1]],
+    'CMJ (countermovement jump)': [['Hauteur', 'cm', 'saut', 1]],
+    'CMJ bras libres (Abalakov)': [['Hauteur', 'cm', 'saut', 1]],
     'CMJ unipodal': [['Hauteur', 'cm', 'saut']],
-    'Drop jump': [['Hauteur', 'cm', 'haut', 1], ['Temps de contact', 'ms', 'tc', 1]],
+    'SJ (squat jump)': [['Hauteur', 'cm', 'saut', 1]],
+    'SJ unipodal': [['Hauteur', 'cm', 'saut']],
+    'SJ + CMJ (indice EUR)': [['Hauteur SJ', 'cm', 'sj', 1], ['Hauteur CMJ', 'cm', 'cmj', 1]],
+    'DJ (drop jump)': [['Hauteur', 'cm', 'haut', 1], ['Temps de contact', 'ms', 'tc', 1]],
+    'DJ unipodal': [['Hauteur', 'cm', 'haut'], ['Temps de contact', 'ms', 'tc']],
+    'Rebonds répétés (10/5)': [['Hauteur moyenne', 'cm', 'haut', 1], ['Temps de contact moyen', 'ms', 'tc', 1]],
+    'Profil force-vitesse (saut)': [['F0', 'N/kg', 'fv', 1], ['V0', 'm/s', 'fv', 1], ['Pmax', 'W/kg', 'fv', 1], ['Pente Sfv', '%', 'fv', 1]],
     'Single hop': [['Distance', 'cm', 'hop']],
-    'Triple hop': [['Distance', 'cm', 'hop']]
+    'Triple hop': [['Distance', 'cm', 'hop']],
+    'Crossover hop': [['Distance', 'cm', 'hop']],
+    'Hop 6 m chronométré': [['Temps', 's', 'chr']],
+    'Side hop (30 s)': [['Nombre de sauts', '', 'hop']],
+    'Saut en longueur sans élan': [['Distance', 'cm', 'hop', 1]],
+    'Sprint (MySprint)': [['5 m', 's', 'chr', 1], ['10 m', 's', 'chr', 1], ['20 m', 's', 'chr', 1]]
   },
   'Isocinétique (Biodex)': {
     'Genou concentrique 60°/s': [['Quadriceps pic de couple', 'N·m', 'q'], ['Ischios pic de couple', 'N·m', 'h']],
     'Genou concentrique 180°/s': [['Quadriceps pic de couple', 'N·m', 'q'], ['Ischios pic de couple', 'N·m', 'h']],
+    'Genou concentrique 240°/s': [['Quadriceps pic de couple', 'N·m', 'q'], ['Ischios pic de couple', 'N·m', 'h']],
     'Ischios excentrique 30°/s': [['Ischios excentrique', 'N·m', 'hx']],
     'Genou mixte (Q conc / IJ exc)': [['Quadriceps concentrique', 'N·m', 'q'], ['Ischios excentrique', 'N·m', 'hx']],
+    'Hanche adducteurs / abducteurs': [['Adducteurs', 'N·m', 'add'], ['Abducteurs', 'N·m', 'abd']],
     'Épaule rotateurs 60°/s': [['Rotateurs internes', 'N·m', 'ri'], ['Rotateurs externes', 'N·m', 're']],
-    'Cheville 30°/s': [['Flexion plantaire', 'N·m', 'fp'], ['Flexion dorsale', 'N·m', 'fd']]
+    'Épaule rotateurs 180°/s': [['Rotateurs internes', 'N·m', 'ri'], ['Rotateurs externes', 'N·m', 're']],
+    'Cheville flexion plantaire / dorsale 30°/s': [['Flexion plantaire', 'N·m', 'fp'], ['Flexion dorsale', 'N·m', 'fd']],
+    'Cheville inversion / éversion 60°/s': [['Inversion', 'N·m', 'inv'], ['Éversion', 'N·m', 'ev']]
   },
   'Dynamomètre': {
     'Hanche adducteurs / abducteurs': [['Adducteurs', 'N', 'add'], ['Abducteurs', 'N', 'abd']],
-    'Ischios excentrique (NordBord)': [['Ischios excentrique', 'N', 'hx']],
+    'Adducteurs squeeze (genoux 45°)': [['Squeeze', 'N', 'sq', 1]],
+    'Hanche fléchisseurs / extenseurs': [['Fléchisseurs', 'N', 'hfl'], ['Extenseurs', 'N', 'hext']],
+    'Ischios excentrique (Nordic, NordBord)': [['Ischios excentrique', 'N', 'hx']],
     'Quadriceps isométrique': [['Quadriceps', 'N', 'q']],
     'Ischios isométrique': [['Ischios', 'N', 'h']],
+    'Quadriceps et ischios isométriques': [['Quadriceps', 'N', 'q'], ['Ischios', 'N', 'h']],
     'Épaule rotateurs': [['Rotateurs internes', 'N', 'ri'], ['Rotateurs externes', 'N', 're']],
+    'Cheville inversion / éversion': [['Inversion', 'N', 'inv'], ['Éversion', 'N', 'ev']],
     'Mollet / soléaire': [['Soléaire', 'N', 'sol']],
     'Préhension (grip)': [['Grip', 'kg', 'grip']]
   },
   'Autre': { 'Test libre': [['', '', '']] }
 };
-const TI_RATIOS = [['h', 'q', 'Ischios / quadriceps (H/Q)'], ['hx', 'q', 'Ischios exc. / quadriceps conc. (ratio fonctionnel)'], ['add', 'abd', 'Adducteurs / abducteurs'], ['re', 'ri', 'Rotateurs externes / internes'], ['fd', 'fp', 'Flexion dorsale / plantaire']];
+const TI_BAS = ['tc', 'tstab', 'chr', 'cdp']; // mesures où le plus bas est le meilleur (temps, oscillations)
+const TI_RATIOS = [['h', 'q', 'Ischios / quadriceps (H/Q)'], ['hx', 'q', 'Ischios exc. / quadriceps conc. (ratio fonctionnel)'], ['add', 'abd', 'Adducteurs / abducteurs'], ['re', 'ri', 'Rotateurs externes / internes'], ['fd', 'fp', 'Flexion dorsale / plantaire'], ['ev', 'inv', 'Éversion / inversion'], ['hext', 'hfl', 'Extenseurs / fléchisseurs de hanche'], ['cmj', 'sj', 'EUR (hauteur CMJ / hauteur SJ)']];
 const r1 = v => Math.round(v * 10) / 10;
 function calculsTI(x) {
   const m = x.mesures, out = { lignes: [], ratios: [] };
   m.forEach(z => {
     const o = { m: z.m, u: z.u, g: z.g, d: z.d, v: z.v, asym: null, faible: '', lsi: null };
     if (z.g !== null && z.d !== null && z.g > 0 && z.d > 0) {
-      const tc = z.k === 'tc'; // pour un temps de contact, le plus court est le meilleur
+      const tc = TI_BAS.includes(z.k); // temps, oscillations : le plus bas est le meilleur
       const hi = Math.max(z.g, z.d), lo = Math.min(z.g, z.d);
       o.asym = r1((hi - lo) / hi * 100); o.faible = z.g === z.d ? '' : ((z.g < z.d) !== tc ? 'G' : 'D');
       if (x.contexte === 'Réathlé' && (x.cote === 'G' || x.cote === 'D')) { const a = x.cote === 'G' ? z.g : z.d, s = x.cote === 'G' ? z.d : z.g; o.lsi = r1(tc ? s / a * 100 : a / s * 100); }
@@ -1966,7 +1996,14 @@ async function formTI(x) {
   const zt = el('div'); b2.appendChild(zt);
   let te = null, M = (x.mesures || []).map(z => Object.assign({}, z));
   const zm = el('div'), apercu = el('div');
-  const majTests = () => { zt.innerHTML = ''; const l = Object.keys(TI_CAT[ou.value] || {}); te = field(zt, 'Test', libre(x.test || l[0] || '', 'ti-tests')); document.querySelectorAll('#ti-tests').forEach(e => e.remove()); listeLibre('ti-tests', l); te.onchange = () => { modele(); }; };
+  const majTests = () => {
+    zt.innerHTML = ''; const l = Object.keys(TI_CAT[ou.value] || {}), connu = !x.test || l.includes(x.test);
+    const sel = field(zt, 'Test', choixListe(l.concat([['__autre', 'Autre test (nom libre)…']]), connu ? (x.test || l[0]) : '__autre'));
+    const nom = libre(connu ? '' : x.test, '', 'Nom du test'); zt.appendChild(nom);
+    const vis = () => { nom.style.display = sel.value === '__autre' ? '' : 'none'; };
+    te = { get value() { return sel.value === '__autre' ? nom.value : sel.value; } };
+    sel.onchange = () => { vis(); if (sel.value === '__autre') { M = [{ m: '', u: '', k: '', bil: true, g: '', d: '', v: '' }]; nom.focus(); } modele(); if (sel.value === '__autre') rendu(); }; nom.oninput = () => modele(); vis();
+  };
   let dejaCharge = '';
   const modele = () => { const cle = ou.value + '|' + te.value.trim(); if (cle === dejaCharge) return; dejaCharge = cle; const m = (TI_CAT[ou.value] || {})[te.value.trim()]; if (m) M = m.map(([n, u, k, bil]) => ({ m: n, u: u, k: k, bil: !!bil, g: '', d: '', v: '' })); rendu(); };
   ou.onchange = () => { x.test = ''; majTests(); modele(); };
