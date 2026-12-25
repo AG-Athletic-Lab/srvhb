@@ -1961,7 +1961,6 @@ function vueClassement(zone, d, nous) {
 function vueNosMatchs(zone, d, nous) {
   const ms = d.matchs.filter(m => nous(m.dom) || nous(m.ext)).sort((a, b) => a.j - b.j);
   const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Nos matchs'));
-  const M = modeleRes(d.matchs, [...new Set(d.matchs.flatMap(m => [m.dom, m.ext]))]);
   let v = 0, n = 0, p = 0; ms.forEach(m => { if (m.bd === null) return; const dif = nous(m.dom) ? m.bd - m.be : m.be - m.bd; if (dif > 0) v++; else if (dif === 0) n++; else p++; });
   c.appendChild(el('div', 'hint', v + ' victoire' + (v > 1 ? 's' : '') + ', ' + n + ' nul' + (n > 1 ? 's' : '') + ', ' + p + ' défaite' + (p > 1 ? 's' : '') + '.'));
   ms.forEach(m => {
@@ -1974,10 +1973,9 @@ function vueNosMatchs(zone, d, nous) {
     if (m.bd !== null) {
       const a = dom ? m.bd : m.be, b = dom ? m.be : m.bd, r = a > b ? 'v' : a === b ? 'n' : 'd';
       const s = el('div', 'rms ' + r); s.appendChild(el('b', '', a + '-' + b)); if (m.md !== null) s.appendChild(el('small', '', 'MT ' + (dom ? m.md : m.me) + '-' + (dom ? m.me : m.md))); l.appendChild(s);
-    } else { const pr = M.proba(m), pv = dom ? pr.v : pr.d, pdf = dom ? pr.d : pr.v; const z = el('div', 'rms a'); [['V', pv], ['N', pr.n], ['D', pdf]].forEach(([k, v]) => z.appendChild(el('small', '', k + ' ' + Math.round(v * 100) + ' %'))); l.appendChild(z); }
+    } else l.appendChild(el('div', 'rms a', 'à venir'));
     c.appendChild(l);
   });
-  c.appendChild(el('div', 'hint', 'Pour les matchs à venir : estimation statistique à partir des écarts de buts de la saison et de l\'avantage du terrain (voir Scénarios).'));
   zone.appendChild(c);
 }
 function vueScenarios(zone, d, nous) {
@@ -2015,17 +2013,14 @@ function vueScenarios(zone, d, nous) {
   cm.appendChild(raccourcis);
   const liste = el('div'); cm.appendChild(liste);
   const seulNous = el('label', 'chkl'); const cb = el('input'); cb.type = 'checkbox'; cb.checked = true; seulNous.append(cb, ' Seulement nos matchs'); cm.insertBefore(seulNous, liste);
-  const M = modeleRes(d.matchs, [...new Set(d.matchs.flatMap(m => [m.dom, m.ext]))]);
   const dessine = () => {
     liste.innerHTML = ''; let jc = 0;
     rest.filter(m => !cb.checked || nous(m.dom) || nous(m.ext)).sort((a, b) => a.j - b.j).forEach(m => {
       if (m.j !== jc) { jc = m.j; liste.appendChild(el('div', 'lab', 'Journée ' + m.j)); }
       const l = el('div', 'scl' + (nous(m.dom) || nous(m.ext) ? ' nous' : ''));
-      const pr = M.proba(m);
       l.appendChild(el('div', 'sct', nomEq(m.dom) + ' – ' + nomEq(m.ext)));
       const g = el('div', 'scb');
       [['', '?'], ['1', '1'], ['N', 'N'], ['2', '2']].forEach(([v, txt]) => { const b = btn(txt, (SCEN[m.id] || '') === v ? 'on' : '', () => { SCEN[m.id] = v; dessine(); calc(); }); g.appendChild(b); });
-      g.appendChild(el('small', '', Math.round(pr.v * 100) + ' / ' + Math.round(pr.n * 100) + ' / ' + Math.round(pr.d * 100) + ' %'));
       l.appendChild(g); liste.appendChild(l);
     });
   };
