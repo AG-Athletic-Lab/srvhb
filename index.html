@@ -51,6 +51,7 @@ svg.gr{width:100%;height:auto;display:block}
 svg.corps{width:100%;max-width:420px;height:auto;display:block;margin:6px auto;touch-action:manipulation}svg.corps.petit{max-width:170px;margin:6px 0 0}svg.corps .zc{cursor:pointer;stroke-linejoin:round}svg.corps.petit .zc{cursor:default}
 svg.corps.une{max-width:300px}svg.corps.tap{cursor:crosshair}.vues{margin:4px 0 2px}.pts{display:grid;gap:8px;margin:6px 0}.pt{border:1px solid #e2e7f0;border-radius:12px;padding:8px 10px;background:#fff}.pt.actif{border-color:#f39a26;box-shadow:0 0 0 2px #f39a2633}.pth{display:flex;align-items:center;gap:8px}.pth b{flex:1;font-size:15px}.ptn{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;color:#fff;font-weight:800;font-size:13px;border:2px solid #fff;box-shadow:0 0 0 1px #d0d6e2}.ech10{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin-top:4px}.ech10 button{padding:8px 0;font-size:14px;min-width:0}.echleg{display:flex;justify-content:space-between;font-size:11px;color:#8a93a6;margin-top:2px}
 .comm{margin-top:6px;padding:7px 10px;border-radius:9px;background:#eef3ff;color:#25395f;font-size:14px}
+.docz{flex-direction:column}.docbox{background:#fff;border-radius:14px;padding:14px;width:min(94vw,760px);max-height:86vh;overflow:auto;display:flex;flex-direction:column;gap:10px}.docbox img{max-width:100%;border-radius:8px}.docbox iframe{width:100%;height:62vh;border:1px solid #e2e7f0;border-radius:8px}.docbox a.btn{display:block;text-align:center;text-decoration:none;padding:14px;border-radius:12px;background:#182845;color:#fff;font-weight:700}
 .corpsbox{background:#f7f8fb;border-radius:12px;padding:4px}
 .qrov{position:fixed;inset:0;background:rgba(15,24,42,.82);z-index:1000;display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto}
 .qrsel{width:100%;font-size:16px;padding:10px;border:1px solid #cfd6e4;border-radius:10px;margin-bottom:10px;background:#fff}.qrbox{background:#fff;border-radius:16px;padding:18px;width:100%;max-width:420px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.35)}
@@ -159,6 +160,12 @@ function home() {
     app.appendChild(nc);
   } else if (faits.length) {
     const t = btn('✓ Messages du staff faits (' + faits.length + ') · voir', 'mini', () => { voirNotesFaites = true; home(); }); t.style.cssText = 'margin:0 0 10px;width:100%'; app.appendChild(t);
+  }
+  if ((state.documents || []).length) {
+    const dc = el('div', 'card'); dc.appendChild(el('div', 'q', 'Documents du staff'));
+    state.documents.slice(0, 6).forEach(x => { const l = el('div', 'ex line'), t = el('div'); t.appendChild(el('b', '', iconeDoc(x.mime) + ' ' + x.titre)); t.appendChild(el('span', '', fr(x.date) + ' · ' + mo(x.mo * 1048576))); l.append(t, btn('Ouvrir', 'mini', () => voirDocument(x))); dc.appendChild(l); });
+    if (state.documents.length > 6) { const t = btn('Voir tous les documents (' + state.documents.length + ')', 'mini', () => tousDocsJoueur()); t.style.marginTop = '6px'; dc.appendChild(t); }
+    app.appendChild(dc);
   }
   (state.questionnaires || []).filter(q => !q.fait).forEach(q => { const b = btn('📝 ' + q.titre, 'big', () => remplirQuestionnaire(q)); b.appendChild(el('small', '', 'Questionnaire à remplir · ' + q.questions.length + ' question' + (q.questions.length > 1 ? 's' : ''))); b.style.background = '#fff'; b.style.border = '3px solid #f3d211'; app.appendChild(b); });
   const w = btn('Wellness du matin', 'big', wellness);
@@ -1840,6 +1847,100 @@ function remplirQuestionnaire(q) {
   app.appendChild(btn(q.fait ? 'Modifier mes réponses' : 'Envoyer mes réponses', 'big', ev => { ev.target.disabled = true; call('repondreQuestionnaire', s => { state = s; home(); msg.appendChild(el('div', 'card ok', 'Merci, réponses envoyées !')); }, B.token, q.id, R); }));
 }
 
+// ---- Documents partagés : PP et staff envoient, joueurs (ou staff seulement) lisent dans l'appli ----
+const DOC_MAX = 25 * 1024 * 1024;
+let DL = [];
+const iconeDoc = m => /pdf/.test(m) ? '📕' : /^image\//.test(m) ? '🖼️' : /sheet|excel|csv/.test(m) ? '📊' : /presentation|powerpoint/.test(m) ? '📽️' : /^video\//.test(m) ? '🎬' : '📄';
+function tousDocsJoueur() {
+  clear(); app.appendChild(btn('‹ Retour', 'back', home));
+  const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Documents du staff'));
+  state.documents.forEach(x => { const l = el('div', 'ex line'), t = el('div'); t.appendChild(el('b', '', iconeDoc(x.mime) + ' ' + x.titre)); t.appendChild(el('span', '', fr(x.date) + ' · ' + mo(x.mo * 1048576))); l.append(t, btn('Ouvrir', 'mini', () => voirDocument(x))); c.appendChild(l); });
+  app.appendChild(c);
+}
+async function voirDocument(x) {
+  const z = el('div', 'zoom docz'), f = el('button', '', '✕'), t = el('div', 'sub', 'Chargement du document…'); f.type = 'button'; f.setAttribute('aria-label', 'Fermer');
+  let url = null, ferme = false; f.onclick = () => { ferme = true; z.remove(); if (url) URL.revokeObjectURL(url); };
+  z.append(t, f); document.body.appendChild(z);
+  try {
+    const parts = []; let pos = 0, total = 1, mime = x.mime || 'application/octet-stream', nom = x.nom || x.titre;
+    while (pos < total && !ferme) {
+      const r = await apiP('lireDocument', B.token, x.fichier, pos);
+      const bin = atob(r.b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      if (!u.length) break;
+      parts.push(u); pos += u.length; total = r.total; mime = r.mime; nom = r.nom || nom;
+      t.textContent = 'Chargement : ' + Math.round(pos / total * 100) + ' %';
+    }
+    if (ferme) return;
+    url = URL.createObjectURL(new Blob(parts, { type: mime }));
+    const box = el('div', 'docbox'); box.appendChild(el('div', 'q', x.titre));
+    if (/^image\//.test(mime)) { const i = el('img'); i.src = url; i.alt = x.titre; box.appendChild(i); }
+    else if (/pdf/.test(mime)) { const i = el('iframe'); i.src = url; i.title = x.titre; box.appendChild(i); }
+    const a = el('a', 'btn big', /pdf|^image\//.test(mime) ? 'Ouvrir en grand / enregistrer' : 'Ouvrir le document'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.download = nom; box.appendChild(a);
+    t.remove(); z.insertBefore(box, f);
+  } catch (e) { t.textContent = (e.message || String(e)).replace('Error: ', ''); }
+}
+function loadDocuments(ok) { chargement(); const go = () => call('documents', l => { DL = l; documentsVue(ok); }, B.token); coachData ? go() : call('tableauCoach', d => { coachData = d; go(); }, B.token, ''); }
+function documentsVue(ok) {
+  clear(); okMsg(ok);
+  app.appendChild(btn('‹ Retour', 'back', coach));
+  app.appendChild(btn('Ajouter un document', 'big', docForm));
+  if (!DL.length) app.appendChild(el('p', 'sub', 'Aucun document partagé pour l\'instant.'));
+  DL.forEach(x => {
+    const c = el('div', 'card'), l = el('div', 'line'), t = el('div');
+    t.appendChild(el('div', 'q', iconeDoc(x.mime) + ' ' + x.titre));
+    t.appendChild(el('div', 'hint', fr(x.date) + ' · ' + x.cible + ' · ' + mo(x.mo * 1048576) + ' · par ' + x.par));
+    const bt = el('div'); bt.style.cssText = 'display:flex;gap:6px';
+    bt.append(btn('Ouvrir', 'mini', () => voirDocument(x)), btn('✕', 'mini', () => { if (confirm('Supprimer « ' + x.titre + ' » ? Les joueurs ne le verront plus.')) call('supprimerDocument', l => { DL = l; documentsVue('Document supprimé.'); }, B.token, x.fichier); }));
+    l.append(t, bt); c.appendChild(l); app.appendChild(c);
+  });
+}
+function docForm() {
+  clear();
+  app.appendChild(btn('‹ Retour', 'back', () => documentsVue()));
+  const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Partager un document'));
+  c.appendChild(el('div', 'hint', 'PDF, image, Word, Excel… 25 Mo au maximum. Rangé dans un dossier Google Drive privé : seuls les destinataires le voient, dans l\'appli.'));
+  const ti = field(c, 'Titre', inp('text', '', 'Ex. : Programme des vacances'));
+  c.appendChild(el('div', 'lab', 'Destinataires'));
+  let cible = { mode: 'tous' };
+  const vr = el('div'); vr.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-top:6px';
+  const equipes = [...new Set(coachData.joueurs.map(p => p.team).filter(Boolean))];
+  const choisis = new Set(), liste = el('div', 'pick hide');
+  coachData.joueurs.forEach(p => { const lab = el('label'), cb = el('input'); cb.type = 'checkbox'; cb.onchange = () => cb.checked ? choisis.add(p.name) : choisis.delete(p.name); lab.append(cb, el('span', '', p.name + (p.nom ? ' ' + p.nom : '') + ' (' + p.team + ')')); liste.appendChild(lab); });
+  const tg = el('label', 'fait'), tgc = el('input'); tgc.type = 'checkbox'; tgc.checked = true; tg.style.marginTop = '10px';
+  const tgt = el('div'); tgt.appendChild(el('b', '', 'Prévenir sur Telegram')); tgt.appendChild(el('div', 'hint', 'Message au groupe « Nouveau document à consulter », sans titre ni contenu. Tout le groupe ou une équipe seulement, si les rappels sont activés.')); tg.append(tgc, tgt);
+  const opts = [['tous', 'Tout le groupe']].concat(equipes.map(t => ['e:' + t, t]), [['joueurs', 'Choisir des joueurs'], ['staff', 'Staff seulement']]);
+  opts.forEach(([k, lbl]) => { const b = btn(lbl, 'mini' + (k === 'tous' ? ' on' : ''), () => {
+    cible = k === 'tous' ? { mode: 'tous' } : k === 'joueurs' ? { mode: 'joueurs' } : k === 'staff' ? { mode: 'staff' } : { mode: 'equipe', equipe: k.slice(2) };
+    [...vr.children].forEach(x => x.classList.toggle('on', x === b)); liste.classList.toggle('hide', k !== 'joueurs'); tg.style.display = k === 'joueurs' || k === 'staff' ? 'none' : ''; }); b.type = 'button'; vr.appendChild(b); });
+  c.append(vr, liste, tg);
+  let fichier = null;
+  const info = el('div', 'q'); info.style.margin = '10px 0 0';
+  const choisir = () => { const i = el('input'); i.type = 'file'; i.onchange = () => { fichier = i.files[0] || null; info.textContent = fichier ? fichier.name + ' · ' + mo(fichier.size) : ''; info.className = fichier && fichier.size > DOC_MAX ? 'pain' : 'q'; if (fichier && !ti.value.trim()) ti.value = fichier.name.replace(/\.[^.]+$/, ''); }; i.click(); };
+  const pf = btn('📎 Choisir le fichier', '', choisir); pf.style.cssText = 'width:100%;margin-top:12px';
+  c.append(pf, info);
+  const pr = el('div', 'hint'); c.appendChild(pr);
+  const go = btn('Partager le document', 'big', async ev => {
+    if (!fichier) { fail(new Error('Choisis un fichier')); return; }
+    if (fichier.size > DOC_MAX) { fail(new Error('Fichier trop lourd : 25 Mo au maximum')); return; }
+    const cb = cible.mode === 'joueurs' ? { mode: 'joueurs', noms: coachData.joueurs.filter(p => choisis.has(p.name)).map(p => p.name) } : cible;
+    if (cb.mode === 'joueurs' && !cb.noms.length) { fail(new Error('Choisis au moins un joueur')); return; }
+    ev.target.disabled = true; msg.innerHTML = '';
+    try {
+      const s0 = await apiP('debutDocument', B.token, { titre: ti.value, cible: cb, taille: fichier.size, mime: fichier.type, nomFichier: fichier.name, prevenir: tgc.checked && tg.style.display !== 'none' });
+      let pos = 0, r = null;
+      while (pos < fichier.size) {
+        const part = fichier.slice(pos, Math.min(fichier.size, pos + s0.morceau));
+        let essais = 0;
+        for (;;) { try { r = await apiP('morceauDocument', B.token, s0.cle, pos, await b64De(part)); break; } catch (e) { if (++essais >= 3) throw e; await new Promise(x => setTimeout(x, 1500)); } }
+        pos += part.size; pr.textContent = 'Envoi : ' + Math.round(pos / fichier.size * 100) + ' %. Garde l\'appli ouverte.';
+      }
+      DL = r.liste; documentsVue('Document partagé.' + (r.notif === 'envoyée' ? ' Joueurs prévenus sur Telegram.' : r.notif === 'échec' ? ' Le message Telegram n\'a pas pu partir.' : ''));
+    } catch (e) { ev.target.disabled = false; fail(e); }
+  });
+  go.style.marginTop = '12px'; c.appendChild(go);
+  app.appendChild(c);
+}
+
 // ---- Vidéos (blessures, tests) : envoi et lecture par morceaux, staff et PP seulement ----
 const VIDEO_MAX = 150 * 1024 * 1024;
 function apiP(fn, ...args) { return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }) }).then(r => r.json()).then(r => { if (!r.ok) throw new Error(r.error); return r.data; }); }
@@ -2473,7 +2574,7 @@ function menuPro() {
 }
 function fermerMenu() { document.body.classList.remove('navopen'); }
 function aller(k, f) { rubrique = k; fermerMenu(); document.body.classList.remove('impr'); remplirMenu(); f(); }
-const ICONES = { accueil: '🏠', planning: '📅', concepteur: '🏋️', cycles: '🔄', echauffement: '🔥', etirement: '🧘', imprimer: '🖨️', joueurs: '👤', reathle: '🩹', evolution: '📈', questionnaires: '📝', note: '🗒️', saisie: '✏️', gestion: '🗂️', rappels: '🔔' };
+const ICONES = { documents: '📄', accueil: '🏠', planning: '📅', concepteur: '🏋️', cycles: '🔄', echauffement: '🔥', etirement: '🧘', imprimer: '🖨️', joueurs: '👤', reathle: '🩹', evolution: '📈', questionnaires: '📝', note: '🗒️', saisie: '✏️', gestion: '🗂️', rappels: '🔔' };
 function itemMenu(ic, txt, sous, cls, f) {
   const b = el('button', cls); b.type = 'button'; b.onclick = f;
   b.appendChild(el('span', 'ic', ic));
@@ -2504,6 +2605,7 @@ function remplirMenu() {
       ['reathle', 'Retour de blessure', 'Réathlé et tests de reprise', () => loadRA()],
       ['evolution', 'Évolution du groupe', 'Charge et wellness, 4 semaines', loadEvolution],
       ['questionnaires', 'Questionnaires', '', () => loadQuestionnaires()],
+      ['documents', 'Documents', 'Partager un fichier', () => loadDocuments()],
       ['note', 'Ajouter une note', '', () => noteForm()],
       !staff && ['saisie', 'Saisir un test', 'Charges (RM), sauts, poids, taille', () => loadRM()]]],
     staff ? null : ['Réglages', [
