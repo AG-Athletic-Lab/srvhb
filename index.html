@@ -220,7 +220,7 @@ function home() {
     if (!nEc) { eb.style.opacity = '.45'; eb.setAttribute('aria-disabled', 'true'); }
     app.append(eb);
   });
-  const rb = btn('Résultats et classement N1', 'big', () => loadMatchsN1()); rb.appendChild(el('small', '', 'Nos matchs, classement et scénarios de fin de saison')); app.append(rb);
+  const rb = btn('Résultats et classement N1', 'big', () => loadMatchsN1()); rb.appendChild(el('small', '', 'Nos matchs et classement')); app.append(rb);
   const qf = (state.questionnaires || []).filter(q => q.fait);
   if (qf.length) { const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Questionnaires déjà remplis')); qf.forEach(q => { const l = el('div', 'ex line'); l.append(el('b', '', q.titre), btn('Modifier', 'mini', () => remplirQuestionnaire(q))); c.appendChild(l); }); app.appendChild(c); }
   if (autoBas) app.appendChild(autoBas);
