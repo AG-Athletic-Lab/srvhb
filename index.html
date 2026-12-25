@@ -50,6 +50,7 @@ svg.gr{width:100%;height:auto;display:block}
 .radinfo{background:#f3f5fa;border-left:4px solid #a81916;border-radius:8px;padding:8px 10px;margin:4px 0 8px;font-size:14px}.radinfo b{display:block;margin-bottom:2px}.b2{color:#1f7ae0}svg.radar .pt{cursor:pointer}svg.radar .pt.sel .dot{r:7;fill:#182845}
 svg.corps{width:100%;max-width:420px;height:auto;display:block;margin:6px auto;touch-action:manipulation}svg.corps.petit{max-width:170px;margin:6px 0 0}svg.corps .zc{cursor:pointer;stroke-linejoin:round}svg.corps.petit .zc{cursor:default}
 svg.corps.une{max-width:300px}svg.corps.tap{cursor:crosshair}.vues{margin:4px 0 2px}.pts{display:grid;gap:8px;margin:6px 0}.pt{border:1px solid #e2e7f0;border-radius:12px;padding:8px 10px;background:#fff}.pt.actif{border-color:#f39a26;box-shadow:0 0 0 2px #f39a2633}.pth{display:flex;align-items:center;gap:8px}.pth b{flex:1;font-size:15px}.ptn{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;color:#fff;font-weight:800;font-size:13px;border:2px solid #fff;box-shadow:0 0 0 1px #d0d6e2}.ech10{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin-top:4px}.ech10 button{padding:8px 0;font-size:14px;min-width:0}.echleg{display:flex;justify-content:space-between;font-size:11px;color:#8a93a6;margin-top:2px}
+.comm{margin-top:6px;padding:7px 10px;border-radius:9px;background:#eef3ff;color:#25395f;font-size:14px}
 .corpsbox{background:#f7f8fb;border-radius:12px;padding:4px}
 .qrov{position:fixed;inset:0;background:rgba(15,24,42,.82);z-index:1000;display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto}
 .qrsel{width:100%;font-size:16px;padding:10px;border:1px solid #cfd6e4;border-radius:10px;margin-bottom:10px;background:#fff}.qrbox{background:#fff;border-radius:16px;padding:18px;width:100%;max-width:420px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.35)}
@@ -233,6 +234,13 @@ function seance(s) {
   app.appendChild(btn('Imprimer / enregistrer en PDF', 'big noprint', () => window.print()));
 }
 
+// Commentaire libre du joueur (malade, fatigue, examen…), indépendant de la douleur
+function commentaire(parent) {
+  const card = el('div', 'card'); card.appendChild(el('div', 'q', 'Un commentaire ? (facultatif)'));
+  const t = el('textarea'); t.maxLength = 200; t.rows = 3; t.placeholder = 'Ex. malade, fièvre, mal dormi, examen, voyage…'; t.style.cssText = 'width:100%;margin-top:6px';
+  t.oninput = () => form.commentaire = t.value.trim();
+  card.appendChild(t); parent.appendChild(card);
+}
 function send(label, fn, check) {
   const b = btn(label, 'big', () => {
     const problem = check(); if (problem) return fail(new Error(problem.text));
@@ -247,8 +255,9 @@ function wellness() {
   app.appendChild(btn('‹ Retour', 'back', home));
   W.forEach((q, i) => scale(app, 5, 'n' + i, q[0], q[1], q[2]));
   pain(app, 'Une douleur au réveil ?', false);
+  commentaire(app);
   const check = () => (W.some((q, i) => !form['n' + i]) || form.douleur === undefined) ? { text: 'Il manque une réponse' } : form.douleur && !form.zonesOk ? { text: form.ptsSansNote ? 'Donne l\'intensité de chaque point' : 'Montre où tu as mal sur le dessin' } : null;
-  check.data = () => ({ notes: W.map((q, i) => form['n' + i]), douleur: form.douleur, ou: form.ou });
+  check.data = () => ({ notes: W.map((q, i) => form['n' + i]), douleur: form.douleur, ou: form.ou, commentaire: form.commentaire || '' });
   send('Envoyer', 'envoyerWellness', check);
 }
 
@@ -265,6 +274,7 @@ function rpe() {
   });
   app.append(tabs, zone);
   pain(app, 'Des douleurs ?', true);
+  commentaire(app);
   const check = () => {
     const chosen = Object.keys(S).filter(k => !boxes[k].classList.contains('hide'));
     if (!chosen.length) return { text: 'Choisis au moins une séance' };
@@ -272,7 +282,7 @@ function rpe() {
     if (form.douleur && !form.zonesOk) return { text: form.ptsSansNote ? 'Donne l\'intensité de chaque point' : 'Montre où tu as mal sur le dessin' };
     return null;
   };
-  check.data = () => ({ muscu: form.muscu, hand: form.hand, match: form.match, douleur: form.douleur, intensite: form.intensite, ou: form.ou });
+  check.data = () => ({ muscu: form.muscu, hand: form.hand, match: form.match, douleur: form.douleur, intensite: form.intensite, ou: form.ou, commentaire: form.commentaire || '' });
   send('Envoyer', 'envoyerRpe', check);
 }
 
@@ -353,6 +363,7 @@ function coach() {
     p.attendus.filter(a => a.etat !== 'fait').forEach(a => card.appendChild(el('span', 'tag' + (a.etat === 'manque' ? ' ko' : ''), 'RPE ' + S[a.k] + (a.etat === 'manque' ? ' manquant' : ' à venir'))));
     if (p.alerte) card.appendChild(el('span', 'tag ' + (p.alerte.niveau === 2 ? 'ko' : 'warn'), 'Alerte ' + (p.alerte.niveau === 2 ? 'rouge' : 'orange')));
     if (p.zWell !== null && p.zWell !== undefined && p.zWell <= -1) card.appendChild(el('span', 'tag ' + zCls(p.zWell), 'z wellness ' + zTxt(p.zWell)));
+    (p.commentaires || []).forEach(t => card.appendChild(el('div', 'comm', '💬 ' + t)));
     p.douleurs.forEach(t => card.appendChild(el('div', 'pain', ouLisible(t.replace(/\s*\(\d+\)$/, '')) + ((t.match(/\s*\(\d+\)$/) || [''])[0]))));
     { const sel = {}, pts = []; p.douleurs.forEach(t => { const u = t.replace(/^[^:]*:\s*/, '').replace(/\s*\(\d+\)$/, ''), q = pointsDuTexte(u); if (q.length) pts.push(...q); else zonesDuTexte(u).forEach(z => sel[z.k] = 1); }); if (Object.keys(sel).length || pts.length) card.appendChild(silhouette(sel, null, true, { pts: pts })); }
     if (p.notes && p.notes.length) card.appendChild(el('div', 'note', 'Note du ' + p.notes[0].date + ' (' + p.notes[0].auteur + (p.notes[0].vis && p.notes[0].vis !== 'staff' ? ', ' + VIS[p.notes[0].vis].toLowerCase() : '') + ') : ' + p.notes[0].note + (p.notes[0].fait ? ' ✓ fait' : '')));
@@ -578,6 +589,12 @@ function choixDouleur(parent) {
   maj();
 }
 
+// Commentaires libres des 28 derniers jours (côté PP / staff)
+function carteCommentaires(d) {
+  const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Commentaires du joueur, 28 jours'));
+  d.commentaires28.slice().reverse().slice(0, 12).forEach(x => { const r = el('div', 'ex'); r.appendChild(el('b', '', x.texte)); r.appendChild(el('span', '', fr(x.j) + ' · ' + (x.type === 'Réveil' ? 'Wellness' : 'RPE'))); c.appendChild(r); });
+  return c;
+}
 // Carte des douleurs signalées (côté PP / staff)
 function carteDouleurs(d) {
   const l = d.douleurs28 || [];
@@ -721,6 +738,7 @@ function fiche(d) {
   app.appendChild(nc);
   app.appendChild(carteMesures(d));
   app.appendChild(carteDouleurs(d));
+  if ((d.commentaires28 || []).length) app.appendChild(carteCommentaires(d));
   app.appendChild(carteCroissance(d));
   const cra = carteRA(d); if (cra) app.appendChild(cra);
   app.appendChild(carteRadar(d));
@@ -1494,11 +1512,11 @@ function saisiesVue(d, ok) {
   };
   bloc('RPE · 28 jours', d.rpe, (z, x) => {
     z.appendChild(el('b', '', ['muscu', 'hand', 'match'].filter(k => x[k] !== '').map(k => S[k] + ' ' + x[k]).join(' · ')));
-    z.appendChild(el('span', '', jourTxt(x.jour) + ' ' + x.heure + (x.douleur ? ' · douleur ' + ouLisible(x.ou || '') + (x.intensite !== '' ? ' (' + x.intensite + ')' : '') : '')));
+    z.appendChild(el('span', '', jourTxt(x.jour) + ' ' + x.heure + (x.douleur ? ' · douleur ' + ouLisible(x.ou || '') + (x.intensite !== '' ? ' (' + x.intensite + ')' : '') : '') + (x.commentaire ? ' · 💬 ' + x.commentaire : '')));
   }, x => rpeEdit(d, x), 'RPE');
   bloc('Wellness · 28 jours', d.wellness, (z, x) => {
     z.appendChild(el('b', '', x.notes.join(' · ') + ' (moy. ' + virg((x.notes.reduce((a, b) => a + Number(b), 0) / 7).toFixed(1)) + ')'));
-    z.appendChild(el('span', '', jourTxt(x.jour) + ' ' + x.heure + (x.douleur ? ' · douleur ' + ouLisible(x.ou || '') : '')));
+    z.appendChild(el('span', '', jourTxt(x.jour) + ' ' + x.heure + (x.douleur ? ' · douleur ' + ouLisible(x.ou || '') : '') + (x.commentaire ? ' · 💬 ' + x.commentaire : '')));
   }, x => wellEdit(d, x), 'Wellness');
   bloc('Tests et mesures', d.data, (z, x) => { z.appendChild(el('b', '', x.test + ' : ' + virg(x.valeur))); z.appendChild(el('span', '', fr(x.jour))); }, x => dataEdit(d, x), 'Data');
 }
@@ -1514,7 +1532,8 @@ function rpeEdit(d, x) {
   const g2 = el('div', 'grid2'), a = el('div'), b = el('div'); g2.append(a, b);
   const ou = field(a, 'Où', inp('text', x.ou)), it = field(b, 'Intensité', choixListe(n, String(x.intensite), '—'));
   c.appendChild(g2);
-  const s = btn('Enregistrer', 'big', ev => { ev.target.disabled = true; call('corrigerSaisie', r => saisiesVue(r, 'RPE corrigé.'), B.token, 'RPE', x.ligne, d.name, x.ts, { muscu: ch.muscu.value, hand: ch.hand.value, match: ch.match.value, douleur: dc.checked, ou: ou.value, intensite: it.value }); });
+  const cm = field(c, 'Commentaire du joueur', inp('text', x.commentaire || ''));
+  const s = btn('Enregistrer', 'big', ev => { ev.target.disabled = true; call('corrigerSaisie', r => saisiesVue(r, 'RPE corrigé.'), B.token, 'RPE', x.ligne, d.name, x.ts, { muscu: ch.muscu.value, hand: ch.hand.value, match: ch.match.value, douleur: dc.checked, ou: ou.value, intensite: it.value, commentaire: cm.value }); });
   s.style.marginTop = '12px'; c.appendChild(s);
   app.appendChild(c);
 }
@@ -1526,7 +1545,8 @@ function wellEdit(d, x) {
   const dl = el('label', 'fait'), dc = el('input'); dc.type = 'checkbox'; dc.checked = x.douleur; dl.style.marginTop = '12px'; dl.append(dc, el('b', '', 'Douleur au réveil'));
   c.appendChild(dl);
   const ou = field(c, 'Où', inp('text', x.ou));
-  const s = btn('Enregistrer', 'big', ev => { ev.target.disabled = true; call('corrigerSaisie', r => saisiesVue(r, 'Wellness corrigé.'), B.token, 'Wellness', x.ligne, d.name, x.ts, { notes: ch.map(s => s.value), douleur: dc.checked, ou: ou.value }); });
+  const cm = field(c, 'Commentaire du joueur', inp('text', x.commentaire || ''));
+  const s = btn('Enregistrer', 'big', ev => { ev.target.disabled = true; call('corrigerSaisie', r => saisiesVue(r, 'Wellness corrigé.'), B.token, 'Wellness', x.ligne, d.name, x.ts, { notes: ch.map(s => s.value), douleur: dc.checked, ou: ou.value, commentaire: cm.value }); });
   s.style.marginTop = '12px'; c.appendChild(s);
   app.appendChild(c);
 }
