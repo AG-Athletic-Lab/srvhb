@@ -401,7 +401,7 @@ function carteCroissance(d) {
   const c = el('div', 'card'), g = d.croissance;
   c.appendChild(el('div', 'q', 'Taille et croissance'));
   if (!g) {
-    c.appendChild(el('div', 'hint', 'Aucune mesure de taille. Pour suivre la croissance, saisis le test « Taille » (en cm) dans « Saisir une donnée », idéalement tous les 3 mois.'));
+    c.appendChild(el('div', 'hint', 'Aucune mesure de taille. Pour suivre la croissance, saisis le test « Taille » (en cm) dans « Saisir un test », idéalement tous les 3 mois.'));
     return c;
   }
   const l = el('div', 'line'); l.appendChild(el('b', '', virg(g.cm) + ' cm'));
@@ -552,25 +552,51 @@ function choixJoueur(pre) {
   return s;
 }
 
+// Unité affichée selon le nom du test (les valeurs du fichier : sauts en cm, poids en kg…)
+function uniteTest(t) {
+  const n = String(t || '').toLowerCase();
+  if (/bodyweight|poids/.test(n)) return 'kg';
+  if (/bodyfat|masse grasse/.test(n)) return '%';
+  if (/taille|height/.test(n)) return 'cm';
+  if (/jump|hop|saut|cmj|sj\b|squat jump|bond/.test(n)) return 'cm';
+  if (/30-15|ift|vma|vameval/.test(n)) return 'km/h';
+  if (/\brm\b|leg press/.test(n)) return 'kg';
+  return '';
+}
+const estRM = t => /\b\d*\s*rm\b/i.test(String(t || ''));
+function ongletsSaisie(actif) {
+  app.appendChild(btn('‹ Retour', 'back', () => coachData ? coach() : loadCoach('')));
+  app.appendChild(el('h2', '', 'Saisir un test'));
+  const t = el('div', 'tabs');
+  [['rm', 'Charge (RM)', () => loadRM()], ['autre', 'Sauts, poids, taille, autres', () => saisie()]].forEach(([k, txt, f]) => {
+    const b = btn(txt, k === actif ? 'on' : '', f); t.appendChild(b);
+  });
+  app.appendChild(t);
+}
 function saisie(ok) {
   clear();
-  app.appendChild(btn('‹ Retour', 'back', coach));
+  ongletsSaisie('autre');
   if (ok) msg.appendChild(el('div', 'card ok', ok));
-  const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Saisir une donnée'));
+  const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Test ou mesure'));
+  c.appendChild(el('div', 'hint', 'Pour un test de charge (RM, utilisé pour les kg des séances), passe par l\'onglet « Charge (RM) ».'));
   c.appendChild(el('div', 'hint', 'Joueur'));
   const jo = choixJoueur();
   const da = el('input'); da.type = 'date'; da.value = coachData.jour; da.max = coachData.jour; da.style.marginBottom = '8px';
   const te = el('select'); te.style.marginBottom = '8px';
-  (coachData.tests || []).concat(['Autre test…']).forEach(t => { const o = el('option', '', t); o.value = t; te.appendChild(o); });
+  (coachData.tests || []).filter(t => !estRM(t)).concat(['Autre test…']).forEach(t => { const u = uniteTest(t); const o = el('option', '', t + (u ? ' (' + u + ')' : '')); o.value = t; te.appendChild(o); });
   const poidsIdx = (coachData.tests || []).indexOf('Bodyweight'); if (poidsIdx >= 0) te.value = 'Bodyweight';
   const au = el('input'); au.placeholder = 'Nom du test'; au.style.marginBottom = '8px'; au.classList.add('hide');
-  te.onchange = () => au.classList.toggle('hide', te.value !== 'Autre test…');
-  const va = el('input'); va.type = 'text'; va.inputMode = 'decimal'; va.placeholder = 'Résultat (nombre)'; va.style.marginBottom = '8px';
+  const va = el('input'); va.type = 'text'; va.inputMode = 'decimal'; va.style.marginBottom = '8px';
+  const ul = el('div', 'hint');
+  const majU = () => { const t = te.value === 'Autre test…' ? au.value : te.value, u = uniteTest(t); ul.textContent = 'Résultat' + (u ? ' en ' + u : ''); va.placeholder = u === 'cm' && /jump|hop|saut|cmj/i.test(t) ? 'Distance ou hauteur en cm, ex. 250' : u ? 'En ' + u : 'Résultat (nombre)'; };
+  te.onchange = () => { au.classList.toggle('hide', te.value !== 'Autre test…'); majU(); };
+  au.oninput = majU;
   c.appendChild(jo); c.appendChild(el('div', 'hint', 'Date')); c.appendChild(da);
-  c.appendChild(el('div', 'hint', 'Test ou mesure (Bodyweight = poids en kg, Taille en cm)')); c.appendChild(te); c.appendChild(au);
-  c.appendChild(el('div', 'hint', 'Résultat')); c.appendChild(va);
+  c.appendChild(el('div', 'hint', 'Test ou mesure')); c.appendChild(te); c.appendChild(au);
+  c.appendChild(ul); c.appendChild(va); majU();
   c.appendChild(btn('Enregistrer', 'big', () => {
     const test = te.value === 'Autre test…' ? au.value : te.value;
+    if (estRM(test)) { msg.innerHTML = ''; msg.appendChild(el('div', 'card warn', 'Un test de charge se saisit dans l\'onglet « Charge (RM) » : charge et répétitions, le 1RM est calculé et sert aux kg des séances.')); return; }
     call('saisirDonnee', r => { coachData.tests = r.tests; saisie('Enregistré : ' + r.joueur + ', ' + r.test + ' ' + String(r.valeur).replace('.', ',') + ' le ' + r.date.split('-').reverse().join('/')); }, B.token, jo.value, da.value, test, va.value);
   }));
   app.appendChild(c);
@@ -1002,7 +1028,6 @@ function gestion() {
   app.appendChild(el('div', '', '')).style.height = '10px';
   [['Effectif', 'Ajouter, modifier ou retirer un joueur', () => loadEffectif()],
    ['Blessures', 'Déclarer, mettre à jour une reprise, supprimer', () => loadBlessures()],
-   ['1RM des joueurs', 'Saisir un test de charge, utilisé pour les kg des séances', () => loadRM()],
    ['Bibliothèque d\'exercices', 'Nom, image, vidéo et consignes', () => loadBiblio()],
    ['Corriger une saisie', 'RPE, wellness ou résultat de test d\'un joueur', () => corrigerChoix()],
    ['Seuils d\'alerte', 'Ratio aigu / chronique et wellness', () => loadSeuils()]].forEach(x => {
@@ -1133,10 +1158,10 @@ let RMD = null;
 function loadRM(id, ok) { chargement(); call('rm', d => { RMD = d; rmVue(id, ok); }, B.token); }
 function rmVue(id, ok) {
   clear(); okMsg(ok);
-  app.appendChild(btn('‹ Retour', 'back', gestion));
+  ongletsSaisie('rm');
   if (RMD.testsKo) msg.appendChild(el('div', 'card warn', 'Fichier Charges RM illisible : seuls les 1RM saisis dans l\'appli sont pris en compte.'));
   listeLibre('rm-tests', RMD.tests);
-  const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Saisir un test de charge'));
+  const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Test de charge (RM)'));
   c.appendChild(el('div', 'hint', 'Charge et nombre de répétitions réussies : le 1RM est estimé comme dans Charges RM (formule de Brzycki). Il remplace le précédent pour le calcul des kg des séances.'));
   const jo = field(c, 'Joueur', choixListe(RMD.joueurs.map(p => [p.id, p.name + ' ' + p.nom]), id || '', 'Choisis un joueur'));
   const g = el('div', 'grid2'), a = el('div'), b = el('div'); g.append(a, b);
@@ -2225,9 +2250,9 @@ function remplirMenu() {
       ['evolution', 'Évolution du groupe', 'Charge et wellness, 4 semaines', loadEvolution],
       ['questionnaires', 'Questionnaires', '', () => loadQuestionnaires()],
       ['note', 'Ajouter une note', '', () => noteForm()],
-      !staff && ['saisie', 'Saisir une donnée', 'Tests, mesures', () => saisie()]]],
+      !staff && ['saisie', 'Saisir un test', 'Charges (RM), sauts, poids, taille', () => loadRM()]]],
     staff ? null : ['Réglages', [
-      ['gestion', 'Gérer les données', 'Effectif, blessures, 1RM, exercices, seuils', gestion],
+      ['gestion', 'Gérer les données', 'Effectif, blessures, exercices, seuils', gestion],
       ['rappels', 'Rappels Telegram', '', loadRappels]]]
   ].filter(Boolean);
   G.forEach(([titre, items]) => {
