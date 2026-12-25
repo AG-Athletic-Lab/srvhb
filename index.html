@@ -52,6 +52,9 @@ svg.corps{width:100%;max-width:420px;height:auto;display:block;margin:6px auto;t
 svg.corps.une{max-width:300px}svg.corps.tap{cursor:crosshair}.vues{margin:4px 0 2px}.pts{display:grid;gap:8px;margin:6px 0}.pt{border:1px solid #e2e7f0;border-radius:12px;padding:8px 10px;background:#fff}.pt.actif{border-color:#f39a26;box-shadow:0 0 0 2px #f39a2633}.pth{display:flex;align-items:center;gap:8px}.pth b{flex:1;font-size:15px}.ptn{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;color:#fff;font-weight:800;font-size:13px;border:2px solid #fff;box-shadow:0 0 0 1px #d0d6e2}.ech10{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin-top:4px}.ech10 button{padding:8px 0;font-size:14px;min-width:0}.echleg{display:flex;justify-content:space-between;font-size:11px;color:#8a93a6;margin-top:2px}
 .comm{margin-top:6px;padding:7px 10px;border-radius:9px;background:#eef3ff;color:#25395f;font-size:14px}
 .docz{flex-direction:column}.docbox{background:#fff;border-radius:14px;padding:14px;width:min(94vw,760px);max-height:86vh;overflow:auto;display:flex;flex-direction:column;gap:10px}.docbox img{max-width:100%;border-radius:8px}.docbox iframe{width:100%;height:62vh;border:1px solid #e2e7f0;border-radius:8px}.docbox a.btn{display:block;text-align:center;text-decoration:none;padding:14px;border-radius:12px;background:#182845;color:#fff;font-weight:700}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;margin:8px 0}.kpi{background:#f4f6fa;border-radius:10px;padding:7px 8px;display:flex;flex-direction:column}.kpi span{font-size:11px;color:#5c667d}.kpi b{font-size:17px}.kpi small{font-size:11px;color:#8a93a6}.zbar{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:6px 0;background:#eef1f6}.zbar span{display:block;height:100%}.autop{font-size:14px;line-height:1.45;margin:8px 0;color:#25395f}.tag.ok{background:#d9f2df;color:#17602a}.tag.ko{background:#f8d7d6;color:#8f1d1d}a.linkbtn{display:inline-block;text-align:center;text-decoration:none;background:#e8ebf2;color:#182845;border-radius:10px;padding:8px 10px;font-weight:600;font-size:14px}
+.ratios{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}table.saisieti input{min-width:64px;padding:6px}table.saisieti td{padding:3px}
+.tiw table.mes{font-size:13px}.tiw table.mes th,.tiw table.mes td{padding:6px 4px}.tiw table.mes td:first-child{white-space:normal;min-width:96px;text-align:left}.exo .tiw{margin:0 -6px}
 .corpsbox{background:#f7f8fb;border-radius:12px;padding:4px}
 .qrov{position:fixed;inset:0;background:rgba(15,24,42,.82);z-index:1000;display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto}
 .qrsel{width:100%;font-size:16px;padding:10px;border:1px solid #cfd6e4;border-radius:10px;margin-bottom:10px;background:#fff}.qrbox{background:#fff;border-radius:16px;padding:18px;width:100%;max-width:420px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.35)}
@@ -83,7 +86,10 @@ svg.corps.une{max-width:300px}svg.corps.tap{cursor:crosshair}.vues{margin:4px 0 
 const API_URL = 'https://script.google.com/macros/s/AKfycbwfSIdWkjAMTMLE_pIFcH4V1jiRjp5h07LyNkfwIeRcT7-U3fJe-IsBAgiWrD-iXArJOQ/exec';
 const qs = new URLSearchParams(location.search);
 let tok = qs.get('coach') || qs.get('staff') || qs.get('equipe') || qs.get('j') || '';
-try { if (tok) localStorage.setItem('srvhb', tok); else tok = localStorage.getItem('srvhb') || ''; } catch (e) {}
+// Lien parent (autorisation) : jamais gardé sur l'appareil, pour ne pas remplacer le lien du joueur ou du coach
+const tokParent = qs.get('parent') || '';
+if (tokParent) tok = tokParent;
+else try { if (tok) localStorage.setItem('srvhb', tok); else tok = localStorage.getItem('srvhb') || ''; } catch (e) {}
 const B = { role: 'aucun', token: tok, name: '', url: location.origin + location.pathname };
 const head = document.querySelector("header"); if (head.dataset.logo) { const i = new Image(); i.alt = "SRVHB"; i.src = head.dataset.logo; head.prepend(i); }
 const app = document.getElementById('app'), who = document.getElementById('who'), msg = document.getElementById('msg');
@@ -161,6 +167,7 @@ function home() {
   } else if (faits.length) {
     const t = btn('✓ Messages du staff faits (' + faits.length + ') · voir', 'mini', () => { voirNotesFaites = true; home(); }); t.style.cssText = 'margin:0 0 10px;width:100%'; app.appendChild(t);
   }
+  if (state.autorisation && state.autorisation.majeur && !state.autorisation.statut) app.appendChild(carteAutoJoueur(state.autorisation));
   if ((state.documents || []).length) {
     const dc = el('div', 'card'); dc.appendChild(el('div', 'q', 'Documents du staff'));
     state.documents.slice(0, 6).forEach(x => { const l = el('div', 'ex line'), t = el('div'); t.appendChild(el('b', '', iconeDoc(x.mime) + ' ' + x.titre)); t.appendChild(el('span', '', fr(x.date) + ' · ' + mo(x.mo * 1048576))); l.append(t, btn('Ouvrir', 'mini', () => voirDocument(x))); dc.appendChild(l); });
@@ -168,6 +175,7 @@ function home() {
     app.appendChild(dc);
   }
   (state.questionnaires || []).filter(q => !q.fait).forEach(q => { const b = btn('📝 ' + q.titre, 'big', () => remplirQuestionnaire(q)); b.appendChild(el('small', '', 'Questionnaire à remplir · ' + q.questions.length + ' question' + (q.questions.length > 1 ? 's' : ''))); b.style.background = '#fff'; b.style.border = '3px solid #f3d211'; app.appendChild(b); });
+  const autoBas = state.autorisation && state.autorisation.statut ? carteAutoJoueur(state.autorisation) : null;
   const w = btn('Wellness du matin', 'big', wellness);
   w.appendChild(el('small', '', state.wellness ? '✓ Envoyé aujourd\'hui (tu peux corriger)' : 'À remplir avant l\'entraînement'));
   const done = Object.keys(S).filter(k => state.rpe[k] !== null).map(k => S[k] + ' ' + state.rpe[k]);
@@ -188,6 +196,7 @@ function home() {
   });
   const qf = (state.questionnaires || []).filter(q => q.fait);
   if (qf.length) { const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Questionnaires déjà remplis')); qf.forEach(q => { const l = el('div', 'ex line'); l.append(el('b', '', q.titre), btn('Modifier', 'mini', () => remplirQuestionnaire(q))); c.appendChild(l); }); app.appendChild(c); }
+  if (autoBas) app.appendChild(autoBas);
   if (state.groupe) {
     const c = el('div', 'card');
     c.appendChild(el('div', 'q', 'Recevoir les rappels'));
@@ -698,7 +707,7 @@ function navFiche(d) {
 }
 
 function fiche(d) {
-  clear();
+  clear(); CUR_FICHE = d.name;
   app.appendChild(btn('‹ Retour', 'back', () => coachData ? coach() : loadCoach('')));
   app.appendChild(navFiche(d));
   const top = el('div', 'card');
@@ -744,6 +753,8 @@ function fiche(d) {
   });
   app.appendChild(nc);
   app.appendChild(carteMesures(d));
+  app.appendChild(carteCardio(d));
+  app.appendChild(carteTI(d.instru || [], 'Tests instrumentés (force, sauts, isocinétique)', 'Aucun test instrumenté (menu Saisir un test, onglet « Force, isocinétique, plateforme »).'));
   app.appendChild(carteDouleurs(d));
   if ((d.commentaires28 || []).length) app.appendChild(carteCommentaires(d));
   app.appendChild(carteCroissance(d));
@@ -791,7 +802,7 @@ function ongletsSaisie(actif) {
   app.appendChild(btn('‹ Retour', 'back', () => coachData ? coach() : loadCoach('')));
   app.appendChild(el('h2', '', 'Saisir un test'));
   const t = el('div', 'tabs');
-  [['rm', 'Charge (RM)', () => loadRM()], ['autre', 'Sauts, poids, taille, autres', () => saisie()]].forEach(([k, txt, f]) => {
+  [['rm', 'Charge (RM)', () => loadRM()], ['autre', 'Sauts, poids, taille, autres', () => saisie()], ['instru', 'Force, isocinétique, plateforme', () => coachData ? formTI() : call('tableauCoach', d => { coachData = d; formTI(); }, B.token, '')]].forEach(([k, txt, f]) => {
     const b = btn(txt, k === actif ? 'on' : '', f); t.appendChild(b);
   });
   app.appendChild(t);
@@ -1847,6 +1858,432 @@ function remplirQuestionnaire(q) {
   app.appendChild(btn(q.fait ? 'Modifier mes réponses' : 'Envoyer mes réponses', 'big', ev => { ev.target.disabled = true; call('repondreQuestionnaire', s => { state = s; home(); msg.appendChild(el('div', 'card ok', 'Merci, réponses envoyées !')); }, B.token, q.id, R); }));
 }
 
+// ---- Tests instrumentés : plateforme de force, MyJumpLab, isocinétique, dynamomètre (v43) ----
+// Asymétrie = (côté fort − côté faible) / côté fort × 100. En réathlé, LSI = côté atteint / côté sain × 100 ;
+// ≥ 90 % sur la force du quadriceps et les hop tests fait partie des critères de reprise de Grindem 2016 (doi 10.1136/bjsports-2016-096031).
+const TI_CAT = {
+  'Plateforme de force': {
+    'CMJ': [['Hauteur', 'cm', 'saut', 1], ['Pic de force', 'N', 'f'], ['Impulsion concentrique', 'N·s', 'imp'], ['Impulsion de freinage', 'N·s', 'imp'], ['RSI modifié', 'm/s', '', 1]],
+    'CMJ unipodal': [['Hauteur', 'cm', 'saut'], ['Pic de force', 'N', 'f']],
+    'Squat jump': [['Hauteur', 'cm', 'saut', 1], ['Pic de force', 'N', 'f']],
+    'Drop jump': [['Hauteur', 'cm', 'haut', 1], ['Temps de contact', 'ms', 'tc', 1]],
+    'IMTP (tirage isométrique)': [['Pic de force', 'N', 'f', 1], ['Force par jambe', 'N', 'f']],
+    'Isométrie ischios (genou 90°)': [['Ischios isométrique', 'N', 'h']],
+    'Isométrie adducteurs / abducteurs': [['Adducteurs', 'N', 'add'], ['Abducteurs', 'N', 'abd']]
+  },
+  'MyJumpLab': {
+    'CMJ': [['Hauteur', 'cm', 'saut', 1]],
+    'Squat jump': [['Hauteur', 'cm', 'saut', 1]],
+    'CMJ unipodal': [['Hauteur', 'cm', 'saut']],
+    'Drop jump': [['Hauteur', 'cm', 'haut', 1], ['Temps de contact', 'ms', 'tc', 1]],
+    'Single hop': [['Distance', 'cm', 'hop']],
+    'Triple hop': [['Distance', 'cm', 'hop']]
+  },
+  'Isocinétique (Biodex)': {
+    'Genou concentrique 60°/s': [['Quadriceps pic de couple', 'N·m', 'q'], ['Ischios pic de couple', 'N·m', 'h']],
+    'Genou concentrique 180°/s': [['Quadriceps pic de couple', 'N·m', 'q'], ['Ischios pic de couple', 'N·m', 'h']],
+    'Ischios excentrique 30°/s': [['Ischios excentrique', 'N·m', 'hx']],
+    'Genou mixte (Q conc / IJ exc)': [['Quadriceps concentrique', 'N·m', 'q'], ['Ischios excentrique', 'N·m', 'hx']],
+    'Épaule rotateurs 60°/s': [['Rotateurs internes', 'N·m', 'ri'], ['Rotateurs externes', 'N·m', 're']],
+    'Cheville 30°/s': [['Flexion plantaire', 'N·m', 'fp'], ['Flexion dorsale', 'N·m', 'fd']]
+  },
+  'Dynamomètre': {
+    'Hanche adducteurs / abducteurs': [['Adducteurs', 'N', 'add'], ['Abducteurs', 'N', 'abd']],
+    'Ischios excentrique (NordBord)': [['Ischios excentrique', 'N', 'hx']],
+    'Quadriceps isométrique': [['Quadriceps', 'N', 'q']],
+    'Ischios isométrique': [['Ischios', 'N', 'h']],
+    'Épaule rotateurs': [['Rotateurs internes', 'N', 'ri'], ['Rotateurs externes', 'N', 're']],
+    'Mollet / soléaire': [['Soléaire', 'N', 'sol']],
+    'Préhension (grip)': [['Grip', 'kg', 'grip']]
+  },
+  'Autre': { 'Test libre': [['', '', '']] }
+};
+const TI_RATIOS = [['h', 'q', 'Ischios / quadriceps (H/Q)'], ['hx', 'q', 'Ischios exc. / quadriceps conc. (ratio fonctionnel)'], ['add', 'abd', 'Adducteurs / abducteurs'], ['re', 'ri', 'Rotateurs externes / internes'], ['fd', 'fp', 'Flexion dorsale / plantaire']];
+const r1 = v => Math.round(v * 10) / 10;
+function calculsTI(x) {
+  const m = x.mesures, out = { lignes: [], ratios: [] };
+  m.forEach(z => {
+    const o = { m: z.m, u: z.u, g: z.g, d: z.d, v: z.v, asym: null, faible: '', lsi: null };
+    if (z.g !== null && z.d !== null && z.g > 0 && z.d > 0) {
+      const tc = z.k === 'tc'; // pour un temps de contact, le plus court est le meilleur
+      const hi = Math.max(z.g, z.d), lo = Math.min(z.g, z.d);
+      o.asym = r1((hi - lo) / hi * 100); o.faible = z.g === z.d ? '' : ((z.g < z.d) !== tc ? 'G' : 'D');
+      if (x.contexte === 'Réathlé' && (x.cote === 'G' || x.cote === 'D')) { const a = x.cote === 'G' ? z.g : z.d, s = x.cote === 'G' ? z.d : z.g; o.lsi = r1(tc ? s / a * 100 : a / s * 100); }
+    }
+    out.lignes.push(o);
+  });
+  const par = k => m.find(z => z.k === k);
+  TI_RATIOS.forEach(([a, b, nom]) => { const A = par(a), Bm = par(b); if (!A || !Bm) return; const r = {}; ['g', 'd', 'v'].forEach(s => { if (A[s] > 0 && Bm[s] > 0) r[s] = Math.round(A[s] / Bm[s] * 100) / 100; }); if (Object.keys(r).length) out.ratios.push({ nom: nom, ...r }); });
+  const h = par('haut'), tc = par('tc');
+  if (h && tc) { const r = {}; ['g', 'd', 'v'].forEach(s => { if (h[s] > 0 && tc[s] > 0) r[s] = Math.round(h[s] / 100 / (tc[s] / 1000) * 100) / 100; }); if (Object.keys(r).length) out.ratios.push({ nom: 'RSI (hauteur / temps de contact, m/s)', ...r }); }
+  return out;
+}
+function tableTI(x, prec) {
+  const c = calculsTI(x), w = el('div', 'tabwrap'), t = el('table', 'mes'); w.appendChild(t);
+  const reath = x.contexte === 'Réathlé' && x.cote;
+  const h = el('tr'); ['Mesure', 'Gauche', 'Droite', 'Asymétrie'].concat(reath ? ['LSI (atteint/sain)'] : []).concat(prec ? ['Évol.'] : []).forEach(v => h.appendChild(el('th', '', v))); t.appendChild(h);
+  c.lignes.forEach(o => {
+    const r = el('tr'); r.appendChild(el('td', '', o.m + (o.u ? ' (' + o.u + ')' : '')));
+    if (o.v !== null && o.g === null && o.d === null) { const td = el('td', 'num', virg(o.v)); td.colSpan = 2; r.appendChild(td); r.appendChild(el('td', 'num', '—')); }
+    else { r.appendChild(el('td', 'num' + (o.faible === 'G' ? ' neg' : ''), o.g === null ? '—' : virg(o.g))); r.appendChild(el('td', 'num' + (o.faible === 'D' ? ' neg' : ''), o.d === null ? '—' : virg(o.d))); r.appendChild(el('td', 'num' + (o.asym >= 10 ? ' neg' : ''), o.asym === null ? '—' : virg(o.asym) + ' %' + (o.faible ? ' (' + o.faible + ' plus faible)' : ''))); }
+    if (reath) r.appendChild(el('td', 'num ' + (o.lsi === null ? '' : o.lsi >= 90 ? 'pos' : 'neg'), o.lsi === null ? '—' : virg(o.lsi) + ' %'));
+    if (prec) { const p = prec.mesures.find(z => z.m === o.m), val = z => z.v !== null ? z.v : z.g !== null && z.d !== null ? (z.g + z.d) / 2 : (z.g !== null ? z.g : z.d); const td = el('td', 'num'); if (p && val(p) && val(o) !== null) { const dv = r1((val(o) - val(p)) / val(p) * 100); td.textContent = (dv > 0 ? '+' : '') + virg(dv) + ' %'; } else td.textContent = '—'; r.appendChild(td); }
+    t.appendChild(r);
+  });
+  const box = el('div', 'tiw'); box.appendChild(w);
+  if (c.ratios.length) { const rl = el('div', 'ratios'); c.ratios.forEach(r => rl.appendChild(el('div', 'tag', r.nom + ' : ' + ['g', 'd', 'v'].filter(s => r[s] !== undefined).map(s => (s === 'g' ? 'G ' : s === 'd' ? 'D ' : '') + virg(r[s])).join(' · ')))); box.appendChild(rl); }
+  return box;
+}
+function carteTI(liste, titre, vide) {
+  const c = el('div', 'card'); c.appendChild(el('div', 'q', titre));
+  if (!liste.length) { c.appendChild(el('div', 'hint', vide)); return c; }
+  liste.slice().reverse().slice(0, 12).forEach(x => {
+    const prec = liste.filter(y => y.test === x.test && y.outil === x.outil && y.date < x.date).pop();
+    const b = el('div', 'exo'), h = el('div', 'line');
+    const t = el('div'); t.appendChild(el('b', '', x.test)); t.appendChild(el('div', 'hint', fr(x.date) + ' · ' + x.outil + ' · ' + (x.contexte === 'Réathlé' ? 'Réathlé' + (x.cote ? ', côté atteint ' + (x.cote === 'G' ? 'gauche' : 'droit') : '') : 'Performance')));
+    h.appendChild(t);
+    if (B.role === 'coach') { const bt = el('div'); bt.style.cssText = 'display:flex;gap:6px'; bt.append(btn('Modifier', 'mini', () => formTI(x)), btn('✕', 'mini', () => { if (confirm('Supprimer ce test ?')) call('supprimerTestInstru', () => loadFiche(x.prenom || CUR_FICHE), B.token, x.id); })); h.appendChild(bt); }
+    b.appendChild(h); b.appendChild(tableTI(x, prec)); if (x.notes) b.appendChild(el('div', 'hint', x.notes));
+    c.appendChild(b);
+  });
+  c.appendChild(el('div', 'hint', 'Asymétrie = (fort − faible) / fort. En rouge : côté le plus faible, et asymétrie ≥ 10 % (repère de lecture, pas une norme). LSI en vert à partir de 90 % : critère de reprise de Grindem 2016 pour la force du quadriceps et les hop tests (doi 10.1136/bjsports-2016-096031). Les ratios sont calculés côté par côté, dans un même test.'));
+  return c;
+}
+let CUR_FICHE = '';
+async function formTI(x) {
+  x = x || {};
+  clear();
+  if (!x.id) ongletsSaisie('instru'); else app.appendChild(btn('‹ Retour', 'back', () => loadFiche(CUR_FICHE)));
+  const ra = await new Promise(ok => call('reathle', ok, B.token));
+  const c = el('div', 'card'); c.appendChild(el('div', 'q', x.id ? 'Modifier le test' : 'Test instrumenté'));
+  c.appendChild(el('div', 'hint', 'Plateforme de force, MyJumpLab, isocinétique, dynamomètre… Entre gauche et droite : l\'appli calcule l\'asymétrie, le LSI en réathlé et les ratios (H/Q, ADD/ABD, RE/RI, RSI).'));
+  const L = coachData ? coachData.joueurs : [];
+  const g = el('div', 'grid2'), a = el('div'), b = el('div'); g.append(a, b); c.appendChild(g);
+  const jo = field(a, 'Joueur', choixListe([['', '—']].concat(L.map(p => [p.name, p.name + (p.nom ? ' ' + p.nom : '')])), x.prenom || CUR_FICHE || ''));
+  const da = field(b, 'Date', inp('date', x.date || (coachData ? coachData.jour : '')));
+  const g2 = el('div', 'grid2'), a2 = el('div'), b2 = el('div'); g2.append(a2, b2); c.appendChild(g2);
+  const ou = field(a2, 'Outil', choixListe(Object.keys(TI_CAT), x.outil || 'Plateforme de force'));
+  const zt = el('div'); b2.appendChild(zt);
+  let te = null, M = (x.mesures || []).map(z => Object.assign({}, z));
+  const zm = el('div'), apercu = el('div');
+  const majTests = () => { zt.innerHTML = ''; const l = Object.keys(TI_CAT[ou.value] || {}); te = field(zt, 'Test', libre(x.test || l[0] || '', 'ti-tests')); document.querySelectorAll('#ti-tests').forEach(e => e.remove()); listeLibre('ti-tests', l); te.onchange = () => { modele(); }; };
+  let dejaCharge = '';
+  const modele = () => { const cle = ou.value + '|' + te.value.trim(); if (cle === dejaCharge) return; dejaCharge = cle; const m = (TI_CAT[ou.value] || {})[te.value.trim()]; if (m) M = m.map(([n, u, k, bil]) => ({ m: n, u: u, k: k, bil: !!bil, g: '', d: '', v: '' })); rendu(); };
+  ou.onchange = () => { x.test = ''; majTests(); modele(); };
+  c.appendChild(el('div', 'lab', 'Pour'));
+  const vr = el('div', 'tabs'); let ctx = x.contexte || 'Perf';
+  const zr = el('div');
+  const majCtx = () => {
+    vr.innerHTML = ''; [['Perf', 'Performance'], ['Réathlé', 'Retour de blessure']].forEach(([k, l]) => { const bb = btn(l, k === ctx ? 'on' : '', () => { ctx = k; majCtx(); rendu(); }); bb.type = 'button'; vr.appendChild(bb); });
+    zr.innerHTML = '';
+    if (ctx === 'Réathlé') {
+      const jid = (ra.joueurs.find(j => j.nom.split(' ')[0] === jo.value) || {}).id;
+      const ds = ra.dossiers.filter(d => d.joueur === jid);
+      if (!ds.length) { zr.appendChild(el('div', 'pain', 'Pas de dossier de retour de blessure pour ce joueur : crée-le d\'abord dans « Retour de blessure ».')); return; }
+      const g3 = el('div', 'grid2'), a3 = el('div'), b3 = el('div'); g3.append(a3, b3); zr.appendChild(g3);
+      zr.dossier = field(a3, 'Dossier', choixListe(ds.map(d => [d.id, d.blessure + ' (' + d.statut.toLowerCase() + ')']), x.dossier || ds[0].id));
+      zr.cote = field(b3, 'Côté atteint', choixListe([['', '— (bilatéral, aucun)'], ['G', 'Gauche'], ['D', 'Droit']], x.cote || ''));
+      zr.cote.onchange = rendu;
+    }
+  };
+  jo.onchange = majCtx;
+  c.append(vr, zr, zm, apercu);
+  const no = el('textarea'); no.placeholder = 'Notes (facultatif) : conditions, réglages, douleur pendant le test…'; no.maxLength = 300; no.value = x.notes || ''; no.style.cssText = 'width:100%;margin-top:8px'; c.appendChild(no);
+  const rendu = () => {
+    zm.innerHTML = '';
+    const t = el('div', 'tabwrap'), tb = el('table', 'mes saisieti'); t.appendChild(tb);
+    const h = el('tr'); ['Mesure', 'Unité', 'Gauche', 'Droite', ''].forEach(v => h.appendChild(el('th', '', v))); tb.appendChild(h);
+    M.forEach((z, i) => {
+      const r = el('tr');
+      const nm = inp('text', z.m, 'Mesure'); nm.oninput = () => { z.m = nm.value; maj(); };
+      const un = inp('text', z.u, 'unité'); un.style.width = '62px'; un.oninput = () => { z.u = un.value; };
+      const td1 = el('td'); td1.appendChild(nm); const td2 = el('td'); td2.appendChild(un); r.append(td1, td2);
+      if (z.bil && z.v !== '' || z.bil) {
+        const vv = inp('text', z.v === null ? '' : z.v, 'valeur'); vv.inputMode = 'decimal'; vv.oninput = () => { z.v = vv.value; maj(); }; const td = el('td'); td.colSpan = 2; td.appendChild(vv); r.appendChild(td);
+      } else ['g', 'd'].forEach(s => { const v = inp('text', z[s] === null ? '' : z[s], s === 'g' ? 'G' : 'D'); v.inputMode = 'decimal'; v.oninput = () => { z[s] = v.value; maj(); }; const td = el('td'); td.appendChild(v); r.appendChild(td); });
+      const td5 = el('td'); const bx = btn(z.bil ? 'G/D' : '1 val.', 'mini', () => { z.bil = !z.bil; rendu(); }); bx.type = 'button'; bx.title = 'Une seule valeur ou gauche/droite'; const rm = btn('✕', 'mini', () => { M.splice(i, 1); rendu(); }); rm.type = 'button'; td5.append(bx, rm); r.appendChild(td5);
+      tb.appendChild(r);
+    });
+    zm.appendChild(t);
+    const add = btn('+ Ajouter une mesure', 'mini', () => { M.push({ m: '', u: '', k: '', g: '', d: '', v: '' }); rendu(); }); add.type = 'button'; add.style.cssText = 'display:block;width:100%;padding:10px;margin-top:6px'; zm.appendChild(add);
+    maj();
+  };
+  const nb = v => v === '' || v === null || v === undefined ? null : Number(String(v).replace(',', '.'));
+  const objet = () => ({ id: x.id || '', joueur: jo.value, date: da.value, outil: ou.value, test: te.value.trim(), contexte: ctx, dossier: zr.dossier ? zr.dossier.value : '', cote: zr.cote ? zr.cote.value : '', notes: no.value,
+    mesures: M.map(z => ({ m: z.m, k: z.k || '', u: z.u, g: z.bil ? null : nb(z.g), d: z.bil ? null : nb(z.d), v: z.bil ? nb(z.v) : null })) });
+  const maj = () => { apercu.innerHTML = ''; const o = objet(); o.mesures = o.mesures.filter(z => z.m && (z.g !== null || z.d !== null || z.v !== null)); if (o.mesures.length) { apercu.appendChild(el('div', 'lab', 'Calculs')); apercu.appendChild(tableTI(o)); } };
+  majTests(); if (M.length) { dejaCharge = ou.value + '|' + te.value.trim(); rendu(); } else modele(); majCtx();
+  const s = btn('Enregistrer le test', 'big', ev => { ev.target.disabled = true; const o = objet(); call('enregistrerTestInstru', () => { CUR_FICHE = o.joueur; if (o.contexte === 'Réathlé' && typeof RAD !== 'undefined' && RAD && RAD.dossier && RAD.dossier.id === o.dossier) return loadDossier(o.dossier, 'Test enregistré.'); x.id ? loadFiche(o.joueur) : formTI({ outil: o.outil, prenom: o.joueur, contexte: o.contexte }) ; msg.appendChild(el('div', 'card ok', 'Test enregistré pour ' + o.joueur + '.')); }, B.token, o); });
+  s.style.marginTop = '12px'; c.appendChild(s);
+  app.appendChild(c);
+}
+
+// ---- Cardio et LPS : lecture des fichiers (Polar CSV, TCX, CSV simple), calculs, import (v43) ----
+// Zones et TRIMP d'Edwards (1993) : 50-60-70-80-90-100 % de la FC max, minutes × 1 à 5.
+// Récupération : baisse de FC 60 s après un effort ≥ 85 % FC max (Daanen 2012, doi 10.1123/ijspp.7.3.251) : à comparer au joueur lui-même, dans des conditions proches.
+const CARDIO_SEUILS = { rapide: 18, sprint: 24, acc: 2 };
+function hms(t) { const p = String(t).trim().split(':').map(Number); return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p.length === 2 ? p[0] * 60 + p[1] : Number(t); }
+function lireFichierCardio(texte, nomFichier) {
+  const out = { fichier: nomFichier, nom: '', date: '', debut: '', t: [], hr: [], sp: null, fcmaxFichier: null };
+  if (/<TrainingCenterDatabase/i.test(texte)) {
+    const x = new DOMParser().parseFromString(texte, 'application/xml'), tp = [...x.getElementsByTagName('Trackpoint')];
+    let t0 = null, dPrev = null, tPrev = null; const sp = [];
+    tp.forEach(p => {
+      const tt = p.getElementsByTagName('Time')[0], hb = p.getElementsByTagName('HeartRateBpm')[0];
+      if (!tt || !hb) return;
+      const d = new Date(tt.textContent), v = Number(hb.getElementsByTagName('Value')[0].textContent);
+      if (!t0) { t0 = d; out.date = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); out.debut = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+      const s = (d - t0) / 1000;
+      let vit = null; const se = [...p.getElementsByTagName('*')].find(e => /(^|:)Speed$/.test(e.tagName));
+      const dm = p.getElementsByTagName('DistanceMeters')[0];
+      if (se) vit = Number(se.textContent) * 3.6;
+      else if (dm && dPrev !== null && s > tPrev) vit = (Number(dm.textContent) - dPrev) / (s - tPrev) * 3.6;
+      if (dm) { dPrev = Number(dm.textContent); tPrev = s; }
+      out.t.push(s); out.hr.push(v); sp.push(vit);
+    });
+    if (sp.some(v => v !== null && v > 0)) out.sp = sp.map(v => v || 0);
+  } else {
+    const L = texte.split(/\r?\n/), sep = L.find(l => l.trim()) && L.find(l => l.trim()).split(';').length > L.find(l => l.trim()).split(',').length ? ';' : ',';
+    let h = L.findIndex(l => /^sample rate/i.test(l));
+    if (h < 0) h = L.findIndex((l, i) => !(i === 0 && /^name[,;]/i.test(l)) && /hr \(bpm\)|heart ?rate|\bfc\b|^\s*(time|temps)\s*[,;]/i.test(l) && /time|temps/i.test(l));
+    if (h < 0) throw new Error(nomFichier + ' : format non reconnu (CSV Polar, TCX ou CSV avec colonnes temps et FC)');
+    if (h >= 2 && /^name[,;]/i.test(L[0])) {
+      const k = L[0].split(sep), v = L[1].split(sep), g = n => v[k.findIndex(c => c.trim().toLowerCase() === n)] || '';
+      out.nom = g('name'); const dt = g('date').match(/(\d{2})-(\d{2})-(\d{4})/); if (dt) out.date = dt[3] + '-' + dt[2] + '-' + dt[1];
+      out.debut = g('start time').slice(0, 5); const fm = Number(g('hr max')); if (fm > 120) out.fcmaxFichier = fm;
+    }
+    const cols = L[h].split(sep).map(c => c.trim().toLowerCase());
+    const ct = cols.findIndex(c => /^(time|temps)/.test(c)), ch = cols.findIndex(c => /hr|heart|fc|fréquence/.test(c)), cs = cols.findIndex(c => /speed|vitesse/.test(c));
+    const sp = [];
+    for (let i = h + 1; i < L.length; i++) {
+      const v = L[i].split(sep); if (v.length <= Math.max(ct, ch)) continue;
+      const hr = Number(String(v[ch]).replace(',', '.')), t = hms(v[ct]);
+      if (!(hr > 30 && hr < 240) || !isFinite(t)) continue;
+      out.t.push(t); out.hr.push(hr); sp.push(cs >= 0 ? Number(String(v[cs]).replace(',', '.')) || 0 : null);
+    }
+    if (cs >= 0 && sp.some(v => v > 0)) out.sp = sp;
+  }
+  if (out.hr.length < 120) throw new Error(nomFichier + ' : moins de 2 minutes de fréquence cardiaque');
+  // Une valeur par seconde (on complète les trous jusqu'à 10 s, au-delà on coupe)
+  const n = Math.round(out.t[out.t.length - 1]) + 1, hr = new Array(n).fill(null), sp = out.sp ? new Array(n).fill(null) : null;
+  out.t.forEach((t, i) => { const k = Math.round(t); if (k >= 0 && k < n) { hr[k] = out.hr[i]; if (sp) sp[k] = out.sp[i]; } });
+  let der = null, trou = 0;
+  for (let k = 0; k < n; k++) { if (hr[k] === null) { if (der !== null && ++trou <= 10) { hr[k] = hr[k - 1]; if (sp) sp[k] = sp[k - 1]; } } else { der = hr[k]; trou = 0; } }
+  out.hr = hr; out.sp = sp; delete out.t;
+  return out;
+}
+function analyseCardio(s, fcmax) {
+  const hr = s.hr, n = hr.length, ok = hr.filter(v => v !== null);
+  const pic = Math.max(...ok), moy = ok.reduce((a, b) => a + b, 0) / ok.length;
+  const ref = fcmax || Math.max(pic, s.fcmaxFichier || 0);
+  const zones = [0, 0, 0, 0, 0];
+  hr.forEach(v => { if (v === null) return; const p = v / ref; if (p >= 0.5) zones[Math.min(4, Math.floor((p - 0.5) * 10))] += 1 / 60; });
+  const trimp = zones.reduce((a, m, i) => a + m * (i + 1), 0);
+  const lis = hr.map((v, i) => { let a = 0, c = 0; for (let k = Math.max(0, i - 2); k <= Math.min(n - 1, i + 2); k++) if (hr[k] !== null) { a += hr[k]; c++; } return c ? a / c : null; });
+  // Efforts : pic ≥ 85 % FC max (le plus haut sur ± 30 s), puis 60 s sans remonter au-dessus du pic
+  const efforts = []; let dernier = -999;
+  for (let i = 30; i < n - 61; i++) {
+    const v = lis[i]; if (v === null || v < 0.85 * ref || i - dernier < 90) continue;
+    let max = true; for (let k = i - 30; k <= i + 30; k++) if (lis[k] !== null && lis[k] > v) { max = false; break; }
+    if (!max || lis[i + 60] === null) continue;
+    let monte = false; for (let k = i + 1; k <= i + 60; k++) if (lis[k] > v) monte = true;
+    if (monte) continue;
+    if (s.sp) { let a = 0; for (let k = i + 5; k <= i + 60; k++) a += s.sp[k] || 0; if (a / 56 > 7) continue; }
+    efforts.push({ t: i, fc: Math.round(v), hrr: Math.round(v - lis[i + 60]) }); dernier = i;
+  }
+  const hrr = efforts.length ? efforts.reduce((a, e) => a + e.hrr, 0) / efforts.length : null;
+  const ech = hr.slice(120, 600).filter(v => v !== null), fcEchauf = ech.length > 60 ? ech.reduce((a, b) => a + b, 0) / ech.length / ref * 100 : null;
+  let lps = null, cout = null;
+  if (s.sp) {
+    let dist = 0, rap = 0, spr = 0, nbS = 0, enS = false, acc = 0, dec = 0, vmax = 0, enA = false, enD = false, cp = [];
+    const v = s.sp.map((x, i) => { let a = 0, c = 0; for (let k = Math.max(0, i - 1); k <= Math.min(n - 1, i + 1); k++) if (s.sp[k] !== null) { a += s.sp[k]; c++; } return c ? a / c : 0; });
+    for (let i = 0; i < n; i++) {
+      const x = v[i], m = x / 3.6; dist += m; vmax = Math.max(vmax, x);
+      if (x > CARDIO_SEUILS.rapide) rap += m;
+      if (x > CARDIO_SEUILS.sprint) { spr += m; if (!enS) nbS++; enS = true; } else enS = false;
+      if (i > 0) { const a = (v[i] - v[i - 1]) / 3.6; if (a > CARDIO_SEUILS.acc) { if (!enA) acc++; enA = true; } else enA = false; if (a < -CARDIO_SEUILS.acc) { if (!enD) dec++; enD = true; } else enD = false; }
+      if (x >= 10 && x <= 14 && hr[i] !== null) cp.push(hr[i] / ref * 100);
+    }
+    lps = { dist: Math.round(dist), rapide: Math.round(rap), sprint: Math.round(spr), nbSprints: nbS, acc: acc, dec: dec, vmax: Math.round(vmax * 10) / 10, mMin: Math.round(dist / (n / 60)) };
+    if (cp.length >= 60) cout = cp.reduce((a, b) => a + b, 0) / cp.length;
+  }
+  const serie = { hr: [], sp: s.sp ? [] : null };
+  for (let i = 0; i < n; i += 10) { const b = hr.slice(i, i + 10).filter(x => x !== null); serie.hr.push(b.length ? Math.round(b.reduce((a, c) => a + c, 0) / b.length) : null); if (s.sp) { const q = s.sp.slice(i, i + 10); serie.sp.push(Math.round(q.reduce((a, c) => a + (c || 0), 0) / q.length * 10) / 10); } }
+  const r1 = x => x === null ? null : Math.round(x * 10) / 10;
+  return { duree: Math.round(n / 60), fcMoy: Math.round(moy), fcPic: pic, fcmax: ref, sourceFc: fcmax ? 'test' : 'seance', zones: zones.map(r1), trimp: Math.round(trimp), efforts: efforts, hrr: r1(hrr), nbEfforts: efforts.length, fcEchauf: r1(fcEchauf), cout: r1(cout), lps: lps, serie: serie };
+}
+function nrm(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, ''); }
+function devinerJoueur(f, refs) {
+  const n = nrm(f.nom + ' ' + f.fichier);
+  const r = refs.find(p => n.includes(nrm(p.nom)) && n.includes(nrm(p.name))) || refs.find(p => nrm(p.nom).length > 2 && n.includes(nrm(p.nom))) || refs.find(p => nrm(p.name).length > 2 && n.includes(nrm(p.name)));
+  return r ? r.name : '';
+}
+const ZONES_COUL = ['#9fd3ee', '#6cc07a', '#f3d211', '#f39a26', '#d6381f'];
+function barreZones(z) {
+  const tot = z.reduce((a, b) => a + b, 0) || 1, b = el('div', 'zbar');
+  z.forEach((m, i) => { const s = el('span'); s.style.cssText = 'width:' + (m / tot * 100) + '%;background:' + ZONES_COUL[i]; s.title = 'Zone ' + (i + 1) + ' : ' + Math.round(m) + ' min'; b.appendChild(s); });
+  return b;
+}
+function courbeFC(serie, fcmax, efforts) {
+  const W = 320, H = 120, n = serie.hr.length, x = i => 30 + i * (W - 36) / Math.max(1, n - 1), lo = Math.round(fcmax * 0.4), y = v => 6 + (1 - (Math.min(v, fcmax) - lo) / (fcmax - lo)) * (H - 6);
+  const s = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + (H + 18), class: 'gr' });
+  [0.5, 0.6, 0.7, 0.8, 0.9].forEach((f, i) => s.appendChild(svgEl('rect', { x: 30, y: y(fcmax * (f + 0.1)), width: W - 36, height: y(fcmax * f) - y(fcmax * (f + 0.1)), fill: ZONES_COUL[i], opacity: .16 })));
+  [0.6, 0.8, 1].forEach(f => { const t = svgEl('text', { x: 26, y: y(fcmax * f) + 3, 'text-anchor': 'end', 'font-size': 9, fill: '#5c667d' }); t.textContent = Math.round(fcmax * f); s.appendChild(t); });
+  if (serie.sp) { const mx = Math.max(25, ...serie.sp); s.appendChild(svgEl('polyline', { points: serie.sp.map((v, i) => x(i) + ',' + (6 + (1 - v / mx) * (H - 6))).join(' '), fill: 'none', stroke: '#7a8bb0', 'stroke-width': 1, opacity: .7 })); }
+  let seg = []; const tr = () => { if (seg.length > 1) s.appendChild(svgEl('polyline', { points: seg.join(' '), fill: 'none', stroke: '#c4221f', 'stroke-width': 1.6, 'stroke-linejoin': 'round' })); seg = []; };
+  serie.hr.forEach((v, i) => { if (v === null) tr(); else seg.push(x(i) + ',' + y(v)); }); tr();
+  (efforts || []).forEach(e => s.appendChild(svgEl('circle', { cx: x(e.t / 10), cy: y(e.fc), r: 3, fill: '#182845' })));
+  [0, 0.5, 1].forEach(f => { const t = svgEl('text', { x: x((n - 1) * f), y: H + 14, 'text-anchor': f === 1 ? 'end' : f ? 'middle' : 'start', 'font-size': 9, fill: '#5c667d' }); t.textContent = Math.round(n * 10 / 60 * f) + ' min'; s.appendChild(t); });
+  return s;
+}
+function resumeCardio(a, cmp) {
+  const g = el('div', 'kpis');
+  const k = (l, v, u, sous) => { const b = el('div', 'kpi'); b.appendChild(el('span', '', l)); b.appendChild(el('b', '', v === null || v === undefined || v === '' ? '—' : virg(v) + (u || ''))); if (sous) b.appendChild(el('small', '', sous)); g.appendChild(b); };
+  k('Durée', a.duree, ' min'); k('FC moyenne', a.fcMoy, ' bpm', a.fcmax ? Math.round(a.fcMoy / a.fcmax * 100) + ' % FC max' : ''); k('FC pic', a.fcPic, ' bpm');
+  k('TRIMP', a.trimp, '', cmp && cmp.ua ? 'charge RPE ' + cmp.ua + ' UA' : 'charge interne');
+  k('Récup. 60 s', a.hrr, ' bpm', a.nbEfforts ? a.nbEfforts + ' effort' + (a.nbEfforts > 1 ? 's' : '') : 'aucun effort net');
+  k('FC échauffement', a.fcEchauf === null ? null : Math.round(a.fcEchauf), ' %', 'min 2 à 10');
+  if (a.lps) { k('Distance', a.lps.dist, ' m', a.lps.mMin + ' m/min'); k('Course rapide', a.lps.rapide, ' m', '> ' + CARDIO_SEUILS.rapide + ' km/h'); k('Sprints', a.lps.nbSprints, '', a.lps.sprint + ' m > ' + CARDIO_SEUILS.sprint + ' km/h'); k('Accél. / décél.', a.lps.acc + ' / ' + a.lps.dec, '', '> ' + CARDIO_SEUILS.acc + ' m/s²'); k('V max', a.lps.vmax, ' km/h'); if (a.cout !== null) k('Coût cardio', Math.round(a.cout), ' %', 'FC à 10-14 km/h'); }
+  return g;
+}
+let CREFS = null, CIMPORT = [];
+function loadImportCardio(ok) { chargement(); call('cardioRefs', r => { CREFS = r; importCardioVue(ok); }, B.token); }
+function importCardioVue(ok) {
+  clear(); okMsg(ok);
+  app.appendChild(btn('‹ Retour', 'back', coach));
+  const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Importer une séance (cardio, LPS)'));
+  c.appendChild(el('div', 'hint', 'Fichiers acceptés : export Polar Flow en CSV ou TCX (un fichier par joueur), ou un CSV avec une colonne temps et une colonne FC (et vitesse si GPS/LPS). Les calculs se font sur ton téléphone ; seuls le résumé et une courbe toutes les 10 s sont enregistrés. Un joueur sans autorisation ne peut pas être importé.'));
+  const g = el('div', 'grid2'), a = el('div'), b = el('div'); g.append(a, b); c.appendChild(g);
+  const da = field(a, 'Date (si absente du fichier)', inp('date', coachData ? coachData.jour : ''));
+  const se = field(b, 'Séance', choixListe(['Hand', 'Muscu', 'Match', 'Autre'], 'Hand'));
+  const pf = btn('📎 Choisir les fichiers', '', () => { const i = el('input'); i.type = 'file'; i.multiple = true; i.accept = '.csv,.tcx,.txt,text/csv,application/xml'; i.onchange = async () => { for (const f of i.files) { try { const s = lireFichierCardio(await f.text(), f.name); CIMPORT.push({ s: s, joueur: devinerJoueur(s, CREFS), garder: true }); } catch (e) { fail(e); } } liste(); }; i.click(); });
+  pf.style.cssText = 'width:100%;margin-top:12px'; c.appendChild(pf);
+  const zl = el('div'); c.appendChild(zl);
+  app.appendChild(c);
+  const sans = CREFS.filter(p => !p.fcmax).length;
+  if (sans) app.appendChild(el('div', 'hint', sans + ' joueur(s) sans test « FC max » (menu Saisir un test) : la FC max sera prise sur la séance, ce qui sous-estime la zone des efforts. Le 30-15 IFT ou un test maximal donne une meilleure référence.'));
+  const liste = () => {
+    zl.innerHTML = '';
+    CIMPORT.forEach((x, i) => {
+      const ref = CREFS.find(p => p.name === x.joueur), an = analyseCardio(x.s, ref && ref.fcmax);
+      x.a = an;
+      const r = el('div', 'exo');
+      const h = el('div', 'line'); h.appendChild(el('b', '', x.s.fichier)); h.appendChild(btn('Retirer', 'mini', () => { CIMPORT.splice(i, 1); liste(); })); r.appendChild(h);
+      if (x.s.nom) r.appendChild(el('div', 'hint', 'Nom dans le fichier : ' + x.s.nom + (x.s.date ? ' · ' + fr(x.s.date) + (x.s.debut ? ' ' + x.s.debut : '') : '')));
+      const sj = choixListe([['', '— Choisir le joueur —']].concat(CREFS.map(p => [p.name, p.name + ' ' + p.nom + (p.autorise ? '' : ' (pas d\'autorisation)')])), x.joueur); sj.onchange = () => { x.joueur = sj.value; liste(); }; r.appendChild(sj);
+      if (ref && !ref.autorise) r.appendChild(el('div', 'pain', 'Pas d\'autorisation pour ' + ref.name + ' : aperçu seulement, ce fichier ne sera pas enregistré.'));
+      r.appendChild(resumeCardio(an)); r.appendChild(barreZones(an.zones)); r.appendChild(courbeFC(an.serie, an.fcmax, an.efforts));
+      r.appendChild(el('div', 'hint', 'FC max de référence ' + an.fcmax + ' bpm (' + (an.sourceFc === 'test' ? 'test du ' + fr(ref.fcmaxDate) : 'prise sur la séance') + '). Points bleu foncé : efforts où la récupération à 60 s est mesurée.'));
+      zl.appendChild(r);
+    });
+    const ok = CIMPORT.filter(x => x.joueur && (CREFS.find(p => p.name === x.joueur) || {}).autorise);
+    if (CIMPORT.length) {
+      const go = btn('Enregistrer ' + ok.length + ' séance' + (ok.length > 1 ? 's' : ''), 'big', ev => {
+        if (!ok.length) { fail(new Error('Aucun fichier avec un joueur autorisé')); return; }
+        ev.target.disabled = true;
+        const L = ok.map(x => Object.assign({ joueur: x.joueur, date: x.s.date || da.value, seance: se.value, fichier: x.s.fichier }, x.a, { efforts: undefined }));
+        call('importerCardio', r => { CIMPORT = []; importCardioVue(r.importes + ' séance(s) enregistrée(s).' + (r.refus.length ? ' Non enregistré : ' + r.refus.join(' ; ') : '')); }, B.token, L);
+      });
+      go.style.marginTop = '12px'; zl.appendChild(go);
+    }
+  };
+  liste();
+}
+function carteCardio(d) {
+  const l = d.cardio || [];
+  const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Cardio et LPS'));
+  if (!l.length) { c.appendChild(el('div', 'hint', 'Aucune séance cardio importée (menu Importer une séance).')); return c; }
+  const der = l[l.length - 1];
+  c.appendChild(el('div', 'hint', 'Dernière séance : ' + fr(der.j) + ' · ' + der.seance));
+  c.appendChild(resumeCardio(der, der)); c.appendChild(barreZones(der.zones));
+  if (der.serie) c.appendChild(courbeFC(der.serie, der.fcmax));
+  const box = el('div'); c.appendChild(box);
+  const lab = l.map(x => x.j.slice(8, 10) + '/' + x.j.slice(5, 7));
+  const moyRef = (k) => { const v = l.slice(0, -1).map(x => x[k]).filter(x => x !== '' && x !== null); return v.length >= 3 ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+  if (l.length >= 2) {
+    const mx = Math.max(...l.map(x => Math.max(Number(x.trimp) || 0, (Number(x.ua) || 0) / 5)), 10);
+    box.appendChild(courbes('Charge interne : TRIMP et charge RPE', [{ nom: 'TRIMP', couleur: '#c4221f', vals: l.map(x => x.trimp === '' ? null : x.trimp) }, { nom: 'Charge RPE ÷ 5 (UA)', couleur: '#2a6ad8', vals: l.map(x => x.ua ? Math.round(x.ua / 5) : null) }], lab, Math.ceil(mx * 1.15), v => v, 'Les deux doivent évoluer ensemble (Impellizzeri 2004, doi 10.1249/01.mss.0000128199.23901.2f). Un écart durable peut venir d\'un ressenti RPE ou d\'un cardio inhabituel.'));
+    const h = l.map(x => x.hrr === '' ? null : x.hrr);
+    if (h.some(v => v !== null)) { const m = moyRef('hrr'); box.appendChild(courbes('Récupération : baisse de FC en 60 s', [{ nom: 'bpm', couleur: '#182845', vals: h }], lab, Math.max(60, ...h.filter(v => v !== null)) , v => Math.round(v), (m !== null ? 'Moyenne du joueur ' + Math.round(m) + ' bpm. ' : '') + 'Une baisse moins forte que d\'habitude peut signaler de la fatigue, à comparer dans des séances proches (Daanen 2012, doi 10.1123/ijspp.7.3.251).')); }
+    const e = l.map(x => x.fcEchauf === '' ? null : x.fcEchauf);
+    if (e.some(v => v !== null)) { const m = moyRef('fcEchauf'); box.appendChild(courbes('Cardio pendant l\'échauffement (% FC max)', [{ nom: '% FC max', couleur: '#f39a26', vals: e }], lab, 100, v => Math.round(v), (m !== null ? 'Habituel ' + Math.round(m) + ' %. ' : '') + 'Plus haut que d\'habitude pour le même échauffement : fatigue, chaleur, maladie possibles. Ne compare que des échauffements identiques.')); }
+    const co = l.map(x => x.cout === '' ? null : x.cout);
+    if (co.some(v => v !== null)) box.appendChild(courbes('Coût cardio : % FC max entre 10 et 14 km/h', [{ nom: '% FC max', couleur: '#6b3fa0', vals: co }], lab, 100, v => Math.round(v), 'Même vitesse, cardio plus haut : signe possible de fatigue ; plus bas avec le temps : meilleure forme.'));
+  }
+  const t = el('div', 'tabwrap'), tb = el('table', 'mes'); t.appendChild(tb);
+  const hd = el('tr'); ['Date', 'Séance', 'Durée', 'TRIMP', 'RPE (UA)', 'Récup. 60 s', 'Échauf.', 'Distance', ''].forEach(x => hd.appendChild(el('th', '', x))); tb.appendChild(hd);
+  l.slice().reverse().forEach(x => {
+    const r = el('tr'); [fr(x.j), x.seance, x.duree + ' min', x.trimp, x.ua || '—', x.hrr === '' ? '—' : x.hrr + ' bpm', x.fcEchauf === '' ? '—' : Math.round(x.fcEchauf) + ' %', x.lps ? x.lps.dist + ' m' : '—'].forEach(v => r.appendChild(el('td', 'num', String(v))));
+    const td = el('td'); if (B.role === 'coach') td.appendChild(btn('✕', 'mini', () => { if (confirm('Supprimer la séance cardio du ' + fr(x.j) + ' ?')) call('supprimerCardio', () => loadFiche(d.name), B.token, x.ligne, x.ts); })); r.appendChild(td);
+    tb.appendChild(r);
+  });
+  c.appendChild(t);
+  c.appendChild(el('div', 'hint', 'Zones (Edwards) : 50-60, 60-70, 70-80, 80-90, 90-100 % de la FC max ; TRIMP = minutes de chaque zone × 1 à 5. FC max de référence : ' + (der.sourceFc === 'Test' ? 'test « FC max »' : 'pic de la séance (pas de test)') + '.'));
+  return c;
+}
+
+// ---- Autorisations cardio / GPS ----
+function texteAuto(parent, t) { t.forEach(p => parent.appendChild(el('p', 'autop', p))); }
+function loadAutorisations(ok) { chargement(); call('autorisations', r => autorisationsVue(r, ok), B.token); }
+function autorisationsVue(r, ok) {
+  clear(); okMsg(ok);
+  app.appendChild(btn('‹ Retour', 'back', coach));
+  const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Autorisation suivi cardio / GPS (version ' + r.version + ')'));
+  const n = r.joueurs.filter(j => j.statut === 'Accepté').length;
+  c.appendChild(el('div', 'hint', n + ' / ' + r.joueurs.length + ' accords. Les majeurs répondent dans leur appli ; pour les mineurs, envoie le lien à un parent par mail. Texte à faire valider par le club avant usage réel.'));
+  const det = el('details'); det.appendChild(el('summary', '', 'Lire le texte'));
+  texteAuto(det, r.texte); c.appendChild(det); app.appendChild(c);
+  r.joueurs.forEach(j => {
+    const k = el('div', 'card'), l = el('div', 'line'), t = el('div');
+    t.appendChild(el('b', '', j.name + ' ' + j.nom));
+    t.appendChild(el('div', 'hint', (j.age === null ? 'âge inconnu' : j.age + ' ans') + (j.dateAVerifier ? ' (date de naissance à vérifier)' : '') + ' · ' + (j.majeur ? 'répond dans son appli' : 'mineur : accord d\'un parent')));
+    const st = el('span', 'tag ' + (j.statut === 'Accepté' ? 'ok' : j.statut === 'Refusé' ? 'ko' : ''), j.statut ? j.statut + ' le ' + fr(j.date) + (j.signataire ? ' · ' + j.signataire : '') : 'En attente');
+    t.appendChild(st); l.appendChild(t);
+    if (j.lienParent) {
+      const lien = B.url + '?parent=' + j.lienParent;
+      const bt = el('div'); bt.style.cssText = 'display:flex;flex-direction:column;gap:6px';
+      const sujet = 'Autorisation de suivi cardio / GPS - ' + j.name + ' ' + j.nom;
+      const corps = 'Bonjour,\n\nLe centre de formation du SRVHB souhaite pouvoir suivre la fréquence cardiaque de ' + j.name + ' pendant les entraînements (et ses déplacements si le club s\'équipe d\'un système GPS/LPS), pour adapter la charge et prévenir les blessures.\n\n' + j.name + ' étant mineur, nous avons besoin de l\'accord d\'un parent. Vous pouvez lire les conditions et répondre (accepter ou refuser) avec ce lien personnel :\n' + lien + '\n\nCet accord est facultatif et peut être retiré à tout moment.\n\nSportivement,';
+      const m = el('a', 'mini linkbtn', '✉️ Mail au parent'); m.href = 'mailto:?subject=' + encodeURIComponent(sujet) + '&body=' + encodeURIComponent(corps); bt.appendChild(m);
+      bt.appendChild(btn('Copier le lien', 'mini', ev => copy(lien, ev.target)));
+      l.appendChild(bt);
+    }
+    k.appendChild(l); app.appendChild(k);
+  });
+}
+function carteAutoJoueur(a) {
+  const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Autorisation suivi cardio / GPS'));
+  if (!a.majeur) { c.appendChild(el('div', 'hint', a.statut ? 'Réponse de ton parent : ' + a.statut.toLowerCase() + ' (le ' + fr(a.date) + ').' : 'Tu es mineur : c\'est un de tes parents qui répond, avec le lien envoyé par le préparateur physique.')); return c; }
+  if (a.statut) {
+    c.appendChild(el('div', 'hint', 'Ta réponse : ' + a.statut.toLowerCase() + ' le ' + fr(a.date) + '.'));
+    const ch = btn(a.statut === 'Accepté' ? 'Retirer mon accord' : 'Finalement, j\'accepte', 'mini', () => { if (a.statut !== 'Accepté' || confirm('Retirer ton accord ? Plus aucune donnée cardio ne sera importée pour toi.')) call('repondreAutorisation', s => { state = s; home(); }, B.token, a.statut !== 'Accepté'); });
+    c.appendChild(ch); return c;
+  }
+  texteAuto(c, a.texte);
+  const g = el('div', 'grid2');
+  g.append(btn('J\'accepte', 'on', ev => { ev.target.disabled = true; call('repondreAutorisation', s => { state = s; home(); msg.appendChild(el('div', 'card ok', 'Merci, ta réponse est enregistrée.')); }, B.token, true); }),
+    btn('Je refuse', '', ev => { ev.target.disabled = true; call('repondreAutorisation', s => { state = s; home(); msg.appendChild(el('div', 'card ok', 'Ta réponse est enregistrée.')); }, B.token, false); }));
+  c.appendChild(g);
+  return c;
+}
+function pageParent() {
+  who.textContent = 'Autorisation parentale';
+  chargement();
+  call('autorisationParent', a => {
+    clear();
+    const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Suivi cardio / GPS de ' + a.prenom + ' ' + a.nom));
+    if (a.statut) c.appendChild(el('div', 'card ok', 'Réponse enregistrée : ' + a.statut.toLowerCase() + ' le ' + fr(a.date) + (a.signataire ? ' par ' + a.signataire : '') + '. Vous pouvez la modifier ci-dessous.'));
+    texteAuto(c, a.texte);
+    const nm = field(c, 'Votre nom et prénom', inp('text', '', 'Ex. : Marie DUPONT'));
+    const li = field(c, 'Votre lien avec le joueur', choixListe([['', '—'], 'Mère', 'Père', 'Tuteur / tutrice légal(e)'], ''));
+    const g = el('div', 'grid2'); g.style.marginTop = '12px';
+    const rep = acc => ev => { ev.target.disabled = true; call('signerParent', r => { pageParentFin(r); }, B.token, acc, nm.value, li.value); };
+    g.append(btn('J\'accepte', 'on', rep(true)), btn('Je refuse', '', rep(false)));
+    c.appendChild(g); app.appendChild(c);
+  }, B.token);
+}
+function pageParentFin(r) { clear(); app.appendChild(el('div', 'card ok', 'Merci, votre réponse est enregistrée : ' + r.statut.toLowerCase() + '. Vous pouvez la modifier à tout moment avec le même lien.')); }
+
 // ---- Documents partagés : PP et staff envoient, joueurs (ou staff seulement) lisent dans l'appli ----
 const DOC_MAX = 25 * 1024 * 1024;
 let DL = [];
@@ -2399,12 +2836,14 @@ function dossierVue(ok) {
     const g = el('div', 'grid2'); a.appendChild(g);
     Object.keys(TESTS_RTS).forEach(k => g.appendChild(btn('+ ' + k, 'mini', () => testForm(k, null))));
     g.appendChild(btn('+ Autre test', 'mini', () => autreTestForm(null)));
+    g.appendChild(btn('+ Test instrumenté', 'mini', () => { const go = () => formTI({ prenom: D.nom.split(' ')[0], contexte: 'Réathlé', dossier: D.id }); coachData ? go() : call('tableauCoach', d => { coachData = d; go(); }, B.token, ''); }));
     const n = btn('+ Note de séance', 'mini', () => noteRAForm(null)); n.style.cssText = 'display:block;width:100%;padding:10px;margin-top:6px'; a.appendChild(n);
     [...g.children].forEach(b => b.style.padding = '10px');
     app.appendChild(a);
   }
   const tests = RAD.suivi.filter(e => e.type === 'test');
   [...new Set(tests.map(e => e.test))].forEach(t => app.appendChild(courbeTest(t, tests.filter(e => e.test === t).slice().reverse())));
+  if ((RAD.instru || []).length) app.appendChild(carteTI(RAD.instru, 'Tests instrumentés (force, sauts, isocinétique)', ''));
   const j = el('div', 'card'); j.appendChild(el('div', 'q', 'Suivi'));
   if (!RAD.suivi.length) j.appendChild(el('div', 'hint', 'Rien pour l\'instant.'));
   RAD.suivi.forEach(e => {
@@ -2574,7 +3013,7 @@ function menuPro() {
 }
 function fermerMenu() { document.body.classList.remove('navopen'); }
 function aller(k, f) { rubrique = k; fermerMenu(); document.body.classList.remove('impr'); remplirMenu(); f(); }
-const ICONES = { documents: '📄', accueil: '🏠', planning: '📅', concepteur: '🏋️', cycles: '🔄', echauffement: '🔥', etirement: '🧘', imprimer: '🖨️', joueurs: '👤', reathle: '🩹', evolution: '📈', questionnaires: '📝', note: '🗒️', saisie: '✏️', gestion: '🗂️', rappels: '🔔' };
+const ICONES = { cardio: '❤️', autorisations: '✍️', documents: '📄', accueil: '🏠', planning: '📅', concepteur: '🏋️', cycles: '🔄', echauffement: '🔥', etirement: '🧘', imprimer: '🖨️', joueurs: '👤', reathle: '🩹', evolution: '📈', questionnaires: '📝', note: '🗒️', saisie: '✏️', gestion: '🗂️', rappels: '🔔' };
 function itemMenu(ic, txt, sous, cls, f) {
   const b = el('button', cls); b.type = 'button'; b.onclick = f;
   b.appendChild(el('span', 'ic', ic));
@@ -2606,6 +3045,8 @@ function remplirMenu() {
       ['evolution', 'Évolution du groupe', 'Charge et wellness, 4 semaines', loadEvolution],
       ['questionnaires', 'Questionnaires', '', () => loadQuestionnaires()],
       ['documents', 'Documents', 'Partager un fichier', () => loadDocuments()],
+      !staff && ['cardio', 'Importer une séance', 'Cardio, GPS / LPS', () => coachData ? loadImportCardio() : call('tableauCoach', d => { coachData = d; loadImportCardio(); }, B.token, '')],
+      ['autorisations', 'Autorisations', 'Suivi cardio / GPS', () => loadAutorisations()],
       ['note', 'Ajouter une note', '', () => noteForm()],
       !staff && ['saisie', 'Saisir un test', 'Charges (RM), sauts, poids, taille', () => loadRM()]]],
     staff ? null : ['Réglages', [
@@ -2626,6 +3067,7 @@ function start() {
 if (B.role === 'joueur') { who.textContent = 'Salut ' + B.name; const ib = el('button', 'info noprint'); ib.type = 'button'; ib.setAttribute('aria-label', 'Infos utiles'); ib.appendChild(el('span', '', 'i')); ib.appendChild(document.createTextNode('Infos')); ib.onclick = infos; document.querySelector('header').appendChild(ib); home(); call('etatDuJour', s => { state = s; home(); }, B.token); }
 else if (B.role === 'coach') { who.textContent = 'Espace préparateur physique'; menuPro(); loadCoach(); }
 else if (B.role === 'staff') { who.textContent = 'Espace staff'; menuPro(); loadCoach(); }
+else if (B.role === 'parent') pageParent();
 else app.appendChild(el('div', 'card', 'Ce lien n\'est pas reconnu. Demande ton lien personnel au coach.'));
 }
 if (B.token) { app.appendChild(el('p', 'sub', 'Chargement…')); call('boot', b => { B.role = b.role; B.name = b.name; clear(); start(); }, B.token); } else start();
