@@ -44,6 +44,10 @@ textarea{width:100%;box-sizing:border-box;font:inherit;border:1px solid #c5cbd9;
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
 .stat{color:#182845;background:#f4f6fa;border-radius:10px;padding:10px;text-align:center}.stat b{display:block;font-size:22px}.stat span{font-size:12px;color:#5c667d}
 svg.gr{width:100%;height:auto;display:block}
+.radinfo{background:#f3f5fa;border-left:4px solid #a81916;border-radius:8px;padding:8px 10px;margin:4px 0 8px;font-size:14px}.radinfo b{display:block;margin-bottom:2px}.b2{color:#1f7ae0}svg.radar .pt{cursor:pointer}svg.radar .pt.sel .dot{r:7;fill:#182845}
+svg.corps{width:100%;max-width:360px;height:auto;display:block;margin:6px auto;touch-action:manipulation}svg.corps.petit{max-width:150px;margin:6px 0 0}
+svg.corps .zc{fill:#e8ebf2;stroke:#9aa3b5;stroke-width:.8;cursor:pointer}svg.corps .zc.on{fill:#c81e1e;stroke:#7a0f0f}svg.corps.petit .zc{cursor:default}
+.corpsbox{background:#f7f8fb;border-radius:12px;padding:4px}
 .qrov{position:fixed;inset:0;background:rgba(15,24,42,.82);z-index:1000;display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto}
 .qrbox{background:#fff;border-radius:16px;padding:18px;width:100%;max-width:420px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.35)}
 .qrn{font-size:22px;font-weight:800;color:#182845}.qrs{font-size:13px;color:#5c667d;margin:2px 0 10px}
@@ -120,8 +124,8 @@ function pain(parent, question, withLevel) {
     row.appendChild(b);
   });
   card.appendChild(row);
-  const input = el('input'); input.placeholder = 'Où ?'; input.maxLength = 200; input.oninput = () => form.ou = input.value;
-  more.appendChild(input);
+  more.appendChild(el('div', 'lab', 'Où ?'));
+  choixDouleur(more);
   if (withLevel) scale(more, 10, 'intensite', 'Intensité', 'Petite gêne', 'Très forte');
   card.appendChild(more); parent.appendChild(card);
 }
@@ -234,7 +238,7 @@ function wellness() {
   app.appendChild(btn('‹ Retour', 'back', home));
   W.forEach((q, i) => scale(app, 5, 'n' + i, q[0], q[1], q[2]));
   pain(app, 'Une douleur au réveil ?', false);
-  const check = () => (W.some((q, i) => !form['n' + i]) || form.douleur === undefined) ? { text: 'Il manque une réponse' } : null;
+  const check = () => (W.some((q, i) => !form['n' + i]) || form.douleur === undefined) ? { text: 'Il manque une réponse' } : form.douleur && !form.zonesOk ? { text: 'Montre où tu as mal sur le dessin' } : null;
   check.data = () => ({ notes: W.map((q, i) => form['n' + i]), douleur: form.douleur, ou: form.ou });
   send('Envoyer', 'envoyerWellness', check);
 }
@@ -256,6 +260,7 @@ function rpe() {
     const chosen = Object.keys(S).filter(k => !boxes[k].classList.contains('hide'));
     if (!chosen.length) return { text: 'Choisis au moins une séance' };
     if (chosen.some(k => !form[k]) || form.douleur === undefined || (form.douleur && !form.intensite)) return { text: 'Il manque une réponse' };
+    if (form.douleur && !form.zonesOk) return { text: 'Montre où tu as mal sur le dessin' };
     return null;
   };
   check.data = () => ({ muscu: form.muscu, hand: form.hand, match: form.match, douleur: form.douleur, intensite: form.intensite, ou: form.ou });
@@ -340,6 +345,7 @@ function coach() {
     if (p.alerte) card.appendChild(el('span', 'tag ' + (p.alerte.niveau === 2 ? 'ko' : 'warn'), 'Alerte ' + (p.alerte.niveau === 2 ? 'rouge' : 'orange')));
     if (p.zWell !== null && p.zWell !== undefined && p.zWell <= -1) card.appendChild(el('span', 'tag ' + zCls(p.zWell), 'z wellness ' + zTxt(p.zWell)));
     p.douleurs.forEach(t => card.appendChild(el('div', 'pain', t)));
+    { const sel = {}; p.douleurs.forEach(t => zonesDuTexte(t.replace(/^[^:]*:\s*/, '').replace(/\s*\(\d+\)$/, '')).forEach(z => sel[z.k] = 1)); if (Object.keys(sel).length) card.appendChild(silhouette(sel, null, true)); }
     if (p.notes && p.notes.length) card.appendChild(el('div', 'note', 'Note du ' + p.notes[0].date + ' (' + p.notes[0].auteur + (p.notes[0].vis && p.notes[0].vis !== 'staff' ? ', ' + VIS[p.notes[0].vis].toLowerCase() : '') + ') : ' + p.notes[0].note + (p.notes[0].fait ? ' ✓ fait' : '')));
     app.appendChild(card);
   });
@@ -434,6 +440,113 @@ function carteCroissance(d) {
   return c;
 }
 
+
+// ---- Silhouette anatomique (face et dos) pour localiser une douleur ----
+// Côtés vus du joueur : sur la vue de face, sa droite est à gauche de l'écran ; sur la vue de dos, elle est à droite.
+// Chaque zone : [clé, libellé, féminin, vue(s), forme pour le côté droit du joueur sur la vue de face (x mesuré depuis le centre 60)]
+const CORPS = (() => {
+  const Z = [];
+  const mil = (k, l, vues, f) => Z.push({ k: k, l: l, vues: vues, f: f, cote: '' });
+  const paire = (k, l, fem, vues, f, pl) => ['D', 'G'].forEach(c => Z.push({ k: k + c, base: k, l: l + (pl ? (fem ? (c === 'D' ? ' droites' : ' gauches') : (c === 'D' ? ' droits' : ' gauches')) : fem ? (c === 'D' ? ' droite' : ' gauche') : (c === 'D' ? ' droit' : ' gauche')), vues: vues, f: f, cote: c }));
+  // formes : e = ellipse [dx, cy, rx, ry] ; r = rectangle [dx gauche, y, w, h, rayon] (dx = distance du bord intérieur au centre)
+  mil('tete', 'Tête', ['face', 'dos'], { e: [0, 18, 12, 15] });
+  mil('cou', 'Cou / nuque', ['face', 'dos'], { r: [-6, 32, 12, 9, 3] });
+  mil('pecs', 'Pectoraux', ['face'], { r: [-16, 42, 32, 26, 6] });
+  mil('abdos', 'Abdominaux', ['face'], { r: [-14, 69, 28, 34, 5] });
+  mil('hautdos', 'Haut du dos', ['dos'], { r: [-16, 42, 32, 28, 6] });
+  mil('basdos', 'Bas du dos (lombaires)', ['dos'], { r: [-14, 71, 28, 31, 5] });
+  paire('epaule', 'Épaule', true, ['face', 'dos'], { e: [23, 48, 10, 8] });
+  paire('bras', 'Bras (biceps)', false, ['face'], { r: [24, 56, 12, 28, 6] });
+  paire('triceps', 'Bras (triceps)', false, ['dos'], { r: [24, 56, 12, 28, 6] });
+  paire('coude', 'Coude', false, ['face', 'dos'], { e: [31, 89, 6, 5] });
+  paire('avbras', 'Avant-bras', false, ['face', 'dos'], { r: [29, 95, 11, 29, 5] });
+  paire('main', 'Poignet / main', true, ['face', 'dos'], { e: [36, 133, 7, 9] });
+  paire('hanche', 'Hanche / aine', true, ['face'], { r: [1, 104, 15, 16, 5] });
+  paire('fessier', 'Fessier', false, ['dos'], { r: [1, 103, 15, 20, 7] });
+  paire('quadri', 'Cuisse (quadriceps)', true, ['face'], { r: [1, 121, 16, 50, 7] });
+  paire('ischio', 'Ischio-jambiers', false, ['dos'], { r: [1, 124, 16, 47, 7] }, true);
+  paire('adduc', 'Adducteurs', false, ['face'], { r: [0.5, 121, 0, 0, 0] }, true); // remplacé plus bas (bande intérieure de la cuisse)
+  paire('genou', 'Genou', false, ['face', 'dos'], { e: [9, 178, 8, 7] });
+  paire('tibia', 'Tibia', false, ['face'], { r: [3, 186, 12, 42, 5] });
+  paire('mollet', 'Mollet', false, ['dos'], { r: [2, 186, 14, 40, 6] });
+  paire('cheville', 'Cheville', true, ['face'], { e: [9, 232, 6, 4] });
+  paire('achille', 'Tendon d\'Achille / talon', false, ['dos'], { e: [9, 233, 5, 6] });
+  paire('pied', 'Pied', false, ['face'], { e: [10, 243, 8, 5] });
+  // Adducteurs : bande étroite côté intérieur de la cuisse, dessinée par-dessus le quadriceps
+  Z.filter(z => z.base === 'adduc').forEach(z => z.f = { r: [1, 128, 6, 34, 3] });
+  return Z;
+})();
+const CORPS_PAR_LIB = {}; CORPS.forEach(z => CORPS_PAR_LIB[z.l.toLowerCase()] = z);
+
+function zonesDuTexte(t) {
+  return String(t || '').split('·')[0].split(',').map(s => CORPS_PAR_LIB[s.trim().toLowerCase()]).filter(Boolean);
+}
+
+// Dessine les deux vues. sel : { clé: intensité 0..1 } ; onTap(zone) rend les zones cliquables
+function silhouette(sel, onTap, petit) {
+  const sv = svgEl('svg', { viewBox: '0 0 250 262', class: 'corps' + (petit ? ' petit' : '') });
+  [['face', 5], ['dos', 130]].forEach(([vue, ox]) => {
+    const t = svgEl('text', { x: ox + 60, y: 260, 'text-anchor': 'middle', 'font-size': 9, fill: '#5c667d' }); t.textContent = vue === 'face' ? 'Face' : 'Dos'; if (!petit) sv.appendChild(t);
+    if (!petit) [[ox + 18, vue === 'face' ? 'Droite' : 'Gauche'], [ox + 102, vue === 'face' ? 'Gauche' : 'Droite']].forEach(([x, l]) => { const u = svgEl('text', { x: x, y: 250, 'text-anchor': 'middle', 'font-size': 7, fill: '#9aa3b5' }); u.textContent = l; sv.appendChild(u); });
+    const g = svgEl('g', {}); sv.appendChild(g);
+    // ordre : grandes zones d'abord, petites par-dessus
+    CORPS.filter(z => z.vues.indexOf(vue) >= 0).sort((a, b) => taille(b) - taille(a)).forEach(z => {
+      // côté droit du joueur : à gauche de l'écran de face, à droite de dos
+      const s = z.cote === '' ? 0 : (z.cote === 'D') === (vue === 'face') ? -1 : 1;
+      const f = z.f; let n;
+      if (f.e) n = svgEl('ellipse', { cx: ox + 60 + s * f.e[0], cy: f.e[1], rx: f.e[2], ry: f.e[3] });
+      else { const x = s === 0 ? 60 + f.r[0] : s > 0 ? 60 + f.r[0] : 60 - f.r[0] - f.r[2]; n = svgEl('rect', { x: ox + x, y: f.r[1], width: f.r[2], height: f.r[3], rx: f.r[4] }); }
+      const v = sel[z.k];
+      n.setAttribute('class', 'zc' + (v ? ' on' : ''));
+      if (v) n.setAttribute('style', 'fill:rgba(200,30,30,' + (0.35 + 0.65 * Math.min(1, v)).toFixed(2) + ')');
+      const ti = svgEl('title', {}); ti.textContent = z.l; n.appendChild(ti);
+      if (onTap) n.addEventListener('click', () => onTap(z));
+      g.appendChild(n);
+    });
+  });
+  return sv;
+}
+function taille(z) { return z.f.e ? z.f.e[2] * z.f.e[3] * 3.14 : z.f.r[2] * z.f.r[3]; }
+
+// Sélecteur pour le wellness et le RPE : remplit form.ou avec « Zone, Zone · précision »
+function choixDouleur(parent) {
+  const choisies = [], box = el('div', 'corpsbox');
+  const prec = el('input'); prec.placeholder = 'Précision (facultatif) : ex. face interne, après le sprint'; prec.maxLength = 80;
+  const liste = el('div', 'zones');
+  const maj = () => {
+    const txt = choisies.map(z => z.l).join(', ');
+    form.ou = (txt + (prec.value.trim() ? (txt ? ' · ' : '') + prec.value.trim() : '')).slice(0, 200);
+    form.zonesOk = choisies.length > 0 || !!prec.value.trim();
+    box.innerHTML = '';
+    const sel = {}; choisies.forEach(z => sel[z.k] = 1);
+    box.appendChild(silhouette(sel, z => { const i = choisies.indexOf(z); if (i >= 0) choisies.splice(i, 1); else if (choisies.length < 6) choisies.push(z); maj(); }));
+    liste.innerHTML = '';
+    if (!choisies.length) liste.appendChild(el('div', 'hint', 'Touche la ou les zones douloureuses sur le dessin (6 au maximum).'));
+    choisies.forEach(z => { const b = btn(z.l + ' ✕', 'on', () => { choisies.splice(choisies.indexOf(z), 1); maj(); }); b.type = 'button'; liste.appendChild(b); });
+  };
+  prec.oninput = maj;
+  parent.append(box, liste, prec);
+  maj();
+}
+
+// Carte des douleurs signalées (côté PP / staff)
+function carteDouleurs(d) {
+  const l = d.douleurs28 || [];
+  const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Douleurs signalées, 28 jours'));
+  if (!l.length) { c.appendChild(el('div', 'hint', 'Aucune douleur signalée.')); return c; }
+  const n = {}; let mx = 1;
+  l.forEach(x => zonesDuTexte(x.ou).forEach(z => { n[z.k] = (n[z.k] || 0) + 1; mx = Math.max(mx, n[z.k]); }));
+  const sel = {}; Object.keys(n).forEach(k => sel[k] = n[k] / mx);
+  if (Object.keys(n).length) c.appendChild(silhouette(sel, null));
+  l.slice().reverse().slice(0, 10).forEach(x => {
+    const r = el('div', 'ex'); r.appendChild(el('b', '', x.ou || 'Zone non précisée'));
+    r.appendChild(el('span', '', fr(x.j) + ' · ' + x.type + (x.intensite !== '' && x.intensite !== null && x.intensite !== undefined ? ' · intensité ' + x.intensite + '/10' : '')));
+    c.appendChild(r);
+  });
+  c.appendChild(el('div', 'hint', 'Plus la zone est rouge, plus elle a été signalée souvent. Les anciennes saisies écrites à la main n\'apparaissent pas sur le dessin.'));
+  return c;
+}
+
 // Barre du haut de la fiche : changer de joueur et choisir une comparaison
 function navFiche(d) {
   const L = (coachData ? coachData.joueurs : []).slice();
@@ -523,6 +636,7 @@ function fiche(d) {
     mc.appendChild(l);
   });
   app.appendChild(mc);
+  app.appendChild(carteDouleurs(d));
   app.appendChild(carteCroissance(d));
   const cra = carteRA(d); if (cra) app.appendChild(cra);
   app.appendChild(carteRadar(d));
@@ -1361,36 +1475,61 @@ function carteRadar(d) {
   const R = d.radar, c = el('div', 'card'); c.appendChild(el('div', 'q', 'Profil de tests par rapport au groupe'));
   const moi = R && R.joueurs.find(j => j.name === d.name);
   if (!moi || !R.tests.length) { c.appendChild(el('div', 'hint', 'Pas encore de tests.')); return c; }
-  const opts = [['tous', 'Toute l\'équipe'], ['poste', 'Même poste' + (d.pos ? ' (' + d.pos + ')' : '')]];
+  const opts = [['tous', 'Tout le groupe'], ['poste', 'Même poste' + (d.pos ? ' (' + d.pos + ')' : '')]];
   [...new Set(R.joueurs.map(j => j.team).filter(Boolean))].forEach(t => opts.push(['e:' + t, t]));
   [...new Set(R.joueurs.map(j => j.pos).filter(Boolean))].sort().forEach(p => { if (p !== d.pos) opts.push(['p:' + p, 'Poste ' + p]); });
-  const s = choixListe(opts, 'tous'); const lab = el('div', 'lab', 'Comparer à'); c.append(lab, s);
+  const s = choixListe(opts, 'tous'); c.append(el('div', 'lab', 'Groupe de référence'), s);
+  const autres = R.joueurs.filter(j => j.name !== d.name && Object.keys(j.v).length).sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+  const s2 = choixListe([['', 'Aucun']].concat(autres.map(j => [j.name, j.name + (j.pos ? ' · ' + j.pos : '')])), '');
+  c.append(el('div', 'lab', 'Superposer un autre joueur'), s2);
   const zone = el('div'); c.appendChild(zone);
+  const nb = v => virg(Math.round(v * 10) / 10);
   const dessiner = () => {
     zone.innerHTML = '';
     const f = s.value, grp = R.joueurs.filter(j => f === 'tous' ? true : f === 'poste' ? j.pos === d.pos : f.startsWith('e:') ? j.team === f.slice(2) : j.pos === f.slice(2));
+    const lui = s2.value ? R.joueurs.find(j => j.name === s2.value) : null;
     const ax = R.tests.map(t => {
       const v = moi.v[t.k]; if (v === undefined) return null;
       const l = grp.map(j => j.v[t.k]).filter(x => x !== undefined); if (l.length < 3) return null;
       const m = l.reduce((a, b) => a + b, 0) / l.length, sd = Math.sqrt(l.reduce((a, b) => a + (b - m) * (b - m), 0) / (l.length - 1));
-      let z = sd > 0 ? (v - m) / sd : 0; if (t.min) z = -z;
-      return { t: t.t, v: v, m: m, n: l.length, z: Math.round(z * 100) / 100, s: Math.max(4, Math.min(100, 50 + 15 * z)) };
+      const zz = w => { let z = sd > 0 ? (w - m) / sd : 0; return t.min ? -z : z; };
+      const tri = l.slice().sort((a, b) => t.min ? a - b : b - a), rang = w => 1 + l.filter(x => t.min ? x < w : x > w).length;
+      const z = zz(v), v2 = lui ? lui.v[t.k] : undefined;
+      return { t: t.t, min: t.min, v: v, m: m, n: l.length, z: Math.round(z * 100) / 100, s: Math.max(4, Math.min(100, 50 + 15 * z)), rang: rang(v), best: tri[0], worst: tri[tri.length - 1],
+        v2: v2, s2: v2 === undefined ? null : Math.max(4, Math.min(100, 50 + 15 * zz(v2))), rang2: v2 === undefined ? null : rang(v2) };
     }).filter(Boolean);
     if (ax.length < 3) { zone.appendChild(el('div', 'hint', 'Pas assez de tests en commun avec ce groupe (il faut 3 tests passés par au moins 3 joueurs).')); return; }
-    const S = 340, C = S / 2, Rr = 105, n = ax.length, pt = (i, r) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [C + Math.cos(a) * Rr * r / 100, C + Math.sin(a) * Rr * r / 100]; };
-    const svg = svgEl('svg', { viewBox: '0 0 ' + S + ' ' + S, class: 'gr' });
+    const S = 340, C = S / 2, Rr = 92, n = ax.length, pt = (i, r) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [C + Math.cos(a) * Rr * r / 100, C + Math.sin(a) * Rr * r / 100]; };
+    const svg = svgEl('svg', { viewBox: '0 0 ' + S + ' ' + S, class: 'gr radar' });
     [25, 50, 75, 100].forEach(r => svg.appendChild(svgEl('polygon', { points: ax.map((x, i) => pt(i, r).join(',')).join(' '), fill: 'none', stroke: r === 50 ? '#182845' : '#d5dae5', 'stroke-width': r === 50 ? 1.5 : 1, 'stroke-dasharray': r === 50 ? '4 3' : '' })));
     ax.forEach((x, i) => { const [px, py] = pt(i, 100); svg.appendChild(svgEl('line', { x1: C, y1: C, x2: px, y2: py, stroke: '#e3e7ef' })); });
+    if (lui && ax.every(x => x.s2 !== null)) svg.appendChild(svgEl('polygon', { points: ax.map((x, i) => pt(i, x.s2).join(',')).join(' '), fill: 'rgba(31,122,224,.15)', stroke: '#1f7ae0', 'stroke-width': 2, 'stroke-dasharray': '5 3' }));
     svg.appendChild(svgEl('polygon', { points: ax.map((x, i) => pt(i, x.s).join(',')).join(' '), fill: 'rgba(168,25,22,.25)', stroke: '#a81916', 'stroke-width': 2 }));
+    const info = el('div', 'radinfo hide');
+    const montrer = i => {
+      const x = ax[i], u = uniteTest(x.t), uu = u ? ' ' + u : '';
+      info.classList.remove('hide'); info.innerHTML = '';
+      info.appendChild(el('b', '', x.t));
+      info.appendChild(el('div', '', d.name + ' : ' + nb(x.v) + uu + ', ' + x.rang + (x.rang === 1 ? 'er' : 'e') + ' sur ' + x.n + ' (' + zTxt(x.z) + ')'));
+      if (lui) info.appendChild(el('div', 'b2', lui.name + ' : ' + (x.v2 === undefined ? 'pas de résultat' : nb(x.v2) + uu + ', ' + x.rang2 + (x.rang2 === 1 ? 'er' : 'e') + ' sur ' + x.n)));
+      info.appendChild(el('div', 'hint', 'Groupe : meilleur ' + nb(x.best) + uu + ', moyenne ' + nb(x.m) + uu + ', moins bon ' + nb(x.worst) + uu + (x.min ? ' (le plus petit est le meilleur)' : '')));
+      svg.querySelectorAll('.pt').forEach(e => e.classList.toggle('sel', Number(e.dataset.i) === i));
+    };
     ax.forEach((x, i) => {
-      const [px, py] = pt(i, 118), t = svgEl('text', { x: px, y: py, 'font-size': 10, fill: '#182845', 'text-anchor': Math.abs(px - C) < 8 ? 'middle' : px > C ? 'start' : 'end', 'dominant-baseline': 'middle' });
-      t.textContent = x.t.length > 18 ? x.t.slice(0, 17) + '…' : x.t; svg.appendChild(t);
+      const [px, py] = pt(i, 118), t = svgEl('text', { x: px, y: py, 'font-size': 10, fill: '#182845', 'text-anchor': Math.abs(px - C) < 8 ? 'middle' : px > C ? 'start' : 'end', 'dominant-baseline': 'middle', style: 'cursor:pointer' });
+      t.textContent = x.t.length > 18 ? x.t.slice(0, 17) + '…' : x.t; t.addEventListener('click', () => montrer(i)); svg.appendChild(t);
+      if (x.s2 !== null) { const [qx, qy] = pt(i, x.s2); svg.appendChild(svgEl('circle', { cx: qx, cy: qy, r: 3.5, fill: '#1f7ae0' })); }
+      const [ax_, ay] = pt(i, x.s), g = svgEl('g', { class: 'pt', 'data-i': i });
+      g.appendChild(svgEl('circle', { cx: ax_, cy: ay, r: 13, fill: 'transparent' }));
+      g.appendChild(svgEl('circle', { cx: ax_, cy: ay, r: 4.5, fill: '#a81916', stroke: '#fff', 'stroke-width': 1.5, class: 'dot' }));
+      g.addEventListener('click', () => montrer(i)); svg.appendChild(g);
     });
     zone.appendChild(svg);
-    zone.appendChild(el('div', 'hint', 'Rouge : ' + d.name + '. Pointillé : moyenne du groupe choisi. Plus loin du centre = meilleur (pour les tests où moins c\'est mieux, l\'axe est inversé).'));
-    ax.forEach(x => { const l = el('div', 'line'); l.style.cssText = 'border-top:1px solid #e8ebf2;padding:6px 0;font-size:14px'; l.appendChild(el('span', '', x.t)); const r = el('span'); r.style.whiteSpace = 'nowrap'; r.appendChild(el('b', '', virg(Math.round(x.v * 10) / 10) + ' ')); r.appendChild(el('span', 'hint', 'moy. ' + virg(Math.round(x.m * 10) / 10) + ' (' + x.n + ') ')); r.appendChild(el('span', 'tag ' + zCls(x.z), zTxt(x.z))); l.appendChild(r); zone.appendChild(l); });
+    zone.appendChild(info);
+    zone.appendChild(el('div', 'hint', 'Touche un point ou un test pour voir le classement dans le groupe. Rouge : ' + d.name + (lui ? '. Bleu : ' + lui.name : '') + '. Pointillé noir : moyenne du groupe. Plus loin du centre = meilleur (pour les tests où moins c\'est mieux, l\'axe est inversé).'));
+    ax.forEach((x, i) => { const l = el('div', 'line'); l.style.cssText = 'border-top:1px solid #e8ebf2;padding:6px 0;font-size:14px;cursor:pointer'; l.onclick = () => { montrer(i); info.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }; l.appendChild(el('span', '', x.t)); const r = el('span'); r.style.whiteSpace = 'nowrap'; r.appendChild(el('b', '', nb(x.v) + ' ')); if (lui && x.v2 !== undefined) r.appendChild(el('span', 'b2', nb(x.v2) + ' ')); r.appendChild(el('span', 'hint', x.rang + '/' + x.n + ' ')); r.appendChild(el('span', 'tag ' + zCls(x.z), zTxt(x.z))); l.appendChild(r); zone.appendChild(l); });
   };
-  s.onchange = dessiner; dessiner();
+  s.onchange = dessiner; s2.onchange = dessiner; dessiner();
   return c;
 }
 
