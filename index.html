@@ -3590,12 +3590,40 @@ function menuPro() {
 }
 function fermerMenu() { document.body.classList.remove('navopen'); }
 function aller(k, f) { rubrique = k; fermerMenu(); document.body.classList.remove('impr'); remplirMenu(); f(); }
-const ICONES = { resultats: '🏆', calendrier: '🗓️', rdv: '📌', feuilles: '📋', cardio: '❤️', autorisations: '✍️', documents: '📄', accueil: '🏠', planning: '📅', concepteur: '🏋️', cycles: '🔄', echauffement: '🔥', etirement: '🧘', imprimer: '🖨️', joueurs: '👤', reathle: '🩹', evolution: '📈', questionnaires: '📝', note: '🗒️', saisie: '✏️', gestion: '🗂️', rappels: '🔔' };
+const ICONES = { acces: '🔐', resultats: '🏆', calendrier: '🗓️', rdv: '📌', feuilles: '📋', cardio: '❤️', autorisations: '✍️', documents: '📄', accueil: '🏠', planning: '📅', concepteur: '🏋️', cycles: '🔄', echauffement: '🔥', etirement: '🧘', imprimer: '🖨️', joueurs: '👤', reathle: '🩹', evolution: '📈', questionnaires: '📝', note: '🗒️', saisie: '✏️', gestion: '🗂️', rappels: '🔔' };
 function itemMenu(ic, txt, sous, cls, f) {
   const b = el('button', cls); b.type = 'button'; b.onclick = f;
   b.appendChild(el('span', 'ic', ic));
   const x = el('span', 'tx'); x.appendChild(el('b', '', txt)); if (sous) x.appendChild(el('small', '', sous)); b.appendChild(x);
   return b;
+}
+// Accès personnels PP et staff (propriétaire seulement)
+function loadAcces(ok) { chargement(); call('acces', d => accesVue(d, ok), B.token); }
+function accesVue(d, ok, nouveau) {
+  clear(); app.appendChild(btn('‹ Retour', 'back', retourAccueil));
+  app.appendChild(el('h2', '', 'Accès PP et staff'));
+  if (ok) msg.appendChild(el('div', 'card ok', ok));
+  const lien = x => B.url + (x.role === 'pp' ? '?coach=' : '?staff=') + x.token;
+  const f = el('div', 'card'); f.appendChild(el('div', 'q', 'Donner un accès'));
+  f.appendChild(el('div', 'hint', 'Chaque personne a son propre lien. Un PP peut tout faire sauf gérer les accès, les rappels Telegram et la poule FFHB. Le staff a son espace habituel. Tu peux couper un lien à tout moment sans toucher aux autres.'));
+  const g = el('div', 'grid2'), a = el('div'), b = el('div'); g.append(a, b); f.appendChild(g);
+  const no = field(a, 'Nom', inp('text', '', 'ex. Sacha')), ro = field(b, 'Rôle', choixListe([['pp', 'Préparateur physique'], ['staff', 'Staff']], 'staff'));
+  const cb = btn('Créer le lien', 'big', () => call('creerAcces', x => { const n = x.liste.filter(y => y.nom === no.value.trim() && y.role === ro.value).pop(); accesVue(x, 'Lien créé pour ' + no.value.trim() + '. Copie-le et envoie-le lui.', n && n.id); }, B.token, no.value, ro.value));
+  cb.style.marginTop = '10px'; f.appendChild(cb); app.appendChild(f);
+  const l = el('div', 'card'); l.appendChild(el('div', 'q', 'Liens actifs'));
+  if (!d.liste.length) l.appendChild(el('div', 'hint', 'Aucun lien personnel pour l\'instant.'));
+  d.liste.forEach(x => { const r = el('div', 'line ex' + (x.id === nouveau ? ' on' : '')), t = el('div');
+    t.appendChild(el('b', '', x.nom)); t.appendChild(el('span', '', (x.role === 'pp' ? 'Préparateur physique' : 'Staff') + ' · créé le ' + fr(x.cree)));
+    const bs = el('div'); bs.style.cssText = 'display:flex;gap:6px'; bs.append(btn('Copier le lien', 'mini', ev => copy(lien(x), ev.target)), btn('Couper', 'mini', () => { if (confirm('Couper l\'accès de ' + x.nom + ' ? Son lien ne marchera plus.')) call('couperAcces', y => accesVue(y, 'Accès de ' + x.nom + ' coupé.'), B.token, x.id); }));
+    r.append(t, bs); l.appendChild(r); });
+  app.appendChild(l);
+  const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Ancien lien staff commun'));
+  c.appendChild(el('div', 'hint', 'C\'est le lien unique « Copier le lien staff » d\'avant. Si tu l\'as déjà envoyé à quelqu\'un, coupe-le une fois que chacun a son lien personnel.'));
+  c.appendChild(btn('Couper le lien staff commun', 'mini', () => { if (confirm('Couper l\'ancien lien staff commun ? Toute personne qui l\'utilise perdra l\'accès.')) call('couperStaffCommun', y => accesVue(y, 'Ancien lien staff commun coupé.'), B.token); }));
+  app.appendChild(c);
+  const o = el('div', 'card'); o.appendChild(el('div', 'q', 'Ton lien à toi'));
+  o.appendChild(el('div', 'hint', 'Ton lien (propriétaire) donne tous les droits : ne le partage jamais. Pour un joueur qui part, « Retirer » dans l\'effectif coupe son lien et celui de ses parents.'));
+  app.appendChild(o);
 }
 function remplirMenu() {
   const nav = document.getElementById('nav'); if (!nav) return;
@@ -3632,7 +3660,8 @@ function remplirMenu() {
       !staff && ['saisie', 'Saisir un test', 'Charges (RM), sauts, poids, taille', () => loadRM()]]],
     staff ? null : ['Réglages', [
       ['gestion', 'Gérer les données', 'Effectif, blessures, exercices, seuils', gestion],
-      ['rappels', 'Rappels Telegram', '', loadRappels]]]
+      B.proprio && ['rappels', 'Rappels Telegram', '', loadRappels],
+      B.proprio && ['acces', 'Accès PP et staff', 'Liens personnels, couper un accès', () => loadAcces()]]]
   ].filter(Boolean);
   G.forEach(([titre, items]) => {
     if (titre) nav.appendChild(el('div', 'ng', titre));
@@ -3641,7 +3670,6 @@ function remplirMenu() {
   if (!staff) {
     nav.appendChild(el('div', 'ng', 'Partager'));
     nav.appendChild(itemMenu('📱', 'QR codes des joueurs', 'Faire scanner leur accès un par un', 'ni part', () => { fermerMenu(); coachData ? qrJoueur('') : call('tableauCoach', d => { coachData = d; qrJoueur(''); }, B.token, ''); }));
-    const ls = itemMenu('🔗', 'Copier le lien staff', 'Lecture seule pour le staff', 'ni part', ev => { const t0 = ls.querySelector('.tx b'); call('lienStaff', tk => copy(B.url + '?staff=' + tk, t0), B.token); }); nav.appendChild(ls);
   }
 }
 function start() {
@@ -3651,5 +3679,5 @@ else if (B.role === 'staff') { who.textContent = 'Espace staff'; menuPro(); load
 else if (B.role === 'parent') pageParent();
 else app.appendChild(el('div', 'card', 'Ce lien n\'est pas reconnu. Demande ton lien personnel au coach.'));
 }
-if (B.token) { app.appendChild(el('p', 'sub', 'Chargement…')); call('boot', b => { B.role = b.role; B.name = b.name; B.nom = b.nom || ''; B.maillot = b.maillot || ''; clear(); start(); }, B.token); } else start();
+if (B.token) { app.appendChild(el('p', 'sub', 'Chargement…')); call('boot', b => { B.role = b.role; B.name = b.name; B.proprio = !!b.proprio; B.nom = b.nom || ''; B.maillot = b.maillot || ''; clear(); start(); }, B.token); } else start();
 </script></body></html>
