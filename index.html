@@ -1303,11 +1303,14 @@ function rappels(d, note) {
     parent.appendChild(el('div', 'hint', label));
     const i = el('input'); i.type = type; i.value = value; parent.appendChild(i); return i;
   }
-  const a = el('div', 'card'); a.appendChild(el('div', 'q', 'Rappel wellness du matin'));
-  const row = el('div', 'row'); row.style.gridTemplateColumns = 'repeat(7,1fr)';
-  ['L','M','M','J','V','S','D'].forEach((l, i) => choix(row, l, jours.has(i + 1), on => on ? jours.add(i + 1) : jours.delete(i + 1)));
-  a.appendChild(row);
-  const heure = champ(a, 'Heure d\'envoi', 'time', c.heure);
+  const a = el('div', 'card'); a.appendChild(el('div', 'q', 'Rappel wellness'));
+  a.appendChild(el('div', 'hint', 'D\'après le planning et les matchs du jour. Rien de prévu : pas de rappel. Un seul message pour tout le groupe Telegram, calé sur la première séance de la journée, toutes équipes confondues.'));
+  let wOn = c.wauto !== false; const wr = el('div', 'row'); wr.style.gridTemplateColumns = '1fr'; choix(wr, 'Rappel wellness', wOn, on => wOn = on); a.appendChild(wr);
+  const wl = champ(a, 'Une séance commence avant (= séance du matin)', 'time', c.wLimite || '12:00');
+  const wm = champ(a, 'Séance du matin : rappel à', 'time', c.wMatin || '09:00');
+  const wa = champ(a, '… ou, si la séance commence plus tôt, minutes avant la séance', 'number', c.wAvant === undefined ? 30 : c.wAvant);
+  const wd = champ(a, 'Pas de séance le matin : rappel à', 'time', c.wMidi || '12:00');
+  const heure = { value: c.heure };
   const z = el('div', 'card'); z.appendChild(el('div', 'q', 'Rappel RPE après les séances de l\'onglet Planning'));
   let rpeOn = c.rpe; const r = el('div', 'row'); r.style.gridTemplateColumns = '1fr';
   choix(r, 'Rappel RPE', rpeOn, on => rpeOn = on); z.appendChild(r);
@@ -1322,7 +1325,7 @@ function rappels(d, note) {
   t.appendChild(btn('Connecter Telegram', 'big', () => call('connecterTelegram', x => rappels(x, 'Telegram connecté'), B.token, jeton.value, lien.value)));
   app.append(t, a, z, g);
   app.appendChild(btn('Enregistrer', 'big', () => call('sauverRappels', x => rappels(x, 'Réglages enregistrés'), B.token,
-    { actif: actif, jours: [...jours], heure: heure.value, rpe: rpeOn, delai: delai.value })));
+    { actif: actif, jours: [...jours], heure: heure.value, rpe: rpeOn, delai: delai.value, wauto: wOn, wMatin: wm.value, wAvant: wa.value, wMidi: wd.value, wLimite: wl.value })));
   app.appendChild(btn('Envoyer une notification test', 'big', () => call('testRappel', () => rappels(d, 'Test envoyé'), B.token)));
 }
 
