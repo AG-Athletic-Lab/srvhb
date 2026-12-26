@@ -823,7 +823,7 @@ function fiche(d) {
     l.appendChild(el('span', '', x.gravite + ' · le ' + x.date + (x.reprise ? ', reprise le ' + x.reprise : ', pas de reprise enregistrée')));
     b.appendChild(l);
   });
-  if (B.role === 'coach') {
+  if (B.role === 'coach' || B.soin) {
     const gb = btn('Déclarer ou modifier une blessure', 'mini', () => { chargement(); call('blessures', r => { BL = r; const p = r.joueurs.find(x => x.name === d.name + ' ' + d.nom); blessuresVue(p ? p.id : ''); }, B.token); });
     const cs = btn('Corriger ses saisies (RPE, wellness, tests)', 'mini', () => loadSaisies(d.name));
     [gb, cs].forEach(x => { x.style.cssText = 'display:block;width:100%;padding:10px;margin-bottom:8px'; b.appendChild(x); });
@@ -946,7 +946,8 @@ function planningVue(d, ok, edit) {
   if (ok) msg.appendChild(el('div', 'card ok', ok + notifTxt(d.notif)));
   const pv = el('label', 'card fait'), pcb = el('input'); pcb.type = 'checkbox'; pcb.checked = prevenir; pcb.onchange = () => prevenir = pcb.checked;
   const pt = el('div'); pt.appendChild(el('b', '', 'Prévenir les joueurs sur Telegram')); pt.appendChild(el('div', 'hint', 'Message au groupe pour chaque ajout, modification ou suppression d\'une séance à venir, sans nom de joueur. Seulement si les rappels sont activés.'));
-  pv.append(pcb, pt); app.appendChild(pv);
+  const lect = B.fonction === 'kine';
+  pv.append(pcb, pt); if (!lect) app.appendChild(pv); else app.appendChild(el('div', 'hint', 'Planning en consultation. Pour un rendez-vous, passe par le menu Rendez-vous.'));
   const lieux = d.lieux || {};
   const e = edit || null;
   const f = el('div', 'card'); f.appendChild(el('div', 'q', e ? 'Modifier la séance' : 'Ajouter une séance'));
@@ -973,7 +974,7 @@ function planningVue(d, ok, edit) {
   ab.style.marginTop = '12px'; f.appendChild(ab);
   if (e) { const an = btn('Annuler la modification', 'mini', () => planningVue(d)); an.style.cssText = 'display:block;width:100%;padding:10px;margin-bottom:6px'; f.appendChild(an); }
   f.appendChild(el('div', 'hint', 'L\'heure de fin sert aux rappels RPE après la séance.'));
-  app.appendChild(f);
+  if (!lect) app.appendChild(f);
   const nav = el('div', 'grid2'); nav.style.marginBottom = '12px';
   const pj = (j, n) => { const q = j.split('-').map(Number), x = new Date(Date.UTC(q[0], q[1] - 1, q[2] + n)); return x.toISOString().slice(0, 10); };
   nav.append(btn('‹ 2 semaines avant', 'mini', () => loadPlanning(pj(d.debut, -14))), btn('2 semaines après ›', 'mini', () => loadPlanning(pj(d.debut, 14))));
@@ -987,8 +988,8 @@ function planningVue(d, ok, edit) {
     const t = el('div'); t.appendChild(el('b', '', s.type + ' · ' + (s.debut || '?') + (s.fin ? '–' + s.fin : ''))); t.appendChild(el('span', '', s.groupe + (s.lieu ? ' · ' + s.lieu : '') + (s.com ? ' · 💬 ' + s.com : '')));
     const bs = el('div'); bs.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end';
     if (s.type === 'Muscu' && B.role === 'coach') bs.appendChild(btn('Séance', 'mini', () => loadConcepteur(s.jour)));
-    bs.appendChild(btn('Modifier', 'mini', () => planningVue(d, '', s)));
-    bs.appendChild(btn('Supprimer', 'mini', () => { if (confirm('Supprimer ' + s.type + ' du ' + jourTxt(s.jour) + ' ?')) call('supprimerSeance', r => planningVue(r, 'Séance supprimée.'), B.token, s, d.debut, 14, prevenir); }));
+    if (!lect) bs.appendChild(btn('Modifier', 'mini', () => planningVue(d, '', s)));
+    if (!lect) bs.appendChild(btn('Supprimer', 'mini', () => { if (confirm('Supprimer ' + s.type + ' du ' + jourTxt(s.jour) + ' ?')) call('supprimerSeance', r => planningVue(r, 'Séance supprimée.'), B.token, s, d.debut, 14, prevenir); }));
     r.append(t, bs); l.appendChild(r);
   });
   app.appendChild(l);
@@ -1390,7 +1391,7 @@ let BL = null;
 function loadBlessures(id, ok) { chargement(); call('blessures', d => { BL = d; blessuresVue(id, ok); }, B.token); }
 function blessuresVue(id, ok) {
   clear(); okMsg(ok);
-  app.appendChild(btn('‹ Retour', 'back', gestion));
+  app.appendChild(btn('‹ Retour', 'back', B.role === 'coach' ? gestion : retourAccueil));
   const f = choixListe(BL.joueurs.map(p => [p.id, p.name]), id || '', 'Tous les joueurs'); f.style.marginBottom = '8px';
   f.onchange = () => blessuresVue(f.value);
   app.appendChild(f);
@@ -3369,7 +3370,7 @@ function raVue(ok) {
   app.appendChild(btn('‹ Retour', 'back', () => aller('accueil', () => loadCoach(coachData ? coachData.jour : ''))));
   app.appendChild(el('h2', '', 'Retour de blessure'));
   okMsg(ok);
-  if (B.role !== 'staff') { const n = btn('+ Nouveau dossier de réathlétisation', 'big', () => dossierForm({ phase: 1, statut: 'En cours', debut: RA.aujourdhui })); n.style.marginBottom = '8px'; app.appendChild(n); }
+  if (B.role !== 'staff' || B.soin) { const n = btn('+ Nouveau dossier de réathlétisation', 'big', () => dossierForm({ phase: 1, statut: 'En cours', debut: RA.aujourdhui })); n.style.marginBottom = '8px'; app.appendChild(n); }
   const ec = RA.dossiers.filter(x => x.statut === 'En cours'), fi = RA.dossiers.filter(x => x.statut !== 'En cours');
   app.appendChild(el('h2', '', 'En cours (' + ec.length + ')'));
   if (!ec.length) app.appendChild(el('div', 'card', 'Aucun joueur en réathlétisation.'));
@@ -3421,7 +3422,7 @@ function courbeTest(nom, l) {
 }
 function dossierVue(ok) {
   clear();
-  const D = RAD.dossier, auj = RA ? RA.aujourdhui : new Date().toISOString().slice(0, 10), coachOk = B.role !== 'staff';
+  const D = RAD.dossier, auj = RA ? RA.aujourdhui : new Date().toISOString().slice(0, 10), coachOk = B.role !== 'staff' || B.soin;
   app.appendChild(btn('‹ Retour aux dossiers', 'back', () => loadRA()));
   okMsg(ok);
   const c = el('div', 'card');
@@ -3616,7 +3617,7 @@ function menuPro() {
 }
 function fermerMenu() { document.body.classList.remove('navopen'); }
 function aller(k, f) { rubrique = k; fermerMenu(); document.body.classList.remove('impr'); remplirMenu(); f(); }
-const ICONES = { acces: '🔐', apparence: '🎨', resultats: '🏆', calendrier: '🗓️', rdv: '📌', feuilles: '📋', cardio: '❤️', autorisations: '✍️', documents: '📄', accueil: '🏠', planning: '📅', concepteur: '🏋️', cycles: '🔄', echauffement: '🔥', etirement: '🧘', imprimer: '🖨️', joueurs: '👤', reathle: '🩹', evolution: '📈', questionnaires: '📝', note: '🗒️', saisie: '✏️', gestion: '🗂️', rappels: '🔔' };
+const ICONES = { blessures: '🤕', acces: '🔐', apparence: '🎨', resultats: '🏆', calendrier: '🗓️', rdv: '📌', feuilles: '📋', cardio: '❤️', autorisations: '✍️', documents: '📄', accueil: '🏠', planning: '📅', concepteur: '🏋️', cycles: '🔄', echauffement: '🔥', etirement: '🧘', imprimer: '🖨️', joueurs: '👤', reathle: '🩹', evolution: '📈', questionnaires: '📝', note: '🗒️', saisie: '✏️', gestion: '🗂️', rappels: '🔔' };
 function itemMenu(ic, txt, sous, cls, f) {
   const b = el('button', cls); b.type = 'button'; b.onclick = f;
   b.appendChild(el('span', 'ic', ic));
@@ -3684,15 +3685,15 @@ function accesVue(d, ok, nouveau) {
   if (ok) msg.appendChild(el('div', 'card ok', ok));
   const lien = x => B.url + (x.role === 'pp' ? '?coach=' : '?staff=') + x.token;
   const f = el('div', 'card'); f.appendChild(el('div', 'q', 'Donner un accès'));
-  f.appendChild(el('div', 'hint', 'Chaque personne a son propre lien. Un PP peut tout faire sauf gérer les accès, les rappels Telegram et la poule FFHB. Le staff a son espace habituel. Tu peux couper un lien à tout moment sans toucher aux autres.'));
+  f.appendChild(el('div', 'hint', 'Chaque personne a son propre lien. Un PP peut tout faire sauf gérer les accès, les rappels Telegram et la poule FFHB. Kiné, médecin et coachs ont l\'espace staff ; le kiné et le médecin peuvent en plus déclarer les blessures et gérer le retour de blessure. Tu peux couper un lien à tout moment sans toucher aux autres.'));
   const g = el('div', 'grid2'), a = el('div'), b = el('div'); g.append(a, b); f.appendChild(g);
-  const no = field(a, 'Nom', inp('text', '', 'ex. Sacha')), ro = field(b, 'Rôle', choixListe([['pp', 'Préparateur physique'], ['staff', 'Staff']], 'staff'));
+  const no = field(a, 'Nom', inp('text', '', 'ex. Sacha')), ro = field(b, 'Rôle', choixListe(FONCTIONS, 'coach'));
   const cb = btn('Créer le lien', 'big', () => call('creerAcces', x => { const n = x.liste.filter(y => y.nom === no.value.trim() && y.role === ro.value).pop(); accesVue(x, 'Lien créé pour ' + no.value.trim() + '. Copie-le et envoie-le lui.', n && n.id); }, B.token, no.value, ro.value));
   cb.style.marginTop = '10px'; f.appendChild(cb); app.appendChild(f);
   const l = el('div', 'card'); l.appendChild(el('div', 'q', 'Liens actifs'));
   if (!d.liste.length) l.appendChild(el('div', 'hint', 'Aucun lien personnel pour l\'instant.'));
   d.liste.forEach(x => { const r = el('div', 'line ex' + (x.id === nouveau ? ' on' : '')), t = el('div');
-    t.appendChild(el('b', '', x.nom)); t.appendChild(el('span', '', (x.role === 'pp' ? 'Préparateur physique' : 'Staff') + ' · créé le ' + fr(x.cree)));
+    t.appendChild(el('b', '', x.nom)); t.appendChild(el('span', '', nomFonction(x.role) + ' · créé le ' + fr(x.cree)));
     const bs = el('div'); bs.style.cssText = 'display:flex;gap:6px'; bs.append(btn('Copier le lien', 'mini', ev => copy(lien(x), ev.target)), btn('Couper', 'mini', () => { if (confirm('Couper l\'accès de ' + x.nom + ' ? Son lien ne marchera plus.')) call('couperAcces', y => accesVue(y, 'Accès de ' + x.nom + ' coupé.'), B.token, x.id); }));
     r.append(t, bs); l.appendChild(r); });
   app.appendChild(l);
@@ -3704,12 +3705,15 @@ function accesVue(d, ok, nouveau) {
   o.appendChild(el('div', 'hint', 'Ton lien (propriétaire) donne tous les droits : ne le partage jamais. Pour un joueur qui part, « Retirer » dans l\'effectif coupe son lien et celui de ses parents.'));
   app.appendChild(o);
 }
+const FONCTIONS = [['pp', 'Préparateur physique'], ['kine', 'Kiné'], ['medecin', 'Médecin'], ['coach', 'Coach principal'], ['adjoint', 'Coach adjoint']];
+const nomFonction = f => (FONCTIONS.find(x => x[0] === f) || [f, 'Staff'])[1];
+const espacePro = () => B.role === 'coach' ? 'Espace préparateur physique' : B.fonction && B.fonction !== 'staff' ? 'Espace ' + nomFonction(B.fonction).toLowerCase() : 'Espace staff';
 function remplirMenu() {
   const nav = document.getElementById('nav'); if (!nav) return;
   nav.innerHTML = '';
   const t = el('div', 'nt'), lg = el('div', 'lg'), li = document.querySelector('header img');
   if (li && li.src && li.naturalWidth) { const im = el('img'); im.src = li.src; im.alt = ''; lg.appendChild(im); } else { lg.textContent = '🤾'; lg.style.fontSize = '22px'; }
-  const tt = el('div', 'tt'); tt.appendChild(el('b', '', THEME.nom)); tt.appendChild(el('span', '', B.role === 'staff' ? 'Espace staff' : 'Espace préparateur physique'));
+  const tt = el('div', 'tt'); tt.appendChild(el('b', '', THEME.nom)); tt.appendChild(el('span', '', espacePro()));
   t.append(lg, tt, btn('✕', 'x', fermerMenu)); nav.appendChild(t);
   const jour = () => coachData ? coachData.jour : '';
   const accueil = () => aller('accueil', () => loadCoach(jour()));
@@ -3728,6 +3732,7 @@ function remplirMenu() {
     ['Suivi', [
       ['joueurs', 'Monitoring par joueur', 'Changer de joueur, comparer', () => coachData && coachData.joueurs.length ? loadFiche(coachData.joueurs[0].name) : loadCoach('')],
       ['reathle', 'Retour de blessure', 'Réathlé et tests de reprise', () => loadRA()],
+      staff && B.soin && ['blessures', 'Blessures', 'Déclarer, mettre à jour une reprise', () => loadBlessures()],
       ['evolution', 'Évolution du groupe', 'Charge et wellness, 4 semaines', loadEvolution],
       ['questionnaires', 'Questionnaires', '', () => loadQuestionnaires()],
       ['resultats', 'Résultats N1', 'Classement et scénarios', () => loadMatchsN1()],
@@ -3754,10 +3759,10 @@ function remplirMenu() {
 }
 function start() {
 if (B.role === 'joueur') { who.textContent = [B.maillot ? '#' + B.maillot : '', B.name, (B.nom || '').toUpperCase()].filter(Boolean).join(' '); const ib = el('button', 'info noprint'); ib.type = 'button'; ib.setAttribute('aria-label', 'Infos utiles'); ib.appendChild(el('span', '', 'i')); ib.appendChild(document.createTextNode('Infos')); ib.onclick = infos; document.querySelector('header').appendChild(ib); home(); call('etatDuJour', s => { state = s; home(); }, B.token); }
-else if (B.role === 'coach') { who.textContent = 'Espace préparateur physique'; menuPro(); loadCoach(); }
-else if (B.role === 'staff') { who.textContent = 'Espace staff'; menuPro(); loadCoach(); }
+else if (B.role === 'coach') { who.textContent = espacePro(); menuPro(); loadCoach(); }
+else if (B.role === 'staff') { who.textContent = espacePro(); menuPro(); loadCoach(); }
 else if (B.role === 'parent') pageParent();
 else app.appendChild(el('div', 'card', 'Ce lien n\'est pas reconnu. Demande ton lien personnel au coach.'));
 }
-if (B.token) { app.appendChild(el('p', 'sub', 'Chargement…')); call('boot', b => { majTheme(b.tv); B.role = b.role; B.name = b.name; B.proprio = !!b.proprio; B.nom = b.nom || ''; B.maillot = b.maillot || ''; clear(); start(); }, B.token); } else start();
+if (B.token) { app.appendChild(el('p', 'sub', 'Chargement…')); call('boot', b => { majTheme(b.tv); B.role = b.role; B.name = b.name; B.proprio = !!b.proprio; B.fonction = b.fonction || ''; B.soin = !!b.soin; B.nom = b.nom || ''; B.maillot = b.maillot || ''; clear(); start(); }, B.token); } else start();
 </script></body></html>
