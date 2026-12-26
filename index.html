@@ -2033,7 +2033,7 @@ function feuillesVue(ok) {
   if (!FML.length) l.appendChild(el('div', 'hint', 'Aucune feuille de match pour l\'instant.'));
   FML.forEach(f => { const r = el('div', 'line ex'), t = el('div');
     t.appendChild(el('b', '', fr(f.jour) + ' · ' + (f.lieu === 'Extérieur' ? 'à ' : 'vs ') + f.adv + (f.bn !== null && f.ba !== null ? ' · ' + f.bn + '-' + f.ba : '')));
-    t.appendChild(el('span', '', f.compet + ' · ' + f.joueurs.length + ' joueurs · kiné ' + (f.kine || '—') + ' · PP ' + (f.pp || '—') + ' · coach ' + (f.coach || '—') + (f.adjoint ? ' / ' + f.adjoint : '') + (f.arbitres ? ' · arbitres ' + f.arbitres : '')));
+    t.appendChild(el('span', '', f.compet + ' · ' + f.joueurs.length + ' joueurs · kiné ' + (f.kine || '—') + ' · prépa ' + (f.pp || '—') + ' · coach ' + (f.coach || '—') + (f.adjoint ? ' / ' + f.adjoint : '') + (f.arbitres ? ' · arbitres ' + f.arbitres : '')));
     const bs = el('div'); bs.style.cssText = 'display:flex;gap:6px'; bs.append(btn('Ouvrir', 'mini', () => formFeuille(f)), btn('✕', 'mini', () => { if (confirm('Supprimer la feuille du ' + fr(f.jour) + ' ?')) call('supprimerFeuille', x => { FML = x; feuillesVue('Feuille supprimée.'); }, B.token, f.id); }));
     r.append(t, bs); l.appendChild(r); });
   app.appendChild(l);
@@ -2069,7 +2069,7 @@ function formFeuille(f) {
   const sc = el('div', 'grid2'), s1 = el('div'), s2 = el('div'); sc.append(s1, s2); b2.appendChild(sc);
   bn = field(s1, 'Nous', inp('number', f.bn === null || f.bn === undefined ? '' : f.bn)); ba = field(s2, 'Eux', inp('number', f.ba === null || f.ba === undefined ? '' : f.ba));
   const g3 = el('div', 'grid2'), a3 = el('div'), b3 = el('div'); g3.append(a3, b3); c.appendChild(g3);
-  const kine = choixStaff(a3, 'Kiné', FM_STAFF.kine, f.kine), pp = choixStaff(b3, 'PP', FM_STAFF.pp, f.pp);
+  const kine = choixStaff(a3, 'Kiné', FM_STAFF.kine, f.kine), pp = choixStaff(b3, 'Préparateur physique', FM_STAFF.pp, f.pp);
   const g4 = el('div', 'grid2'), a4 = el('div'), b4 = el('div'); g4.append(a4, b4); c.appendChild(g4);
   const co = choixStaff(a4, 'Coach', FM_STAFF.coach, f.id ? f.coach : 'Romain'), ad = choixStaff(b4, 'Coach adjoint', FM_STAFF.adjoint, f.id ? f.adjoint : 'Sylvain');
   const arb = field(c, 'Arbitres', inp('text', f.arbitres || '', 'ex. Prénom Nom / Prénom Nom'));
@@ -3711,7 +3711,7 @@ function apparenceVue(ok) {
 function loadAcces(ok) { chargement(); call('acces', d => accesVue(d, ok), B.token); }
 function accesVue(d, ok, nouveau) {
   clear(); app.appendChild(btn('‹ Retour', 'back', retourAccueil));
-  app.appendChild(el('h2', '', 'Accès PP et staff'));
+  app.appendChild(el('h2', '', 'Accès préparateurs physiques et staff'));
   if (ok) msg.appendChild(el('div', 'card ok', ok));
   const lien = x => B.url + (x.role === 'pp' ? '?coach=' : '?staff=') + x.token;
   const f = el('div', 'card'); f.appendChild(el('div', 'q', 'Donner un accès'));
@@ -3737,7 +3737,7 @@ function accesVue(d, ok, nouveau) {
 }
 const FONCTIONS = [['pp', 'Préparateur physique'], ['kine', 'Kiné'], ['medecin', 'Médecin'], ['coach', 'Coach principal'], ['adjoint', 'Coach adjoint']];
 const nomFonction = f => (FONCTIONS.find(x => x[0] === f) || [f, 'Staff'])[1];
-const espacePro = () => B.role === 'coach' ? 'Espace préparateur physique' : B.fonction && B.fonction !== 'staff' ? 'Espace ' + nomFonction(B.fonction).toLowerCase() : 'Espace staff';
+const espacePro = () => B.proprio ? 'Espace propriétaire' : [B.name, B.role === 'coach' ? 'Préparateur physique' : nomFonction(B.fonction || 'staff')].filter(Boolean).join(' - ');
 function remplirMenu() {
   const nav = document.getElementById('nav'); if (!nav) return;
   nav.innerHTML = '';
@@ -3775,7 +3775,7 @@ function remplirMenu() {
     staff ? null : ['Réglages', [
       ['gestion', 'Gérer les données', 'Effectif, blessures, exercices, seuils', gestion],
       B.proprio && ['rappels', 'Rappels Telegram', '', loadRappels],
-      B.proprio && ['acces', 'Accès PP et staff', 'Liens personnels, couper un accès', () => loadAcces()],
+      B.proprio && ['acces', 'Accès préparateurs physiques et staff', 'Liens personnels, couper un accès', () => loadAcces()],
       B.proprio && ['apparence', 'Apparence', 'Logo, couleurs, nom de l\'appli', () => apparenceVue()]]]
   ].filter(Boolean);
   G.forEach(([titre, items]) => {
