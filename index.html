@@ -247,7 +247,7 @@ function home() {
     if (!nEc) { eb.style.opacity = '.45'; eb.setAttribute('aria-disabled', 'true'); }
     app.append(eb);
   });
-  const rb = btn('Résultats et classement N1', 'big', () => loadMatchsN1()); rb.appendChild(el('small', '', 'Nos matchs et classement')); app.append(rb);
+  const rb = btn('Classement et résultats', 'big', () => loadMatchsN1()); rb.appendChild(el('small', '', 'Nos matchs et classement')); app.append(rb);
   const qf = (state.questionnaires || []).filter(q => q.fait);
   if (qf.length) { const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Questionnaires déjà remplis')); qf.forEach(q => { const l = el('div', 'ex line'); l.append(el('b', '', q.titre), btn('Modifier', 'mini', () => remplirQuestionnaire(q))); c.appendChild(l); }); app.appendChild(c); }
   if (autoBas) app.appendChild(autoBas);
@@ -2303,10 +2303,11 @@ function simulerRes(d, scen, n) {
 function matchsN1Vue() {
   const d = RES; clear();
   app.appendChild(btn('‹ Retour', 'back', () => B.role === 'joueur' ? home() : (coachData ? coach() : loadCoach(''))));
-  app.appendChild(el('h2', '', 'Résultats et classement'));
+  app.appendChild(el('h2', '', 'Classement et résultats'));
+  if (d.lien) { const c = el('div', 'card'); c.appendChild(el('div', 'hint', 'Le classement et les résultats sont sur le site officiel de la compétition.')); const a = btn('Ouvrir le classement officiel', 'big', () => window.open(d.lien, '_blank', 'noopener')); a.style.marginTop = '10px'; c.appendChild(a); app.appendChild(c); return; }
   const club = d.club, nous = e => e === club;
   const maj = d.maj ? new Date(d.maj) : null;
-  const src = el('p', 'srcl'); src.append('Nationale 1 masculine, ' + (d.poule || '').toLowerCase() + '. Source : ');
+  const src = el('p', 'srcl'); src.append((estN1() ? 'Nationale 1 masculine, ' : '') + (d.poule || '').toLowerCase() + '. Source : ');
   const a = el('a', '', 'ffhandball.fr'); a.href = d.url; a.target = '_blank'; a.rel = 'noopener'; src.append(a, maj ? ', mis à jour le ' + maj.toLocaleDateString('fr-FR') + ' à ' + maj.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + '.' : '.');
   app.appendChild(src);
   if (d.erreur) app.appendChild(el('div', 'card warn', 'Actualisation impossible pour le moment (' + d.erreur + '). Affichage des dernières données gardées.'));
@@ -2317,11 +2318,12 @@ function matchsN1Vue() {
   const bs = vues.map(([k, txt, f]) => { const b = btn(txt, '', () => { bs.forEach(x => x.classList.remove('on')); b.classList.add('on'); zone.innerHTML = ''; f(); }); t.appendChild(b); return b; });
   app.append(t, zone); bs[0].click();
 }
+const estN1 = () => !!(RES && /nationale-1-/i.test(RES.url || ''));
 function tableCl(lignes, nous, extra) {
   const w = el('div', 'tabwrap'), tb = el('table', 'clt'); w.appendChild(tb);
   const h = el('tr'); ['', 'Équipe', 'Pts', 'J', 'G', 'N', 'P', 'Diff'].concat(extra ? extra.titres : []).forEach((x, i) => h.appendChild(el('th', i > 1 ? 'num' : '', x))); tb.appendChild(h);
   lignes.forEach(l => {
-    const nE = lignes.length, z = l.place === 1 ? ' zmonte' : l.place > nE - 2 ? ' zdesc' : ''; const r = el('tr', (nous(l.equipe) ? 'nous' : '') + z); r.appendChild(el('td', 'num', String(l.place))); r.appendChild(el('td', 'eq', nomEq(l.equipe)));
+    const nE = lignes.length, z = !estN1() ? '' : l.place === 1 ? ' zmonte' : l.place > nE - 2 ? ' zdesc' : ''; const r = el('tr', (nous(l.equipe) ? 'nous' : '') + z); r.appendChild(el('td', 'num', String(l.place))); r.appendChild(el('td', 'eq', nomEq(l.equipe)));
     [l.pts, l.j, l.g, l.n, l.p, (l.diff > 0 ? '+' : '') + l.diff].forEach((v, i) => r.appendChild(el('td', 'num' + (i === 0 ? ' b' : ''), String(v))));
     if (extra) extra.cellules(l).forEach(c => r.appendChild(c));
     tb.appendChild(r);
@@ -2335,9 +2337,11 @@ function vueClassement(zone, d, nous) {
   const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Classement'));
   c.appendChild(tableCl(lignes, nous, { titres: ['5 derniers'], cellules: l => { const td = el('td', 'forme'); const f = d.matchs.filter(m => m.bd !== null && (m.dom === l.equipe || m.ext === l.equipe)).sort((x, y) => x.j - y.j).slice(-5).map(m => { const df = m.dom === l.equipe ? m.bd - m.be : m.be - m.bd; return df > 0 ? '1' : df === 0 ? '0' : '-1'; }); f.forEach(x => td.appendChild(el('span', 'fm ' + (x === '1' ? 'v' : x === '0' ? 'n' : 'd'), x === '1' ? 'V' : x === '0' ? 'N' : 'D'))); return [td]; } }));
   const ecart = d.classement.length && calc.some(x => off[x.equipe] && off[x.equipe].pts !== x.pts);
+  if (estN1()) {
   const lg = el('div', 'zleg'); lg.innerHTML = '<span class="zm"></span> 1er : accède à la poule Fédérale la saison suivante (si le cahier des charges CNCG est respecté) <span class="zd"></span> 11e et 12e : relégués en N2';
   c.appendChild(lg);
   c.appendChild(el('div', 'hint', 'Montées et descentes : règlements particuliers des championnats de France 2026-27, N1M, art. 3. Le meilleur 1er des poules 2, 3 et 4 (comparaison art. 3.3.4 du règlement général : place, puis points, différence de buts, buts marqués) joue la finale du championnat contre le 1er de la poule Fédérale (art. 2.2) ; seuls les 2 premiers de la poule Fédérale montent en Proligue.'));
+  }
   c.appendChild(el('div', 'hint', 'Victoire 3 pts, nul 2, défaite 1, forfait 0 (règlement des compétitions nationales FFHB, art. 3.3.1). ' + (ecart ? 'Attention : les points recalculés à partir des scores diffèrent du classement officiel (pénalité ou match à rejouer ?). Les scénarios partent des scores.' : 'Classement officiel de la FFHB, identique à celui recalculé à partir des scores.')));
   zone.appendChild(c);
 }
@@ -2416,13 +2420,13 @@ function vueScenarios(zone, d, nous) {
       const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Fin de saison projetée'));
       const lignes = s.equipes.map(e => ({ equipe: e, moy: s.pts[e], pos: s.pos[e] })).sort((a, b) => b.moy - a.moy);
       const w = el('div', 'tabwrap'), tb = el('table', 'clt'); w.appendChild(tb);
-      const h = el('tr'); ['Équipe', 'Pts proj.', 'Place prob.', '1er', 'Relégation'].forEach((x, i) => h.appendChild(el('th', i ? 'num' : '', x))); tb.appendChild(h);
+      const h = el('tr'); ['Équipe', 'Pts proj.', 'Place prob.', '1er', estN1() ? 'Relégation' : '2 derniers'].forEach((x, i) => h.appendChild(el('th', i ? 'num' : '', x))); tb.appendChild(h);
       const pc = v => { const x = v / s.n * 100; return x < 0.5 && x > 0 ? '< 1 %' : Math.round(x) + ' %'; };
       lignes.forEach(l => { const r = el('tr', nous(l.equipe) ? 'nous' : ''); const mx = l.pos.indexOf(Math.max(...l.pos)); r.append(el('td', 'eq', nomEq(l.equipe)), el('td', 'num b', virg(Math.round(l.moy * 10) / 10)), el('td', 'num', (mx ? (mx + 1) + 'e' : '1er') + ' (' + pc(l.pos[mx]) + ')'), el('td', 'num', pc(l.pos[0])), el('td', 'num', pc(l.pos[N - 1] + l.pos[N - 2]))); tb.appendChild(r); });
       c.appendChild(w);
       const moi = s.equipes.find(nous);
       if (moi) {
-        c.appendChild(el('div', 'lab', 'Saint-Raphaël : probabilité de chaque place finale'));
+        c.appendChild(el('div', 'lab', nomEq(moi) + ' : probabilité de chaque place finale'));
         const g = el('div', 'distp'); const mxv = Math.max(...s.pos[moi]);
         s.pos[moi].forEach((v, i) => { const col = el('div', 'dpc'); const bar = el('div', 'dpb' + (i === 0 ? ' m' : i >= N - 2 ? ' d' : '')); bar.style.height = Math.round(v / (mxv || 1) * 70) + 'px'; col.append(el('small', '', v / s.n >= 0.01 ? Math.round(v / s.n * 100) + '%' : ''), bar, el('div', 'dpl', String(i + 1))); g.appendChild(col); });
         c.appendChild(g);
@@ -3702,6 +3706,19 @@ function apparenceVue(ok) {
     }; i0.src = rd.result; }; rd.readAsDataURL(f); };
   const sv = btn('Enregistrer l\'apparence', 'big', () => { sv.disabled = true; call('enregistrerTheme', t => { try { localStorage.setItem('srvhbTheme', JSON.stringify(t)); } catch (e) {} THEME = Object.assign({}, THEME_DEF, Object.fromEntries(Object.entries(t).filter(([k, x]) => x))); appliquerTheme(); remplirMenu(); apparenceVue('Apparence enregistrée.'); }, B.token, { nom: no.value, sous: so.value, c1: T.c1, c2: T.c2, c3: T.c3, logo: logo || '' }); });
   sv.style.marginTop = '12px'; c.appendChild(sv); app.appendChild(c);
+  const k = el('div', 'card'); k.appendChild(el('div', 'q', 'Classement affiché'));
+  k.appendChild(el('div', 'hint', 'Handball : colle l\'adresse de la page de la poule sur ffhandball.fr, charge les équipes, puis choisis la tienne. Classement, matchs, scénarios et import des feuilles de match suivent ce réglage. Autre sport ou autre site : colle le lien de la page du classement, l\'onglet ouvrira simplement cette page.'));
+  const ku = field(k, 'Lien du classement', inp('url', '', 'https://www.ffhandball.fr/competitions/…/poule-…/'));
+  const kz = el('div'), kh = el('div', 'hint');
+  const choixEq = (l, club) => { kz.innerHTML = ''; const se = field(kz, 'Ton équipe', choixListe(l.map(e => [e, e]), l.indexOf(club) >= 0 ? club : '', 'Choisir…'));
+    const ks = btn('Enregistrer le classement', 'big', () => { if (!se.value) { kh.textContent = 'Choisis ton équipe.'; return; } ks.disabled = true; kh.textContent = 'Lecture de toute la poule sur ffhandball.fr (environ 15 s)…';
+      call('reglerFFHB', d2 => { RES = d2; apparenceVue('Classement enregistré : ' + (d2.poule || 'poule') + ', équipe ' + nomEq(se.value) + '.'); }, B.token, ku.value, se.value); });
+    ks.style.marginTop = '10px'; kz.appendChild(ks); };
+  const kb = btn('Valider le lien', 'mini', () => { kz.innerHTML = '';
+    if (!/^https:\/\/www\.ffhandball\.fr\//i.test(ku.value.trim())) { if (!/^https:\/\//i.test(ku.value.trim())) { kh.textContent = 'Colle une adresse qui commence par https://'; return; } kh.textContent = 'Lien hors FFHB : l\'onglet ouvrira cette page.'; const kl = btn('Enregistrer ce lien', 'big', () => call('reglerLienResultats', d2 => { RES = d2; apparenceVue('Lien du classement enregistré.'); }, B.token, ku.value.trim())); kl.style.marginTop = '10px'; kz.appendChild(kl); return; }
+    kh.textContent = 'Lecture de la page…'; call('equipesFFHB', e => { ku.value = e.url; kh.textContent = (e.poule ? e.poule + ' · ' : '') + e.equipes.length + ' équipes.'; choixEq(e.equipes, ''); }, B.token, ku.value); });
+  kb.style.marginTop = '8px'; k.append(kb, kh, kz); app.appendChild(k);
+  call('equipesFFHB', e => { if (!ku.value) ku.value = e.url; if (e.lien) kh.textContent = 'Actuellement : lien hors FFHB.'; else if (e.equipes.length) { kh.textContent = 'Actuellement : ' + (e.poule ? e.poule + ', ' : '') + nomEq(e.club) + '.'; choixEq(e.equipes, e.club); } }, B.token, '');
   const d = el('div', 'card'); d.appendChild(el('div', 'q', 'Revenir à l\'apparence d\'origine'));
   d.appendChild(el('div', 'hint', 'Logo, couleurs et nom SRVHB d\'origine.'));
   d.appendChild(btn('Réinitialiser', 'mini', () => { if (confirm('Revenir au logo, aux couleurs et au nom d\'origine ?')) call('enregistrerTheme', () => { localStorage.removeItem('srvhbTheme'); THEME = Object.assign({}, THEME_DEF); appliquerTheme(); remplirMenu(); apparenceVue('Apparence d\'origine remise.'); }, B.token, { nom: '', sous: '', c1: '', c2: '', c3: '', logo: 'defaut' }); }));
@@ -3765,7 +3782,7 @@ function remplirMenu() {
       staff && B.soin && ['blessures', 'Blessures', 'Déclarer, mettre à jour une reprise', () => loadBlessures()],
       ['evolution', 'Évolution du groupe', 'Charge et wellness, 4 semaines', loadEvolution],
       ['questionnaires', 'Questionnaires', '', () => loadQuestionnaires()],
-      ['resultats', 'Résultats N1', 'Classement et scénarios', () => loadMatchsN1()],
+      ['resultats', 'Classement et résultats', 'Classement, matchs et scénarios', () => loadMatchsN1()],
       ['feuilles', 'Feuilles de match', 'Composition, temps de jeu, stats', () => loadFeuilles()],
       ['documents', 'Documents', 'Partager un fichier', () => loadDocuments()],
       !staff && ['cardio', 'Importer une séance', 'Cardio, GPS / LPS', () => coachData ? loadImportCardio() : call('tableauCoach', d => { coachData = d; loadImportCardio(); }, B.token, '')],
