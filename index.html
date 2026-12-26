@@ -3737,7 +3737,7 @@ function accesVue(d, ok, nouveau) {
 }
 const FONCTIONS = [['pp', 'Préparateur physique'], ['kine', 'Kiné'], ['medecin', 'Médecin'], ['coach', 'Coach principal'], ['adjoint', 'Coach adjoint']];
 const nomFonction = f => (FONCTIONS.find(x => x[0] === f) || [f, 'Staff'])[1];
-const espacePro = () => B.proprio ? 'Espace propriétaire' : [B.name, B.role === 'coach' ? 'Préparateur physique' : nomFonction(B.fonction || 'staff')].filter(Boolean).join(' - ');
+const espacePro = () => B.proprio ? (B.name || 'Alexandre') + ' - Préparateur physique (P)' : [B.name, B.role === 'coach' ? 'Préparateur physique' : nomFonction(B.fonction || 'staff')].filter(Boolean).join(' - ');
 function remplirMenu() {
   const nav = document.getElementById('nav'); if (!nav) return;
   nav.innerHTML = '';
