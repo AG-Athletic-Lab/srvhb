@@ -98,6 +98,38 @@ input.datec { text-align: center; text-align-last: center; } input.datec::-webki
 const THEME_DEF = { nom: 'SRVHB', sous: 'Centre de formation - Nationale 1', c1: '#182845', c2: '#a81916', c3: '#f3d211', logo: '' };
 let THEME = Object.assign({}, THEME_DEF);
 try { const t = JSON.parse(localStorage.getItem('srvhbTheme') || 'null'); if (t) THEME = Object.assign({}, THEME_DEF, Object.fromEntries(Object.entries(t).filter(([k, v]) => v))); } catch (e) {}
+// ---- v53 : disciplines et niveaux (réglés par le propriétaire). Points : règlements officiels trouvés le 26/12/2026, modifiables dans Réglages.
+const SPORTS = {
+  handball: { nom: 'Handball', niveaux: ['Starligue', 'Proligue', 'Nationale 1', 'Nationale 2', 'Nationale 3', 'Prénationale', 'Régional', 'Départemental'],
+    postes: ['GB', 'AG', 'ARG', 'DC', 'ARD', 'AD', 'PIVOT'], groupes: { 'Base arrière': ['ARG', 'DC', 'ARD'], 'Ailiers': ['AG', 'AD'], 'Pivots': ['PIVOT'], 'Gardiens': ['GB'] },
+    pts: { v: 3, n: 2, d: 1, f: 0 }, ptsTxt: { v: 'Victoire', n: 'Nul', d: 'Défaite', f: 'Forfait' },
+    source: 'FFHB, règlement général des compétitions nationales 2025-26, art. 3.3.1 (championnats nationaux ; régional et départemental : à vérifier dans le règlement de ta ligue ou de ton comité).',
+    stats: ['min', 'buts', 'septm', 'tirs', 'arrets', 'tirsSubis', 'pd', 'deuxMin', 'jaune', 'rouge', 'bleu'] },
+  football: { nom: 'Football', niveaux: ['Ligue 1', 'Ligue 2', 'National', 'National 2', 'National 3', 'Régional 1', 'Régional 2', 'Régional 3', 'Départemental'],
+    postes: ['GB', 'DD', 'DC', 'DG', 'MDC', 'MC', 'MOC', 'AILD', 'AILG', 'BU'], groupes: { 'Gardiens': ['GB'], 'Défenseurs': ['DD', 'DC', 'DG'], 'Milieux': ['MDC', 'MC', 'MOC'], 'Attaquants': ['AILD', 'AILG', 'BU'] },
+    pts: { v: 3, n: 1, d: 0, f: -1 }, ptsTxt: { v: 'Victoire', n: 'Nul', d: 'Défaite', f: 'Forfait ou pénalité' },
+    source: 'FFF, règlement général des championnats nationaux voté à l\'AG du 6 juin 2026, art. 6 (ligues régionales et districts : à vérifier dans leur règlement).',
+    stats: ['min', 'buts', 'pd', 'tirs', 'tirsCadres', 'arrets', 'butsEncaisses', 'jaune', 'rouge'] },
+  rugby: { nom: 'Rugby à XV', niveaux: ['Top 14', 'Pro D2', 'Nationale', 'Nationale 2', 'Fédérale 1', 'Fédérale 2', 'Fédérale 3', 'Régional', 'Départemental'],
+    postes: ['PIL', 'TAL', '2L', '3L', 'N8', 'DM', 'DO', 'CEN', 'AIL', 'ARR'], groupes: { 'Avants': ['PIL', 'TAL', '2L', '3L', 'N8'], 'Charnière': ['DM', 'DO'], 'Trois-quarts': ['CEN', 'AIL', 'ARR'] },
+    pts: { v: 4, n: 2, d: 0, bo: 1, bd: 1, f: -2 }, ptsTxt: { v: 'Victoire', n: 'Nul', d: 'Défaite', bo: 'Bonus offensif (3 essais de plus que l\'adversaire)', bd: 'Bonus défensif (défaite de 7 points ou moins)', f: 'Forfait' },
+    source: 'FFR, règlements généraux, titre III, art. 341-1.1 (compétitions fédérales et régionales ; version 2024-25, la plus récente trouvée : à revérifier). Top 14 et Pro D2 : règlement de la LNR, à vérifier.',
+    stats: ['min', 'essais', 'transfo', 'penalites', 'drops', 'plaquages', 'jaune', 'rouge'] },
+  basket: { nom: 'Basket', niveaux: ['Betclic Élite', 'Élite 2', 'Nationale 1', 'Nationale 2', 'Nationale 3', 'Prénationale', 'Régional', 'Départemental'],
+    postes: ['MEN', 'ARR', 'AIL', 'AIF', 'PIV'], groupes: { 'Extérieurs': ['MEN', 'ARR', 'AIL'], 'Intérieurs': ['AIF', 'PIV'] },
+    pts: { v: 2, d: 1, f: 0 }, ptsTxt: { v: 'Victoire', d: 'Défaite', f: 'Forfait ou pénalité' },
+    source: 'Règlements sportifs généraux 2025-26 de la Ligue Hauts-de-France de basket, art. 19 (barème habituel FFBB ; championnats nationaux : à vérifier dans les règlements FFBB).',
+    stats: ['min', 'pts', 'tirs3', 'lf', 'rebonds', 'pd', 'inter', 'contres', 'bp', 'fautes'] },
+  volley: { nom: 'Volley', niveaux: ['Ligue A', 'Ligue B', 'Élite', 'Nationale 2', 'Nationale 3', 'Prénationale', 'Régional', 'Départemental'],
+    postes: ['PAS', 'R4', 'CEN', 'POI', 'LIB'], groupes: { 'Passeurs': ['PAS'], 'Attaquants': ['R4', 'POI'], 'Centraux': ['CEN'], 'Libéros': ['LIB'] },
+    pts: { v3: 3, v2: 2, d2: 1, d3: 0, f: -3 }, ptsTxt: { v3: 'Victoire 3-0 ou 3-1', v2: 'Victoire 3-2', d2: 'Défaite 2-3', d3: 'Défaite 1-3 ou 0-3', f: 'Forfait' },
+    source: 'FFvolley, règlement général des épreuves sportives 2026-27, art. 27.',
+    stats: ['min', 'points', 'attaques', 'aces', 'contres', 'receptions', 'fautes'] }
+};
+const STAT_NOMS = { min: 'Min', buts: 'Buts', septm: 'dont 7 m', tirs: 'Tirs', arrets: 'Arrêts', tirsSubis: 'Tirs subis', pd: 'Passes D', deuxMin: '2 min', jaune: 'Jaune', rouge: 'Rouge', bleu: 'Bleu',
+  tirsCadres: 'Tirs cadrés', butsEncaisses: 'Buts encaissés', essais: 'Essais', transfo: 'Transfo.', penalites: 'Pénalités', drops: 'Drops', plaquages: 'Plaquages', pts: 'Points', tirs3: 'Paniers à 3', lf: 'Lancers francs', rebonds: 'Rebonds', inter: 'Interceptions', contres: 'Contres', bp: 'Balles perdues', fautes: 'Fautes', points: 'Points', attaques: 'Attaques gagnantes', aces: 'Aces', receptions: 'Réceptions' };
+const sportD = () => (THEME.sport && SPORTS[THEME.sport.d]) ? THEME.sport.d : 'handball';
+const SPORT = () => { const b = SPORTS[sportD()], o = THEME.sport && THEME.sport.d === sportD() ? THEME.sport : {}; return Object.assign({}, b, { niv: o.niv || (sportD() === 'handball' ? 'Nationale 1' : ''), postes: o.postes && o.postes.length ? o.postes : b.postes, groupes: o.groupes && Object.keys(o.groupes).length ? o.groupes : b.groupes, pts: Object.assign({}, b.pts, o.pts || {}), stats: o.stats && o.stats.length ? o.stats : b.stats }); };
 function iconeTheme(taille) {
   return new Promise(ok => { if (!THEME.logo) return ok(''); const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = c.height = taille; const g = c.getContext('2d'); g.fillStyle = THEME.c1; g.fillRect(0, 0, taille, taille); const m = taille * 0.14, w = taille - 2 * m, r = Math.min(w / im.width, w / im.height); g.drawImage(im, (taille - im.width * r) / 2, (taille - im.height * r) / 2, im.width * r, im.height * r); ok(c.toDataURL('image/png')); }; im.onerror = () => ok(''); im.src = THEME.logo; });
 }
@@ -154,6 +186,7 @@ function fail(e) { msg.innerHTML = ''; msg.appendChild(el('div', 'err', (e.messa
 // Libellés de postes demandés par Alex (le fichier garde ARG/ARD/AG/AD, la conversion se fait ici dans les deux sens)
 const POSTE_AFF = { ARG: 'ArG', ARD: 'ArD', AG: 'AiG', AD: 'AiD' }, POSTE_SRV = { ArG: 'ARG', ArD: 'ARD', AiG: 'AG', AiD: 'AD' };
 function postes_(v, M, k) {
+  if (sportD() !== 'handball') return v;
   if (Array.isArray(v)) return v.map(x => k === 'postes' && typeof x === 'string' ? (M[x] || x) : postes_(x, M));
   if (v && typeof v === 'object') { const o = {}; Object.keys(v).forEach(c => { o[c] = c === 'pos' && typeof v[c] === 'string' ? (M[v[c]] || v[c]) : postes_(v[c], M, c); }); return o; }
   return v;
@@ -1983,7 +2016,7 @@ function rdvVue(d, ok, e) {
   const equipes = [...new Set(coachData.joueurs.map(p => p.team).filter(Boolean))];
   const choisis = new Set(c0.noms || []), postes = new Set(c0.postes || []), lj = el('div', 'pick hide'), lp = el('div', 'pick hide');
   coachData.joueurs.forEach(p => { const lab = el('label'), cb = el('input'); cb.type = 'checkbox'; cb.checked = choisis.has(p.name); cb.onchange = () => cb.checked ? choisis.add(p.name) : choisis.delete(p.name); lab.append(cb, el('span', '', p.name + (p.nom ? ' ' + p.nom : '') + ' (' + (p.pos || p.team) + ')')); lj.appendChild(lab); });
-  [['Base arrière', 'ArG, DC, ArD'], ['Ailiers', 'AiG, AiD'], ['Pivots', 'PIVOT'], ['Gardiens', 'GB']].forEach(([k, s]) => { const lab = el('label'), cb = el('input'); cb.type = 'checkbox'; cb.checked = postes.has(k); cb.onchange = () => cb.checked ? postes.add(k) : postes.delete(k); lab.append(cb, el('span', '', k + ' (' + s + ')')); lp.appendChild(lab); });
+  Object.entries(SPORT().groupes).map(([k, l]) => [k, l.map(x => (sportD() === 'handball' && POSTE_AFF[x]) || x).join(', ')]).forEach(([k, s]) => { const lab = el('label'), cb = el('input'); cb.type = 'checkbox'; cb.checked = postes.has(k); cb.onchange = () => cb.checked ? postes.add(k) : postes.delete(k); lab.append(cb, el('span', '', k + ' (' + s + ')')); lp.appendChild(lab); });
   const tg = el('label', 'fait'), tgc = el('input'); tgc.type = 'checkbox'; tgc.checked = true; tg.style.marginTop = '10px';
   const tgt = el('div'); tgt.appendChild(el('b', '', 'Prévenir sur Telegram')); tgt.appendChild(el('div', 'hint', 'Pour un rendez-vous collectif (groupe, équipe ou postes) : message « Nouveau rendez-vous le … à … », sans titre ni nom. Si les rappels sont activés.')); tg.append(tgc, tgt);
   const opts = [['tous', 'Tout le groupe']].concat(equipes.map(t => ['e:' + t, t]), [['postes', 'Des postes'], ['joueurs', 'Des joueurs'], ['staff', 'Staff']]);
@@ -2007,7 +2040,7 @@ function rdvVue(d, ok, e) {
 
 // Feuilles de match (PP et staff)
 const FM_STAFF = { kine: ['Roselyne', 'Clément'], pp: ['Alexandre', 'Sacha'], coach: ['Romain'], adjoint: ['Sylvain'] };
-const FM_COLS = [['min', 'Min'], ['buts', 'Buts'], ['septm', 'dont 7 m'], ['tirs', 'Tirs hors 7 m'], ['arrets', 'Arrêts'], ['tirsSubis', 'Tirs subis'], ['pd', 'Passes D'], ['deuxMin', '2 min'], ['jaune', 'Jaune'], ['rouge', 'Rouge'], ['bleu', 'Bleu']];
+const fmCols = () => SPORT().stats.map(k => [k, sportD() === 'handball' && k === 'tirs' ? 'Tirs hors 7 m' : STAT_NOMS[k] || k]);
 let FML = [];
 function loadFeuilles(ok) {
   chargement();
@@ -2019,9 +2052,10 @@ function feuillesVue(ok) {
   app.appendChild(el('h2', '', 'Feuilles de match'));
   if (ok) msg.appendChild(el('div', 'card ok', ok));
   const nb = btn('+ Nouvelle feuille de match', 'big', () => formFeuille()); app.appendChild(nb);
-  if (RES && RES.matchs) { const zi = el('div', 'hint'); const ib = btn('Importer les matchs N1 joués depuis la FFHB', '', () => { ib.disabled = true; importerFFHB(zi).catch(e => { zi.textContent = e.message; ib.disabled = false; }); }); ib.style.marginTop = '8px'; app.append(ib, zi);
+  if (RES && RES.matchs && RES.matchs.length && sportD() === 'handball') { const zi = el('div', 'hint'); const ib = btn('Importer les matchs N1 joués depuis la FFHB', '', () => { ib.disabled = true; importerFFHB(zi).catch(e => { zi.textContent = e.message; ib.disabled = false; }); }); ib.style.marginTop = '8px'; app.append(ib, zi);
     zi.textContent = 'Crée les feuilles manquantes à partir des feuilles de match officielles (joueurs, buts, 7 m, tirs, arrêts, cartons, 2 min, officiels, arbitres). Les minutes et passes décisives ne sont pas sur la feuille FFHB : à compléter.'; }
-  if (FML.length) {
+  if (FML.length && sportD() !== 'handball') app.appendChild(cumulGen(FML));
+  if (FML.length && sportD() === 'handball') {
     const tot = {}; FML.forEach(f => f.joueurs.forEach(j => { const t = tot[j.prenom] = tot[j.prenom] || { inv: !!j.invite, m: 0, min: 0, buts: 0, septm: 0, tirs: 0, arrets: 0, tirsSubis: 0, deuxMin: 0 }; t.m++; ['min', 'buts', 'septm', 'tirs', 'arrets', 'tirsSubis', 'deuxMin'].forEach(k => { t[k] += Number(j[k]) || 0; }); }));
     const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Cumul de la saison (feuilles saisies)'));
     const w = el('div', 'tabwrap'), tb = el('table', 'clt'); w.appendChild(tb);
@@ -2082,10 +2116,10 @@ function formFeuille(f) {
   const pick = el('div', 'pick'); cj.appendChild(pick);
   const tw = el('div', 'tabwrap'), tb = el('table', 'clt fmt'); tw.appendChild(tb); cj.appendChild(tw);
   const rendu = () => {
-    tb.innerHTML = ''; const h = el('tr'); ['Joueur', 'N°'].concat(FM_COLS.map(x => x[1])).forEach(x => h.appendChild(el('th', '', x))); tb.appendChild(h);
+    tb.innerHTML = ''; const h = el('tr'); ['Joueur', 'N°'].concat(fmCols().map(x => x[1])).forEach(x => h.appendChild(el('th', '', x))); tb.appendChild(h);
     J.forEach(j => { const r = el('tr'), tdj = el('td', 'eq', j.prenom); if (j.invite) { tdj.appendChild(el('small', '', ' hors effectif ')); tdj.appendChild(btn('✕', 'mini', () => { J.splice(J.indexOf(j), 1); rendu(); })); } r.appendChild(tdj);
       const n = inp('text', j.num || ''); n.className = 'fmi'; n.oninput = () => { j.num = n.value; }; const tdn = el('td'); tdn.appendChild(n); r.appendChild(tdn);
-      FM_COLS.forEach(([k]) => { const i = inp('number', j[k] === null || j[k] === undefined ? '' : j[k]); i.className = 'fmi'; i.inputMode = 'numeric'; i.oninput = () => { j[k] = i.value; }; const td = el('td'); td.appendChild(i); r.appendChild(td); });
+      fmCols().forEach(([k]) => { const i = inp('number', j[k] === null || j[k] === undefined ? '' : j[k]); i.className = 'fmi'; i.inputMode = 'numeric'; i.oninput = () => { j[k] = i.value; }; const td = el('td'); td.appendChild(i); r.appendChild(td); });
       tb.appendChild(r); });
   };
   coachData.joueurs.forEach(p => { const lab = el('label'), cb = el('input'); cb.type = 'checkbox'; cb.checked = J.some(j => j.prenom === p.name);
@@ -2211,7 +2245,23 @@ async function importerFFHB(zone) {
   }
   feuillesVue('Import FFHB terminé. ' + rap.join(' · ') + (hors.size ? '. Joueurs hors effectif ajoutés seulement aux stats des feuilles : ' + [...hors].join(', ') + '.' : ''));
 }
+// Autres sports : cumul et fiche joueur avec les colonnes de stats de la discipline
+function tableStats(lignes, cols) {
+  const w = el('div', 'tabwrap'), tb = el('table', 'clt'); w.appendChild(tb);
+  const h = el('tr'); lignes.titres.concat(cols.map(c => c[1])).forEach((x, i) => h.appendChild(el('th', i >= lignes.titres.length ? 'num' : '', x))); tb.appendChild(h);
+  lignes.l.forEach(([deb, o]) => { const r = el('tr'); deb.forEach((x, i) => r.appendChild(el('td', i ? 'num' : 'eq', String(x)))); cols.forEach(([k]) => r.appendChild(el('td', 'num', o[k] === null || o[k] === undefined || o[k] === '' ? '—' : String(o[k])))); tb.appendChild(r); });
+  return w;
+}
+function cumulGen(fml) {
+  const cols = fmCols(), tot = {};
+  fml.forEach(f => f.joueurs.forEach(j => { const t = tot[j.prenom] = tot[j.prenom] || { inv: !!j.invite, m: 0, o: {} }; t.m++; cols.forEach(([k]) => { if (j[k] !== null && j[k] !== undefined && j[k] !== '') t.o[k] = (t.o[k] || 0) + (Number(j[k]) || 0); }); }));
+  const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Cumul de la saison (feuilles saisies)'));
+  c.appendChild(tableStats({ titres: ['Joueur', 'Matchs'], l: Object.keys(tot).sort((a, b) => (tot[b].o.min || 0) - (tot[a].o.min || 0)).map(n => [[tot[n].inv ? n + ' (hors effectif)' : n, tot[n].m], tot[n].o]) }, cols));
+  return c;
+}
 function carteMatchsJoueur(l) {
+  if (sportD() !== 'handball') { const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Matchs (feuilles de match)')); if (!l || !l.length) { c.appendChild(el('div', 'hint', 'Aucune feuille de match avec ce joueur.')); return c; }
+    c.appendChild(tableStats({ titres: ['Date', 'Match'], l: l.slice().reverse().map(x => [[fr(x.jour), (x.lieu === 'Extérieur' ? 'à ' : 'vs ') + x.adv + (x.bn !== null && x.ba !== null ? ' ' + x.bn + '-' + x.ba : '')], x]) }, fmCols())); return c; }
   const c = el('div', 'card'); c.appendChild(el('div', 'q', 'Matchs (feuilles de match)'));
   if (!l || !l.length) { c.appendChild(el('div', 'hint', 'Aucune feuille de match avec ce joueur.')); return c; }
   const s = k => l.reduce((a, x) => a + (Number(x[k]) || 0), 0);
@@ -2250,10 +2300,11 @@ let RES = null, SCEN = {};
 function loadMatchsN1(forcer) { chargement(); call('resultats', d => { RES = d; matchsN1Vue(); }, B.token, !!forcer); }
 const nomEq = e => String(e || '').replace(/\s*\(N1\)\s*$/i, '').replace(/\bHANDBALL\b/gi, '').replace(/\bHB\b/g, '').replace(/\s+/g, ' ').trim().toLowerCase().replace(/(^|[\s\-'])(\p{L})/gu, (a, s, l) => s + l.toUpperCase()).replace(/\bUsam\b/, 'USAM').replace(/\bGfca\b/, 'GFCA').replace(/\bUs\b/, 'US').replace(/\bVhb\b/, 'VHB').replace(/\bRoc\b/, 'ROC');
 function classerRes(equipes, matchs) {
+  const PT = sportD() === 'handball' ? SPORT().pts : SPORTS.handball.pts;
   const S = {}; equipes.forEach(e => { S[e] = { equipe: e, pts: 0, j: 0, g: 0, n: 0, p: 0, bp: 0, bc: 0, forme: [] }; });
   const joues = matchs.filter(m => m.bd !== null && m.be !== null && S[m.dom] && S[m.ext]);
-  joues.forEach(m => { [[m.dom, m.bd, m.be], [m.ext, m.be, m.bd]].forEach(([e, a, b]) => { const s = S[e]; s.j++; s.bp += a; s.bc += b; if (a > b) { s.g++; s.pts += 3; } else if (a === b) { s.n++; s.pts += 2; } else { s.p++; s.pts += 1; } }); });
-  const mini = (grp, f) => { const T = {}; grp.forEach(e => { T[e] = { pts: 0, diff: 0, ext: 0 }; }); joues.filter(m => T[m.dom] && T[m.ext]).forEach(m => { const d = m.bd - m.be; T[m.dom].pts += d > 0 ? 3 : d === 0 ? 2 : 1; T[m.ext].pts += d < 0 ? 3 : d === 0 ? 2 : 1; T[m.dom].diff += d; T[m.ext].diff -= d; T[m.ext].ext += m.be; }); return T; };
+  joues.forEach(m => { [[m.dom, m.bd, m.be], [m.ext, m.be, m.bd]].forEach(([e, a, b]) => { const s = S[e]; s.j++; s.bp += a; s.bc += b; if (a > b) { s.g++; s.pts += PT.v; } else if (a === b) { s.n++; s.pts += PT.n; } else { s.p++; s.pts += PT.d; } }); });
+  const mini = (grp, f) => { const T = {}; grp.forEach(e => { T[e] = { pts: 0, diff: 0, ext: 0 }; }); joues.filter(m => T[m.dom] && T[m.ext]).forEach(m => { const d = m.bd - m.be; T[m.dom].pts += d > 0 ? PT.v : d === 0 ? PT.n : PT.d; T[m.ext].pts += d < 0 ? PT.v : d === 0 ? PT.n : PT.d; T[m.dom].diff += d; T[m.ext].diff -= d; T[m.ext].ext += m.be; }); return T; };
   const departage = grp => {
     if (grp.length < 2) return grp;
     const T = mini(grp), cle = e => T[e].pts * 10000 + T[e].diff;
@@ -2342,7 +2393,7 @@ function vueClassement(zone, d, nous) {
   c.appendChild(lg);
   c.appendChild(el('div', 'hint', 'Montées et descentes : règlements particuliers des championnats de France 2026-27, N1M, art. 3. Le meilleur 1er des poules 2, 3 et 4 (comparaison art. 3.3.4 du règlement général : place, puis points, différence de buts, buts marqués) joue la finale du championnat contre le 1er de la poule Fédérale (art. 2.2) ; seuls les 2 premiers de la poule Fédérale montent en Proligue.'));
   }
-  c.appendChild(el('div', 'hint', 'Victoire 3 pts, nul 2, défaite 1, forfait 0 (règlement des compétitions nationales FFHB, art. 3.3.1). ' + (ecart ? 'Attention : les points recalculés à partir des scores diffèrent du classement officiel (pénalité ou match à rejouer ?). Les scénarios partent des scores.' : 'Classement officiel de la FFHB, identique à celui recalculé à partir des scores.')));
+  c.appendChild(el('div', 'hint', (P => 'Victoire ' + P.v + ' pts, nul ' + P.n + ', défaite ' + P.d + ', forfait ' + P.f + ' (règlement des compétitions nationales FFHB, art. 3.3.1, modifiable dans Réglages). ')(SPORT().pts) + (ecart ? 'Attention : les points recalculés à partir des scores diffèrent du classement officiel (pénalité ou match à rejouer ?). Les scénarios partent des scores.' : 'Classement officiel de la FFHB, identique à celui recalculé à partir des scores.')));
   zone.appendChild(c);
 }
 function vueNosMatchs(zone, d, nous) {
@@ -3706,6 +3757,26 @@ function apparenceVue(ok) {
     }; i0.src = rd.result; }; rd.readAsDataURL(f); };
   const sv = btn('Enregistrer l\'apparence', 'big', () => { sv.disabled = true; call('enregistrerTheme', t => { try { localStorage.setItem('srvhbTheme', JSON.stringify(t)); } catch (e) {} THEME = Object.assign({}, THEME_DEF, Object.fromEntries(Object.entries(t).filter(([k, x]) => x))); appliquerTheme(); remplirMenu(); apparenceVue('Apparence enregistrée.'); }, B.token, { nom: no.value, sous: so.value, c1: T.c1, c2: T.c2, c3: T.c3, logo: logo || '' }); });
   sv.style.marginTop = '12px'; c.appendChild(sv); app.appendChild(c);
+  const sp = el('div', 'card'); sp.appendChild(el('div', 'q', 'Discipline et niveau'));
+  sp.appendChild(el('div', 'hint', 'Les postes, les colonnes des feuilles de match et le barème de points suivent la discipline. Les points viennent des règlements officiels : vérifie-les pour ton niveau, ils restent modifiables.'));
+  const S0 = SPORT(), sd = field(sp, 'Discipline', choixListe(Object.keys(SPORTS).map(x => [x, SPORTS[x].nom]), sportD())), sz = el('div'); sp.appendChild(sz);
+  const rendSport = () => {
+    sz.innerHTML = ''; const d = sd.value, b = SPORTS[d], cur = d === sportD() ? S0 : Object.assign({}, b, { niv: '' });
+    const nv = field(sz, 'Niveau', choixListe(b.niveaux.concat(['Autre…']), b.niveaux.indexOf(cur.niv) >= 0 ? cur.niv : (cur.niv ? 'Autre…' : ''), 'Choisir…')), nl = libre(b.niveaux.indexOf(cur.niv) < 0 ? cur.niv : '', '', 'Nom du niveau'); sz.appendChild(nl);
+    const vis = () => { nl.style.display = nv.value === 'Autre…' ? '' : 'none'; }; nv.onchange = vis; vis();
+    sz.appendChild(el('div', 'lab', 'Points au classement'));
+    const g = el('div', 'grid2'); sz.appendChild(g); const PI = {};
+    Object.keys(b.ptsTxt).forEach(kk => { const x = el('div'); g.appendChild(x); PI[kk] = field(x, b.ptsTxt[kk], inp('number', cur.pts[kk] === undefined ? b.pts[kk] : cur.pts[kk])); });
+    sz.appendChild(el('div', 'hint', 'Source : ' + b.source));
+    const po = field(sz, 'Postes (codes séparés par des virgules)', inp('text', cur.postes.map(x => (d === 'handball' && POSTE_AFF[x]) || x).join(', ')));
+    sz.appendChild(el('div', 'hint', 'Groupes pour les rendez-vous : ' + Object.entries(b.groupes).map(([n, l]) => n + ' (' + l.join(', ') + ')').join(' · ') + '. Colonnes des feuilles de match : ' + b.stats.map(x => STAT_NOMS[x]).join(', ') + '.'));
+    if (d !== 'handball') sz.appendChild(el('div', 'hint', 'Pour ce sport, le classement s\'affiche avec le lien du site officiel (carte ci-dessous) : la lecture automatique des résultats ne marche que pour la FFHB.'));
+    const ss = btn('Enregistrer la discipline', 'big', () => { const pts = {}; Object.keys(PI).forEach(kk => { pts[kk] = Number(PI[kk].value); });
+      call('enregistrerSport', t => { try { localStorage.setItem('srvhbTheme', JSON.stringify(t)); } catch (e) {} THEME = Object.assign({}, THEME_DEF, Object.fromEntries(Object.entries(t).filter(([kk, x]) => x))); appliquerTheme(); remplirMenu(); apparenceVue('Discipline enregistrée : ' + b.nom + (t.sport && t.sport.niv ? ', ' + t.sport.niv : '') + '.'); },
+        B.token, { d: d, niv: nv.value === 'Autre…' ? nl.value : nv.value, pts: pts, postes: po.value.split(',').map(x => x.trim()).map(x => (d === 'handball' && POSTE_SRV[x]) || x), groupes: b.groupes, stats: b.stats }); });
+    ss.style.marginTop = '10px'; sz.appendChild(ss);
+  };
+  sd.onchange = rendSport; rendSport(); app.appendChild(sp);
   const k = el('div', 'card'); k.appendChild(el('div', 'q', 'Classement affiché'));
   k.appendChild(el('div', 'hint', 'Handball : colle l\'adresse de la page de la poule sur ffhandball.fr, charge les équipes, puis choisis la tienne. Classement, matchs, scénarios et import des feuilles de match suivent ce réglage. Autre sport ou autre site : colle le lien de la page du classement, l\'onglet ouvrira simplement cette page.'));
   const ku = field(k, 'Lien du classement', inp('url', '', 'https://www.ffhandball.fr/competitions/…/poule-…/'));
