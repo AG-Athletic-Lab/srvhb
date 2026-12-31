@@ -21,3 +21,14 @@ self.addEventListener('fetch', e => {
   e.respondWith(fetch(r).then(res => { if (res.ok && !u.searchParams.has('maj')) { const cp = res.clone(); caches.open(C).then(c => c.put(cle, cp)); } return res; })
     .catch(() => caches.open(C).then(c => c.match(cle)).then(x => x || Response.error())));
 });
+
+// v114 : notifications directes de l'appli (sans contenu : texte générique, jamais de nom ni de santé)
+self.addEventListener('message', e => { const n = e.data && e.data.srvhbNom; if (n) e.waitUntil(caches.open('srvhb-meta').then(c => c.put('/nom', new Response(String(n).slice(0, 60))))); });
+self.addEventListener('push', e => {
+  e.waitUntil(caches.open('srvhb-meta').then(c => c.match('/nom')).then(r => r ? r.text() : '').catch(() => '').then(nom =>
+    self.registration.showNotification(nom || 'SRVHB', { body: 'Nouvelle info dans l\'appli. Touche pour l\'ouvrir.', icon: 'icon-192.png', badge: 'icon-192.png', tag: 'srvhb' })));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(l => { const w = l.find(x => x.url.indexOf(self.registration.scope) === 0); return w ? w.focus() : self.clients.openWindow(self.registration.scope); }));
+});
