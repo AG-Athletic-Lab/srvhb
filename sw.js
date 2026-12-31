@@ -22,11 +22,19 @@ self.addEventListener('fetch', e => {
     .catch(() => caches.open(C).then(c => c.match(cle)).then(x => x || Response.error())));
 });
 
-// v114 : notifications directes de l'appli (sans contenu : texte générique, jamais de nom ni de santé)
-self.addEventListener('message', e => { const n = e.data && e.data.srvhbNom; if (n) e.waitUntil(caches.open('srvhb-meta').then(c => c.put('/nom', new Response(String(n).slice(0, 60))))); });
+// v114-v115 : notifications de l'appli. Le texte (toujours générique, jamais de santé) est lu sur le serveur avec le code du téléphone, sans le lien de la personne.
+const meta = (k, v) => caches.open('srvhb-meta').then(c => v === undefined ? c.match('/' + k).then(r => r ? r.text() : '') : c.put('/' + k, new Response(String(v))));
+self.addEventListener('message', e => { const d = e.data || {}; const l = [];
+  if (d.srvhbNom) l.push(meta('nom', String(d.srvhbNom).slice(0, 60))); if (d.srvhbSec) l.push(meta('sec', d.srvhbSec)); if (d.srvhbApi) l.push(meta('api', d.srvhbApi));
+  if (l.length) e.waitUntil(Promise.all(l)); });
 self.addEventListener('push', e => {
-  e.waitUntil(caches.open('srvhb-meta').then(c => c.match('/nom')).then(r => r ? r.text() : '').catch(() => '').then(nom =>
-    self.registration.showNotification(nom || 'SRVHB', { body: 'Nouvelle info dans l\'appli. Touche pour l\'ouvrir.', icon: 'icon-192.png', badge: 'icon-192.png', tag: 'srvhb' })));
+  e.waitUntil((async () => {
+    const nom = await meta('nom').catch(() => '') || 'SRVHB'; let corps = 'Nouvelle info dans l\'appli. Touche pour l\'ouvrir.';
+    try { const sec = await meta('sec'), api = await meta('api');
+      if (sec && api) { const r = await fetch(api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'notifLire', args: [sec] }) }).then(x => x.json());
+        const l = r && r.ok && Array.isArray(r.data) ? r.data : []; if (l.length) corps = l.length > 1 ? l[l.length - 1] + ' (+' + (l.length - 1) + ' autre' + (l.length > 2 ? 's' : '') + ')' : l[0]; } } catch (err) {}
+    await self.registration.showNotification(nom, { body: corps, icon: 'icon-192.png', badge: 'icon-192.png', tag: 'srvhb-' + Date.now() });
+  })());
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
